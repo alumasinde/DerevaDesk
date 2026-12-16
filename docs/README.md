@@ -13,6 +13,7 @@ These docs turn the DerevaDesk product spec (16 December 2026) into the referenc
 9. [Contributing and CI](09-contributing-and-ci.md): Docker setup, coding rules, CI and releases.
 10. [Risks and open questions](10-risks-and-open-questions.md): what could go wrong and what is still undecided.
 11. [Roles and permissions](11-roles-and-permissions.md): dynamic roles and the permission catalogue.
+12. [Lessons and fleet](12-lessons-and-fleet.md): cars, instructors, booking with clash checks, the diary, the instructor view and the learner link.
 
 ## How to keep these docs true
 
