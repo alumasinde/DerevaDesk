@@ -2,7 +2,7 @@
 
 Tracks every phase and feature from the [build plan](docs/08-build-plan.md). Tick an item only when it works end to end on `main` with tests passing in CI, and update this file in the same commit as the code.
 
-**Status (16 Dec 2026):** Docker, CI, Phase 1 (core) and Phase 2 (M-Pesa, SMS, refunds) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. Next: Phase 0 visits, a Daraja sandbox run with real sandbox keys, then Phase 3.
+**Status (16 Dec 2026):** Docker, CI, Phase 1 (core), Phase 2 (M-Pesa, SMS, refunds) and Phase 3 (cars, instructors, lessons, diary, instructor view, learner link) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. `bin/seed --demo` adds a demo school with fake people, DEMO plates and lessons. Next: Phase 0 visits, a Daraja sandbox run with real sandbox keys, then Phase 4.
 
 Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while it is being built.
 

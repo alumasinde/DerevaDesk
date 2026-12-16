@@ -40,7 +40,7 @@ make test          # PHPUnit on MariaDB, in the derevadesk_test database
 make test-mysql    # the same on MySQL 8
 ```
 
-Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `make shell`) wrap these commands. The demo school uses only invented names and `0700 000 xxx` numbers, and `bin/seed --demo` refuses to run when `APP_ENV=production`.
+Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `make shell`) wrap these commands. The demo school uses only invented names, `0700 000 xxx` numbers and DEMO number plates, with two instructors, four cars and lessons from yesterday to later this week, and `bin/seed --demo` refuses to run when `APP_ENV=production`.
 
 ### Without Docker
 
