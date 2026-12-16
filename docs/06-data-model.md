@@ -1,0 +1,84 @@
+# Data model
+
+## Rules for every table
+
+- Every tenant table carries `school_id`, and every table has `created_at`, `updated_at` and `deleted_at` for soft deletes.
+- One database for all schools. Tenant scoping is done in the repository layer: every query on a tenant table filters by `school_id` (and by `branch_id` where the user is limited to one branch). See [Architecture](07-architecture.md#multi-tenancy).
+- Soft deletes everywhere: repositories add `deleted_at IS NULL` by default. Nothing a school created is hard-deleted from the app.
+- Changes that matter (payments, matches, enrolment status, role changes, settings) write a row to `audit_log`.
+
+## Tables and key fields
+
+| Table | Key fields |
+| --- | --- |
+| schools | name, slug, NTSA licence no., licence expiry, plan, status |
+| branches | school_id, name, town, phone |
+| users | school_id, branch_id, name, phone, email, password_hash |
+| roles, permissions, role_permissions, user_roles | DB-driven RBAC |
+| instructors | user_id, branch_id, NTSA instructor licence no., expiry, active |
+| vehicles | branch_id, plate, licence class, insurance expiry, inspection expiry, active |
+| courses | school_id, class (A to G), name, price, lessons, theory_hours |
+| learners | school_id, branch_id, name, phone, ID no., provisional licence no., expiry |
+| enrolments | learner_id, course_id, start date, NTSA test date, status, balance |
+| payment_plans | enrolment_id, deposit, instalment amount, count, due day |
+| payments | enrolment_id, amount, method, M-Pesa receipt, paid_at, matched_by |
+| mpesa_callbacks | raw payload, receipt, amount, account ref, matched, processed_at |
+| lessons | enrolment_id, instructor_id, vehicle_id, starts_at, ends_at, status, note |
+| alerts | school_id, kind, subject_id, due_on, sent_at |
+| sms_log | school_id, phone, message, provider id, status, cost |
+| audit_log | school_id, user_id, action, subject, at |
+
+## Column draft (Proposed)
+
+A starting point for the first migrations. Types and extra columns beyond the table above are suggestions; adjust them when writing the migrations.
+
+| Table | Columns |
+| --- | --- |
+| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan` VARCHAR, `status` (trial, active, suspended, cancelled), `trial_ends_on` DATE |
+| branches | `id`, `school_id`, `name`, `town`, `phone` |
+| users | `id`, `school_id` (NULL for platform staff), `branch_id` (NULL for owners), `name`, `phone`, `email`, `password_hash`, `last_login_at` |
+| instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `active` |
+| vehicles | `id`, `school_id`, `branch_id`, `plate`, `licence_class` CHAR(2), `insurance_expires_on`, `inspection_expires_on`, `active` |
+| courses | `id`, `school_id`, `licence_class`, `name`, `price` DECIMAL(12,2), `lessons` SMALLINT, `theory_hours` SMALLINT |
+| learners | `id`, `school_id`, `branch_id`, `learner_no` (unique per school, used as the M-Pesa account), `name`, `phone`, `id_number`, `provisional_licence_no`, `provisional_expires_on` |
+| enrolments | `id`, `school_id`, `learner_id`, `course_id`, `starts_on`, `test_date`, `status` (active, completed, withdrawn), `price` DECIMAL(12,2), `balance` DECIMAL(12,2) |
+| payment_plans | `id`, `school_id`, `enrolment_id`, `deposit`, `instalment_amount`, `instalment_count`, `due_day` |
+| payments | `id`, `school_id`, `enrolment_id`, `amount` DECIMAL(12,2), `method` (mpesa, cash, bank), `mpesa_receipt` (unique when set), `paid_at`, `matched_by` (auto or a user id), `mpesa_callback_id` |
+| mpesa_callbacks | `id`, `school_id`, `kind` (stk, c2b), `payload` LONGTEXT, `receipt`, `amount`, `account_ref`, `phone`, `matched` BOOL, `processed_at`, `error` |
+| lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id`, `starts_at`, `ends_at`, `status` (booked, done, missed, cancelled), `note` |
+| alerts | `id`, `school_id`, `kind` (insurance, inspection, instructor_licence, school_licence, provisional, balance_due, instructor_count), `subject_id`, `due_on`, `sent_at` |
+| sms_log | `id`, `school_id`, `phone`, `message`, `provider_id`, `status`, `cost` DECIMAL(10,2), `sent_at` |
+| audit_log | `id`, `school_id`, `user_id`, `action`, `subject_type`, `subject_id`, `details` TEXT, `at` |
+
+Notes on the draft:
+
+- `school_id` is added to child tables such as `payments` and `lessons` even though it could be reached through a join. That keeps tenant scoping a simple `WHERE school_id = ?` in every repository and lets indexes start with `school_id`.
+- `enrolments.balance` is a stored figure updated in the same transaction as each payment, so lists of balances do not need to sum payments. A nightly check recomputes it from payments and logs any difference.
+- `payments.mpesa_receipt` is unique, so a callback delivered twice cannot record the same payment twice.
+
+## Indexes (Proposed)
+
+- Every tenant table: an index starting with `school_id`, plus `deleted_at` where lists filter on it.
+- `learners (school_id, learner_no)` unique; `learners (school_id, phone)` for matching by phone.
+- `lessons (instructor_id, starts_at)` and `lessons (vehicle_id, starts_at)` for clash checks and the day view.
+- `payments (school_id, paid_at)` for the daily cash report.
+- `alerts (due_on, sent_at)` for the alert job.
+- `mpesa_callbacks (matched, processed_at)` for the matching job and the review list.
+
+## MariaDB 10.11 and MySQL 8 portability
+
+One schema and one set of queries must run on both. CI runs every migration and test on both (see [Contributing and CI](09-contributing-and-ci.md)).
+
+- Set `ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci` on every table. MySQL 8's default collation `utf8mb4_0900_ai_ci` does not exist on MariaDB 10.11, so never rely on the server default.
+- Store raw JSON (M-Pesa payloads) as `LONGTEXT` and decode it in PHP. The two servers store and query `JSON` columns differently.
+- Do not use MariaDB-only syntax such as `INSERT ... RETURNING` or sequences; use `PDO::lastInsertId()`.
+- Avoid `INSERT ... ON DUPLICATE KEY UPDATE` with row aliases (`AS new`), which MySQL 8.0.19+ supports and MariaDB does not. Prefer a select-then-write inside a transaction, or the plain `VALUES()` form.
+- Use `DATETIME` for app times and store them in UTC; convert to Africa/Nairobi when showing. Avoid `TIMESTAMP` because of its 2038 limit and session time zone conversion.
+- Money is `DECIMAL(12,2)`, never `FLOAT`.
+- Common table expressions and window functions are fine; both servers support them.
+
+## Migrations (Proposed)
+
+- Plain SQL files in `database/migrations`, numbered `0001_create_schools.sql`, `0002_...`, applied in order by a small PHP runner (`bin/migrate`) that records applied files in a `migrations` table.
+- Migrations only move forward. A mistake is fixed by a new migration.
+- Seeds for the default roles, permissions and licence classes live in `database/seeds`.
