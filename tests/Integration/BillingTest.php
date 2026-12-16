@@ -235,6 +235,33 @@ final class BillingTest extends LessonsTestCase
         self::assertStringContainsString('Paid', $status->body);
     }
 
+    public function testASecondOrWrongStkResultWaitsForReview(): void
+    {
+        $invoice = $this->issueFirstInvoice();
+        $this->signIn($this->school['owner_id']);
+        $this->assertStatus(303, $this->request('POST', $this->base . '/subscription/invoices/' . $invoice['id'] . '/pay', ['phone' => '0711 000 222']));
+        $result = static fn (int $amount, ?string $receipt): array => ['Body' => ['stkCallback' => [
+            'MerchantRequestID' => 'm-bill-1', 'CheckoutRequestID' => 'ws_CO_BILL_1', 'ResultCode' => 0, 'ResultDesc' => 'ok',
+            'CallbackMetadata' => ['Item' => array_values(array_filter([
+                ['Name' => 'Amount', 'Value' => $amount], $receipt === null ? null : ['Name' => 'MpesaReceiptNumber', 'Value' => $receipt],
+                ['Name' => 'TransactionDate', 'Value' => 20261216103000], ['Name' => 'PhoneNumber', 'Value' => 254711000222],
+            ]))],
+        ]]];
+        $paymentsNow = fn (): int => (int) $this->db->value('SELECT COUNT(*) FROM invoice_payments');
+        $before = $paymentsNow();
+
+        $this->hook('/hooks/platform/' . self::TOKEN . '/stk', $result(5000, 'TST0BILL07'));
+        $this->hook('/hooks/platform/' . self::TOKEN . '/stk', $result(2000, null));
+        self::assertSame($before, $paymentsNow(), 'A wrong amount or a missing receipt is not credited.');
+        self::assertSame('open', $this->onlyInvoice()['status_code']);
+
+        $this->hook('/hooks/platform/' . self::TOKEN . '/stk', $result(2000, 'TST0BILL08'));
+        self::assertSame('paid', $this->onlyInvoice()['status_code']);
+        $this->hook('/hooks/platform/' . self::TOKEN . '/stk', $result(2000, 'TST0BILL09'));
+        self::assertSame($before + 1, $paymentsNow(), 'A second success for the same request is not credited.');
+        self::assertSame(3, (int) $this->db->value('SELECT COUNT(*) FROM billing_callbacks WHERE needs_review = 1 AND is_matched = 0'));
+    }
+
     public function testAnUnpaidSchoolIsSuspendedAndReopensWhenItPays(): void
     {
         $invoice = $this->issueFirstInvoice();

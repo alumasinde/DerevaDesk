@@ -12,6 +12,7 @@ use App\Repositories\MpesaCallbackRepository;
 use App\Repositories\MpesaCredentialRepository;
 use App\Repositories\MpesaStkRepository;
 use App\Repositories\PaymentRepository;
+use App\Support\Money;
 use App\Support\Phone;
 
 /**
@@ -89,6 +90,14 @@ final class MpesaMatcher
         if ($request === null) {
             return $this->review($cb, 'No STK request here matches this payment.');
         }
+        // One STK request pays once, for the amount we asked for. A second success for
+        // the same request, or a different amount, is never credited on its own.
+        if ($request['payment_id'] !== null || $request['status_code'] === 'paid') {
+            return $this->review($cb, 'This STK request was already paid; a second result came for it.');
+        }
+        if (Money::toCents((string) $cb['amount']) !== Money::toCents((string) $request['amount'])) {
+            return $this->review($cb, 'The amount paid does not match the amount asked for.');
+        }
         $paymentId = $this->payments->recordMpesa(
             (int) $request['enrolment_id'],
             (string) $cb['amount'],
@@ -120,7 +129,10 @@ final class MpesaMatcher
             return 'duplicate';
         }
         $credentials = $this->credentials->current();
-        if ($credentials !== null && $cb['shortcode'] !== null
+        if ($credentials !== null && $cb['shortcode'] === null) {
+            return $this->review($cb, 'The payment does not say which M-Pesa number it was paid to.');
+        }
+        if ($credentials !== null
             && !in_array((string) $cb['shortcode'], array_filter([(string) $credentials['shortcode'], (string) $credentials['till_number']]), true)) {
             return $this->review($cb, 'Paid to ' . $cb['shortcode'] . ', not this school\'s number.');
         }

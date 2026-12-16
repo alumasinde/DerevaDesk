@@ -80,7 +80,8 @@ final class BillingCallbackRepository extends Repository
     /** @return array<string, mixed>|null */
     public function stkByCheckoutAcrossSchools(string $checkoutRequestId): ?array
     {
-        return $this->db->one('SELECT * FROM billing_stk_requests WHERE checkout_request_id = ?', [$checkoutRequestId]);
+        // Locked: the matcher reads and closes the request in one transaction.
+        return $this->db->one('SELECT * FROM billing_stk_requests WHERE checkout_request_id = ? FOR UPDATE', [$checkoutRequestId]);
     }
 
     /** @return array<string, mixed>|null an STK request of the given school */

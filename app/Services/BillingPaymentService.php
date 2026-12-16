@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Core\Auth;
 use App\Core\Config;
+use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\ValidationException;
 use App\Mpesa\CallbackParser;
@@ -44,6 +45,7 @@ final class BillingPaymentService
         private readonly AuditService $audit,
         private readonly Config $config,
         private readonly Logger $logger,
+        private readonly Database $db,
     ) {
     }
 
@@ -144,7 +146,7 @@ final class BillingPaymentService
             $id = (int) $callback['id'];
             $this->callbacks->updateAcrossSchools($id, ['attempts' => (int) $callback['attempts'] + 1]);
             try {
-                $outcome = $this->process($callback);
+                $outcome = $this->db->transaction(fn (): string => $this->process($callback));
                 $counts[$outcome]++;
             } catch (Throwable $e) {
                 $this->callbacks->updateAcrossSchools($id, ['error' => mb_substr($e->getMessage(), 0, 255)]);
@@ -170,6 +172,25 @@ final class BillingPaymentService
                 return $callback['amount'] === null ? 'other' : 'review';
             }
             $paid = $parsed['result_code'] === '0';
+            $paidId = $this->lookups->idFor('mpesa_stk_statuses', 'paid');
+            // One STK request pays once, for the amount asked and with an M-Pesa code.
+            // Anything else waits for platform staff instead of crediting on its own.
+            $problem = match (true) {
+                !$paid => null,
+                (int) $request['mpesa_stk_status_id'] === $paidId => 'This STK request was already paid; a second result came for it.',
+                $callback['receipt'] === null => 'The STK result has no M-Pesa code.',
+                Money::toCents((string) ($callback['amount'] ?? '0')) !== Money::toCents((string) $request['amount']) => 'The amount paid does not match the amount asked for.',
+                default => null,
+            };
+            if ($problem !== null) {
+                $this->callbacks->updateAcrossSchools($id, ['processed_at' => $now, 'needs_review' => 1, 'invoice_id' => (int) $request['invoice_id'], 'error' => $problem]);
+                return 'review';
+            }
+            if (!$paid && (int) $request['mpesa_stk_status_id'] === $paidId) {
+                // A late failure never undoes a payment that already came in.
+                $this->callbacks->updateAcrossSchools($id, ['processed_at' => $now, 'invoice_id' => (int) $request['invoice_id']]);
+                return 'other';
+            }
             $this->callbacks->updateStkAcrossSchools((int) $request['id'], [
                 'mpesa_stk_status_id' => $this->lookups->idFor('mpesa_stk_statuses', $paid ? 'paid' : 'failed'),
                 'result_code' => mb_substr($parsed['result_code'], 0, 10),

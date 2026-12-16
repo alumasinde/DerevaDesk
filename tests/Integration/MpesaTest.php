@@ -270,6 +270,39 @@ final class MpesaTest extends IntegrationTestCase
         $this->assertStatus(200, $this->get($base . '/stk/' . $stkId), 'stk status');
     }
 
+    /** @return array<string, mixed> */
+    private static function stkSuccess(string $checkoutId, int $amount, string $receipt): array
+    {
+        return ['Body' => ['stkCallback' => [
+            'MerchantRequestID' => 'm-1', 'CheckoutRequestID' => $checkoutId, 'ResultCode' => 0, 'ResultDesc' => 'The service request is processed successfully.',
+            'CallbackMetadata' => ['Item' => [
+                ['Name' => 'Amount', 'Value' => $amount], ['Name' => 'MpesaReceiptNumber', 'Value' => $receipt],
+                ['Name' => 'TransactionDate', 'Value' => 20261216104500], ['Name' => 'PhoneNumber', 'Value' => 254711000001],
+            ]],
+        ]]];
+    }
+
+    public function testAnStkRequestIsCreditedOnceAndOnlyForTheAmountAsked(): void
+    {
+        $stkId = $this->c->get(StkPushService::class)->push($this->enrolmentId, ['phone' => '0711000001', 'amount' => '2500']);
+        $stk = $this->hookPaths($this->c)['stk'];
+        $this->hook($stk, self::stkSuccess('ws_CO_TEST_1', 2500, 'TST000000A'));
+        self::assertSame('17500.00', $this->balance($this->enrolmentId));
+
+        // A second success for the same request, with another receipt, is not credited.
+        $this->hook($stk, self::stkSuccess('ws_CO_TEST_1', 2500, 'TST000000B'));
+        self::assertSame('17500.00', $this->balance($this->enrolmentId));
+        self::assertSame(1, (int) $this->db->value("SELECT needs_review FROM mpesa_callbacks WHERE receipt = 'TST000000B'"));
+
+        // Nor is a success whose amount differs from the request.
+        $this->http->responses['/mpesa/stkpush/v1/processrequest'] = FakeHttpClient::json(['MerchantRequestID' => 'm-2', 'CheckoutRequestID' => 'ws_CO_TEST_2', 'ResponseCode' => '0', 'CustomerMessage' => 'ok']);
+        $this->c->get(StkPushService::class)->push($this->enrolmentId, ['phone' => '0711000001', 'amount' => '100']);
+        $this->hook($stk, self::stkSuccess('ws_CO_TEST_2', 9000, 'TST000000C'));
+        self::assertSame('17500.00', $this->balance($this->enrolmentId));
+        self::assertSame(1, (int) $this->db->value("SELECT needs_review FROM mpesa_callbacks WHERE receipt = 'TST000000C'"));
+        self::assertSame('paid', $this->db->value('SELECT s.code FROM mpesa_stk_requests r JOIN mpesa_stk_statuses s ON s.id = r.mpesa_stk_status_id WHERE r.id = ?', [$stkId]));
+    }
+
     public function testCancelledStkPlacesNoMoney(): void
     {
         $stkId = $this->c->get(StkPushService::class)->push($this->enrolmentId, ['phone' => '0711000001', 'amount' => '1000']);
