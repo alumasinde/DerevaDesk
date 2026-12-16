@@ -3,7 +3,12 @@
 {% set editable = can('settings.manage') %}
 {% block title %}Settings{% endblock %}
 {% block content %}
-{% embed 'components/page_header.twig' with {title: 'School settings'} %}{% endembed %}
+{% embed 'components/page_header.twig' with {title: 'School settings'} %}
+  {% block actions %}
+    {% if can('mpesa.credentials_manage') %}{% include 'components/button.twig' with {label: 'M-Pesa', style: 'secondary', href: path('mpesa.settings', {school: school.slug})} only %}{% endif %}
+    {% if can('settings.reminders_manage') %}{% include 'components/button.twig' with {label: 'SMS and reminders', style: 'secondary', href: path('sms.settings', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
 <form method="post" action="{{ path('settings.update', {school: school.slug}) }}" class="flex max-w-2xl flex-col gap-4">
   <input type="hidden" name="_token" value="{{ csrf_token }}">
   {% include 'components/form_errors.twig' %}

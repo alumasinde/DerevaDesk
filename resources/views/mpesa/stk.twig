@@ -1,0 +1,27 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Request M-Pesa payment{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Request M-Pesa payment', subtitle: enrolment|person_name ~ ' · ' ~ enrolment.course_name, back_href: path('learners.show', {school: school.slug, id: enrolment.learner_id}), back_label: enrolment|person_short} %}{% endembed %}
+{% if not configured %}
+  {% include 'components/empty.twig' with {title: 'M-Pesa is not set up yet.', text: 'Add the school\'s Daraja credentials in M-Pesa settings to send payment requests.', action_label: can('mpesa.credentials_manage') ? 'M-Pesa settings' : null, action_href: can('mpesa.credentials_manage') ? path('mpesa.settings', {school: school.slug}) : null} only %}
+{% else %}
+  <form method="post" action="{{ path('mpesa.stk.send', {school: school.slug, enrolmentId: enrolment.id}) }}" class="flex max-w-md flex-col gap-4">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    {% include 'components/form_errors.twig' %}
+    <p class="text-sm text-asphalt-600">Balance {% include 'components/money.twig' with {amount: enrolment.balance, paid: true} only %}. The payer gets a prompt on their phone and enters their M-Pesa PIN.</p>
+    {% include 'components/phone.twig' with {name: 'phone', label: 'Phone to send the prompt to', value: old.phone ?? enrolment.phone, required: true} %}
+    {% include 'components/amount.twig' with {name: 'amount', label: 'Amount (whole shillings)', value: old.amount ?? '', required: true} %}
+    <div>{% include 'components/button.twig' with {label: 'Send payment request'} only %}</div>
+  </form>
+{% endif %}
+{% if recent is not empty %}
+  <section class="mt-8 max-w-md">
+    <h2 class="mb-2 font-semibold">Recent requests</h2>
+    <ul class="grid gap-2">
+      {% for stk in recent %}
+        <li>{% include 'mpesa/_stk_status.twig' with {stk: stk} %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}

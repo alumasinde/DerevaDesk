@@ -56,19 +56,75 @@ final class EnrolmentRepository extends TenantRepository
         $this->db->run('UPDATE enrolments SET balance = balance + ?, updated_at = ? WHERE id = ? AND school_id = ?', [$delta, $this->db->now(), $id, $this->schoolId()]);
     }
 
-    /** Balance worked out from price, discount and recorded payments (for checks). */
+    /**
+     * Balance worked out from price, discount, payments kept (recorded or refunded)
+     * and refunds given back (for checks).
+     */
     public function computedBalance(int $id): string
     {
         return (string) $this->db->value(
-            'SELECT e.price - e.discount - COALESCE((SELECT SUM(p.amount) FROM payments p JOIN payment_statuses ps ON ps.id = p.payment_status_id
-                                                       WHERE p.enrolment_id = e.id AND p.school_id = e.school_id AND p.deleted_at IS NULL AND ps.code = \'recorded\'), 0)
+            'SELECT e.price - e.discount
+                    - COALESCE((SELECT SUM(p.amount) FROM payments p JOIN payment_statuses ps ON ps.id = p.payment_status_id
+                                 WHERE p.enrolment_id = e.id AND p.school_id = e.school_id AND p.deleted_at IS NULL
+                                   AND ps.code IN (\'recorded\', \'refunded\')), 0)
+                    + COALESCE((SELECT SUM(r.amount) FROM payment_refunds r
+                                 WHERE r.enrolment_id = e.id AND r.school_id = e.school_id AND r.deleted_at IS NULL), 0)
                FROM enrolments e WHERE e.id = ? AND e.school_id = ?',
             [$id, $this->schoolId()],
+        );
+    }
+
+    /** @return list<array<string, mixed>> a learner's enrolments with their status, oldest first (for M-Pesa matching) */
+    public function forMatching(int $learnerId): array
+    {
+        return $this->db->all(
+            'SELECT e.id, e.branch_id, e.balance, e.starts_on, es.code AS status_code FROM enrolments e
+               JOIN enrolment_statuses es ON es.id = e.enrolment_status_id
+              WHERE e.learner_id = ? AND e.school_id = ? AND e.deleted_at IS NULL ORDER BY e.starts_on, e.id',
+            [$learnerId, $this->schoolId()],
+        );
+    }
+
+    /** @return list<array<string, mixed>> active enrolments that still owe money, with their plan and learner phone (for reminders) */
+    public function owingWithPlan(): array
+    {
+        return $this->db->all(
+            "SELECT e.id, e.branch_id, e.balance, e.price, e.discount, e.starts_on, l.id AS learner_id, l.first_name, l.phone, l.learner_no,
+                    c.name AS course_name, ppt.code AS plan_code, pp.deposit, pp.instalment_amount, pp.instalment_count, pp.due_day
+               FROM enrolments e
+               JOIN enrolment_statuses es ON es.id = e.enrolment_status_id
+               JOIN learners l ON l.id = e.learner_id AND l.deleted_at IS NULL
+               JOIN courses c ON c.id = e.course_id
+               LEFT JOIN payment_plans pp ON pp.enrolment_id = e.id AND pp.deleted_at IS NULL
+               LEFT JOIN payment_plan_types ppt ON ppt.id = pp.payment_plan_type_id
+              WHERE e.school_id = ? AND e.deleted_at IS NULL AND es.code = 'active' AND e.balance > 0
+              ORDER BY e.id",
+            [$this->schoolId()],
         );
     }
 
     public function softDelete(int $id): void
     {
         $this->updateWhere('enrolments', ['deleted_at' => $this->db->now()], ['id' => $id, 'school_id' => $this->schoolId()]);
+    }
+
+    /**
+     * Enrolments of every school whose stored balance differs from price, discount,
+     * payments and refunds (nightly check). Cross-tenant by nature.
+     *
+     * @return list<array{id: int, school_id: int, balance: string, computed: string}>
+     */
+    public function mismatchedBalancesAcrossSchools(int $limit = 100): array
+    {
+        return $this->db->all(
+            "SELECT x.id, x.school_id, x.balance, x.computed FROM (
+                SELECT e.id, e.school_id, e.balance,
+                       e.price - e.discount
+                       - COALESCE((SELECT SUM(p.amount) FROM payments p JOIN payment_statuses ps ON ps.id = p.payment_status_id
+                                    WHERE p.enrolment_id = e.id AND p.deleted_at IS NULL AND ps.code IN ('recorded', 'refunded')), 0)
+                       + COALESCE((SELECT SUM(r.amount) FROM payment_refunds r WHERE r.enrolment_id = e.id AND r.deleted_at IS NULL), 0) AS computed
+                  FROM enrolments e WHERE e.deleted_at IS NULL
+             ) x WHERE x.balance <> x.computed ORDER BY x.id LIMIT " . max(1, $limit),
+        );
     }
 }

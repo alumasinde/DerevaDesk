@@ -11,13 +11,18 @@ use App\Controllers\DashboardController;
 use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
 use App\Controllers\LearnerController;
+use App\Controllers\MpesaController;
+use App\Controllers\MpesaHookController;
+use App\Controllers\MpesaSettingsController;
 use App\Controllers\PaymentController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
+use App\Controllers\SmsController;
 use App\Controllers\StaffController;
 use App\Core\Router;
 
-// Every state-changing route is POST and gets the CSRF check from the kernel.
+// Every state-changing route is POST and gets the CSRF check from the kernel,
+// except the Daraja callbacks (`nocsrf`), which carry a per-school secret token instead.
 // `can:a|b` passes when the user holds any of the codes; services check branch scope again.
 return static function (Router $r): void {
     $r->get('/', [AuthController::class, 'home'], 'home');
@@ -25,6 +30,12 @@ return static function (Router $r): void {
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
+
+    // Daraja callbacks. The paths avoid the words "mpesa" and "safaricom", which Daraja refuses in URLs.
+    $hook = ['nocsrf', 'throttle:hooks,1200,60'];
+    $r->post('/hooks/{token}/stk', [MpesaHookController::class, 'stk'], 'hooks.stk', $hook);
+    $r->post('/hooks/{token}/c2b/confirm', [MpesaHookController::class, 'confirm'], 'hooks.c2b.confirm', $hook);
+    $r->post('/hooks/{token}/c2b/validate', [MpesaHookController::class, 'validate'], 'hooks.c2b.validate', $hook);
 
     // The staff app of a school. The public school page will live at /s/{school}.
     $r->group('/s/{school}/app', ['auth', 'tenant'], static function (Router $r): void {
@@ -92,9 +103,28 @@ return static function (Router $r): void {
         $r->get('/payments/{id}', [PaymentController::class, 'show'], 'payments.show', ['can:payments.view']);
         $r->post('/payments/{id}/reverse', [PaymentController::class, 'reverse'], 'payments.reverse', ['can:payments.reverse']);
         $r->post('/payments/{id}/reference', [PaymentController::class, 'updateReference'], 'payments.reference', ['can:payments.edit_reference']);
+        $r->post('/payments/{id}/refund', [PaymentController::class, 'refund'], 'payments.refund', ['can:payments.refund']);
+        $r->post('/payments/{id}/receipt-sms', [PaymentController::class, 'resendReceipt'], 'payments.receipt_sms', ['can:payments.resend_receipt', 'throttle:receipt_sms,20,60']);
+        $r->post('/payments/{id}/unmatch', [MpesaController::class, 'unmatch'], 'payments.unmatch', ['can:mpesa.unmatch']);
+
+        $r->get('/mpesa', [MpesaController::class, 'index'], 'mpesa.index', ['can:mpesa.callbacks_view']);
+        $r->get('/mpesa/{id}', [MpesaController::class, 'show'], 'mpesa.show', ['can:mpesa.callbacks_view']);
+        $r->post('/mpesa/{id}/match', [MpesaController::class, 'match'], 'mpesa.match', ['can:mpesa.match']);
+        $r->post('/mpesa/{id}/dismiss', [MpesaController::class, 'dismiss'], 'mpesa.dismiss', ['can:mpesa.dismiss']);
+        $r->get('/enrolments/{enrolmentId}/stk', [MpesaController::class, 'stkForm'], 'mpesa.stk.form', ['can:mpesa.stk_push']);
+        $r->post('/enrolments/{enrolmentId}/stk', [MpesaController::class, 'stkSend'], 'mpesa.stk.send', ['can:mpesa.stk_push', 'throttle:stk,10,60']);
+        $r->get('/stk/{id}', [MpesaController::class, 'stkStatus'], 'mpesa.stk.status', ['can:mpesa.stk_push']);
+
+        $r->get('/sms', [SmsController::class, 'index'], 'sms.index', ['can:sms.view_log']);
 
         $r->get('/settings', [SettingsController::class, 'edit'], 'settings.edit', ['can:settings.view']);
         $r->post('/settings', [SettingsController::class, 'update'], 'settings.update', ['can:settings.manage']);
+        $r->get('/settings/mpesa', [MpesaSettingsController::class, 'edit'], 'mpesa.settings', ['can:mpesa.credentials_manage']);
+        $r->post('/settings/mpesa', [MpesaSettingsController::class, 'update'], 'mpesa.settings.update', ['can:mpesa.credentials_manage']);
+        $r->post('/settings/mpesa/test', [MpesaSettingsController::class, 'test'], 'mpesa.settings.test', ['can:mpesa.credentials_manage', 'throttle:daraja,10,60']);
+        $r->post('/settings/mpesa/register', [MpesaSettingsController::class, 'register'], 'mpesa.settings.register', ['can:mpesa.credentials_manage', 'throttle:daraja,10,60']);
+        $r->get('/settings/sms', [SmsController::class, 'editSettings'], 'sms.settings', ['can:settings.reminders_manage']);
+        $r->post('/settings/sms', [SmsController::class, 'updateSettings'], 'sms.settings.update', ['can:settings.reminders_manage']);
 
         $r->get('/audit', [AuditController::class, 'index'], 'audit.index', ['can:audit.view']);
     });

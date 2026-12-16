@@ -44,6 +44,7 @@
           </div>
           <div class="flex flex-wrap gap-2">
             {% if can('payments.record') and e.balance > 0 %}{% include 'components/button.twig' with {label: 'Record payment', size: 'sm', href: path('payments.create', {school: school.slug, enrolmentId: e.id})} only %}{% endif %}
+            {% if can('mpesa.stk_push') and e.balance > 0 %}{% include 'components/button.twig' with {label: 'Request M-Pesa', size: 'sm', style: 'secondary', href: path('mpesa.stk.form', {school: school.slug, enrolmentId: e.id})} only %}{% endif %}
             {% if can('enrolments.update') %}{% include 'components/button.twig' with {label: 'Edit', size: 'sm', style: 'secondary', href: path('enrolments.edit', {school: school.slug, id: e.id})} only %}{% endif %}
           </div>
         </div>

@@ -1,0 +1,18 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: settings %}
+{% block title %}SMS settings{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'SMS receipts and reminders', back_href: path('settings.edit', {school: school.slug}), back_label: 'Settings'} %}{% endembed %}
+<form method="post" action="{{ path('sms.settings.update', {school: school.slug}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'sms_school_name', label: 'School name in SMS', value: f.sms_school_name ?? '', maxlength: 30, hint: 'A short name keeps messages to one SMS. Blank uses ' ~ school.name ~ '.'} %}
+  {% include 'components/checkbox.twig' with {name: 'sms_receipts_enabled', label: 'Send an SMS receipt for every payment', checked: (f.sms_receipts_enabled ?? '1') == '1'} %}
+  {% include 'components/checkbox.twig' with {name: 'reminders_enabled', label: 'Send fee reminders', checked: (f.reminders_enabled ?? '1') == '1', hint: 'Only for enrolments on a payment plan that still owe money, during the day.'} %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/field.twig' with {name: 'reminder_days_before', label: 'Days before a payment is due', type: 'number', min: 0, max: 14, value: f.reminder_days_before ?? '2', required: true} %}
+    {% include 'components/field.twig' with {name: 'reminder_days_after', label: 'Days after, if still unpaid', type: 'number', min: 1, max: 30, value: f.reminder_days_after ?? '3', required: true} %}
+  </div>
+  <div>{% include 'components/button.twig' with {label: 'Save SMS settings'} only %}</div>
+</form>
+{% endblock %}

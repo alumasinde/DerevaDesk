@@ -103,4 +103,10 @@ final class PaymentRepository extends TenantRepository
             [$this->schoolId(), $from, $to, ...$branchParams],
         );
     }
+
+    /** M-Pesa codes are unique across all schools (one transaction, one payment). */
+    public function mpesaReceiptExists(string $receipt): bool
+    {
+        return $this->db->value('SELECT 1 FROM payments WHERE mpesa_receipt = ?', [$receipt]) !== null;
+    }
 }

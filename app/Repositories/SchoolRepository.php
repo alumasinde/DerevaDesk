@@ -43,4 +43,13 @@ final class SchoolRepository extends Repository
     {
         $this->updateWhere('schools', $values, ['id' => $schoolId]);
     }
+
+    /** @return list<array<string, mixed>> schools in trial or active, for background jobs */
+    public function workingAcrossSchoolsForJobs(): array
+    {
+        return $this->db->all(
+            "SELECT s.* FROM schools s JOIN school_statuses ss ON ss.id = s.school_status_id
+              WHERE s.deleted_at IS NULL AND ss.code IN ('trial', 'active') ORDER BY s.id",
+        );
+    }
 }

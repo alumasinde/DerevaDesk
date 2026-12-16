@@ -1,0 +1,18 @@
+{% embed 'components/table.twig' with {url: 'mpesa.index', params: {school: school.slug, view: view}, empty_title: view == 'review' ? 'Nothing to review. Every M-Pesa payment is placed.' : 'No M-Pesa payments here.'} %}
+  {% block head %}<th class="px-4 py-2">M-Pesa code</th><th class="px-4 py-2">When</th><th class="px-4 py-2">From</th><th class="px-4 py-2">Account typed</th><th class="px-4 py-2 text-right">Amount</th><th class="px-4 py-2">Status</th>{% endblock %}
+  {% block row %}
+    <td class="px-4 py-2"><a class="num font-medium text-brand-600 hover:underline" href="{{ path('mpesa.show', {school: school.slug, id: item.id}) }}">{{ item.receipt ?? 'No code' }}</a></td>
+    <td class="px-4 py-2 whitespace-nowrap">{{ (item.transaction_at ?? item.created_at)|local_datetime }}</td>
+    <td class="px-4 py-2">{{ item.payer_name ?? '' }} <span class="text-asphalt-500">{{ item.phone|phone }}</span></td>
+    <td class="px-4 py-2">{{ item.account_ref ?? (item.type_code == 'stk' ? 'STK push' : '') }}</td>
+    <td class="px-4 py-2 text-right">{% if item.amount %}{% include 'components/money.twig' with {amount: item.amount} only %}{% endif %}</td>
+    <td class="px-4 py-2">
+      {% if item.is_matched %}{% include 'components/badge.twig' with {label: 'Matched', tone: 'success'} only %}
+      {% elseif item.needs_review %}{% include 'components/badge.twig' with {label: 'To review', tone: 'warning'} only %}
+      {% elseif item.is_duplicate %}{% include 'components/badge.twig' with {label: 'Duplicate', tone: 'neutral'} only %}
+      {% elseif item.reviewed_at %}{% include 'components/badge.twig' with {label: 'Not school fees', tone: 'neutral'} only %}
+      {% elseif item.processed_at %}{% include 'components/badge.twig' with {label: 'Not paid', tone: 'neutral'} only %}
+      {% else %}{% include 'components/badge.twig' with {label: 'Waiting', tone: 'info'} only %}{% endif %}
+    </td>
+  {% endblock %}
+{% endembed %}

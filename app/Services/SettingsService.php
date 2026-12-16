@@ -12,7 +12,15 @@ use App\Support\Validator;
 /** School details and per-school settings that fall back to .env values. */
 final class SettingsService
 {
-    public const DEFAULTS = ['learner_no_prefix' => 'L', 'receipt_footer' => ''];
+    public const DEFAULTS = [
+        'learner_no_prefix' => 'L',
+        'receipt_footer' => '',
+        'sms_school_name' => '',
+        'sms_receipts_enabled' => '1',
+        'reminders_enabled' => '1',
+        'reminder_days_before' => '2',
+        'reminder_days_after' => '3',
+    ];
 
     public function __construct(
         private readonly SettingRepository $settings,
@@ -55,5 +63,24 @@ final class SettingsService
         }
         $this->tenant->set(array_merge($this->tenant->school(), $school));
         $this->audit->record('update', 'settings', $this->tenant->schoolId(), AuditService::diff($before, $school + $settings));
+    }
+
+    /** SMS receipts and fee reminders (settings.reminders_manage). @param array<string, mixed> $input */
+    public function updateSms(array $input): void
+    {
+        $v = new Validator($input);
+        $values = [
+            'sms_school_name' => (string) $v->text('sms_school_name', 'the name in SMS', false, 30),
+            'sms_receipts_enabled' => $v->boolean('sms_receipts_enabled') ? '1' : '0',
+            'reminders_enabled' => $v->boolean('reminders_enabled') ? '1' : '0',
+            'reminder_days_before' => (string) $v->integer('reminder_days_before', 'days before', 0, 14),
+            'reminder_days_after' => (string) $v->integer('reminder_days_after', 'days after', 1, 30),
+        ];
+        $v->throwIfFailed();
+        $before = $this->all();
+        foreach ($values as $key => $value) {
+            $this->settings->set($key, $value);
+        }
+        $this->audit->record('update', 'settings', $this->tenant->schoolId(), AuditService::diff($before, $values));
     }
 }

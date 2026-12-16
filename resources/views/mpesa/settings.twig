@@ -1,0 +1,48 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (mpesa ? {mpesa_environment_id: mpesa.environment_id, mpesa_shortcode_type_id: mpesa.shortcode_type_id, shortcode: mpesa.shortcode, till_number: mpesa.till_number, is_active: mpesa.is_active} : {is_active: true}) %}
+{% block title %}M-Pesa settings{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'M-Pesa settings', subtitle: 'Payments go straight to your school\'s own Paybill or Till. Get these details from your app on the Daraja portal.', back_href: path('settings.edit', {school: school.slug}), back_label: 'Settings'} %}{% endembed %}
+<form method="post" action="{{ path('mpesa.settings.update', {school: school.slug}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/select.twig' with {name: 'mpesa_environment_id', label: 'Environment', options: environmentOptions, value: f.mpesa_environment_id ?? '', required: true, hint: 'Use Sandbox to test, Live once Safaricom has approved your app.'} %}
+    {% include 'components/select.twig' with {name: 'mpesa_shortcode_type_id', label: 'Kind of number', options: typeOptions, value: f.mpesa_shortcode_type_id ?? '', required: true} %}
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/field.twig' with {name: 'shortcode', label: 'Paybill or store number', value: f.shortcode ?? '', required: true, maxlength: 20, inputmode: 'numeric', hint: 'For a Till, the store (head office) number.'} %}
+    {% include 'components/field.twig' with {name: 'till_number', label: 'Till number', value: f.till_number ?? '', maxlength: 20, inputmode: 'numeric', hint: 'Only for a Till: the number customers pay to.'} %}
+  </div>
+  {% set keep = mpesa ? 'Leave blank to keep the saved one.' : null %}
+  {% include 'components/field.twig' with {name: 'consumer_key', label: 'Consumer key', value: '', required: not mpesa, hint: mpesa ? 'Saved: ' ~ mpesa.consumer_key_hint ~ '. ' ~ keep : null, autocomplete: 'off'} %}
+  {% include 'components/field.twig' with {name: 'consumer_secret', label: 'Consumer secret', type: 'password', value: '', required: not mpesa, hint: keep, autocomplete: 'new-password'} %}
+  {% include 'components/field.twig' with {name: 'passkey', label: 'Lipa na M-Pesa passkey', type: 'password', value: '', hint: (mpesa and mpesa.has_passkey ? 'Saved. ' ~ keep : 'Needed to send STK payment requests.'), autocomplete: 'new-password'} %}
+  {% include 'components/checkbox.twig' with {name: 'is_active', label: 'Use these details', checked: f.is_active ?? false, hint: 'Untick to stop STK requests without deleting the details.'} %}
+  <div>{% include 'components/button.twig' with {label: 'Save M-Pesa settings'} only %}</div>
+</form>
+{% if mpesa %}
+  <section class="mt-8 max-w-2xl rounded-card border border-asphalt-200 bg-white p-6">
+    <h2 class="mb-2 font-semibold">Connection</h2>
+    <p class="text-sm text-asphalt-600">
+      {% if mpesa.last_checked_at %}Last checked {{ mpesa.last_checked_at|local_datetime }}: {{ mpesa.last_check_ok ? 'working' : 'not working' }}.{% else %}Not checked yet.{% endif %}
+      {% if mpesa.urls_registered_at %} Payment addresses registered {{ mpesa.urls_registered_at|local_datetime }}.{% else %} Payment addresses not registered yet.{% endif %}
+    </p>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <form method="post" action="{{ path('mpesa.settings.test', {school: school.slug}) }}"><input type="hidden" name="_token" value="{{ csrf_token }}">{% include 'components/button.twig' with {label: 'Check the connection', style: 'secondary'} only %}</form>
+      <form method="post" action="{{ path('mpesa.settings.register', {school: school.slug}) }}" hx-confirm="Tell M-Pesa to send payments to {{ mpesa.shortcode }} to this school? This replaces any addresses registered before for that number."><input type="hidden" name="_token" value="{{ csrf_token }}">{% include 'components/button.twig' with {label: 'Register payment addresses', style: 'secondary'} only %}</form>
+    </div>
+    {% if mpesa.urls %}
+      <details class="mt-4 text-sm">
+        <summary class="cursor-pointer text-asphalt-600">Callback addresses</summary>
+        <p class="mt-2 text-asphalt-600">These contain a secret code for your school. Don't share them.</p>
+        <ul class="mt-2 grid gap-1 break-all font-mono text-xs">
+          <li>Confirmation: {{ mpesa.urls.confirm }}</li>
+          <li>Validation: {{ mpesa.urls.validate }}</li>
+          <li>STK results: {{ mpesa.urls.stk }}</li>
+        </ul>
+      </details>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

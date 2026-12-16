@@ -1,0 +1,17 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}M-Pesa payments{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'M-Pesa payments', subtitle: 'Paybill, Till and STK payments. Ones we could not place on a learner wait here for you.'} %}
+  {% block actions %}{% if can('mpesa.credentials_manage') %}{% include 'components/button.twig' with {label: 'M-Pesa settings', style: 'secondary', href: path('mpesa.settings', {school: school.slug})} only %}{% endif %}{% endblock %}
+{% endembed %}
+<nav class="mb-4 flex flex-wrap gap-2 text-sm" aria-label="Which payments">
+  {% for key, label in {review: 'To review (' ~ reviewCount ~ ')', matched: 'Matched', dismissed: 'Not school fees', all: 'All'} %}
+    <a href="{{ path('mpesa.index', {school: school.slug, view: key}) }}" class="inline-flex min-h-11 items-center rounded-lg px-3 {{ view == key ? 'bg-brand-600 text-white' : 'border border-asphalt-300 bg-white hover:bg-asphalt-50' }}">{{ label }}</a>
+  {% endfor %}
+</nav>
+<form class="mb-4 flex flex-wrap items-end gap-2" action="{{ path('mpesa.index', {school: school.slug}) }}">
+  <input type="hidden" name="view" value="{{ view }}">
+  {% include 'components/search.twig' with {action: path('mpesa.index', {school: school.slug, view: view}), target: '#results', value: query.q ?? '', placeholder: 'M-Pesa code, account, name or phone'} %}
+</form>
+<div id="results">{% include 'mpesa/_table.twig' %}</div>
+{% endblock %}

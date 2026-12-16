@@ -1,0 +1,12 @@
+{# One STK request; keeps polling itself every 5 seconds while it waits for the PIN. #}
+<div class="flex items-center justify-between gap-2 rounded-lg border border-asphalt-200 bg-white p-3 text-sm"
+     {% if stk.status_code == 'pending' %}hx-get="{{ path('mpesa.stk.status', {school: school.slug, id: stk.id}) }}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <span>{{ stk.amount|money }} to {{ stk.phone|phone }} · {{ stk.created_at|local_datetime }}</span>
+  {% if stk.status_code == 'paid' %}
+    <a href="{{ path('payments.show', {school: school.slug, id: stk.payment_id}) }}">{% include 'components/badge.twig' with {label: 'Paid', tone: 'success'} only %}</a>
+  {% elseif stk.status_code == 'failed' %}
+    <span title="{{ stk.result_desc }}">{% include 'components/badge.twig' with {label: 'Not paid', tone: 'danger'} only %}</span>
+  {% else %}
+    {% include 'components/badge.twig' with {label: stk.status_name, tone: 'info'} only %}
+  {% endif %}
+</div>

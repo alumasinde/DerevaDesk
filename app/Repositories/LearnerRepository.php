@@ -89,4 +89,17 @@ final class LearnerRepository extends TenantRepository
     {
         $this->updateWhere('learners', ['deleted_at' => null], ['id' => $id, 'school_id' => $this->schoolId()]);
     }
+
+    /** Learner id for a learner number (as typed on an M-Pesa payment). */
+    public function idByLearnerNo(string $learnerNo): ?int
+    {
+        $id = $this->db->value('SELECT id FROM learners WHERE school_id = ? AND learner_no = ? AND deleted_at IS NULL', [$this->schoolId(), $learnerNo]);
+        return $id === null ? null : (int) $id;
+    }
+
+    /** @return list<int> ids of learners with this phone (at most two, enough to tell one from many) */
+    public function idsByPhone(string $phone): array
+    {
+        return array_map('intval', array_column($this->db->all('SELECT id FROM learners WHERE school_id = ? AND phone = ? AND deleted_at IS NULL LIMIT 2', [$this->schoolId(), $phone]), 'id'));
+    }
 }

@@ -5,6 +5,6 @@
     <td class="px-4 py-2 whitespace-nowrap">{{ item.paid_at|local_datetime }}</td>
     <td class="px-4 py-2"><a class="hover:underline" href="{{ path('learners.show', {school: school.slug, id: item.learner_id}) }}">{{ item|person_name }}</a> <span class="text-asphalt-500">{{ item.learner_no }}</span></td>
     <td class="px-4 py-2">{{ item.method_name }}{% if item.reference %} <span class="text-asphalt-500">{{ item.reference }}</span>{% endif %}</td>
-    <td class="px-4 py-2 text-right">{% if item.status_code == 'reversed' %}<s class="num text-asphalt-500">{{ item.amount|money }}</s> {% include 'components/badge.twig' with {label: 'Reversed', tone: 'danger'} only %}{% else %}{% include 'components/money.twig' with {amount: item.amount} only %}{% endif %}</td>
+    <td class="px-4 py-2 text-right">{% if item.status_code == 'reversed' %}<s class="num text-asphalt-500">{{ item.amount|money }}</s> {% include 'components/badge.twig' with {label: 'Reversed', tone: 'danger'} only %}{% elseif item.status_code == 'refunded' %}<s class="num text-asphalt-500">{{ item.amount|money }}</s> {% include 'components/badge.twig' with {label: 'Refunded', tone: 'warning'} only %}{% else %}{% include 'components/money.twig' with {amount: item.amount} only %}{% endif %}</td>
   {% endblock %}
 {% endembed %}

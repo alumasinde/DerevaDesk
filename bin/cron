@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Runs the background jobs that are due: M-Pesa matching and the SMS queue every
+// minute, reminders every 15 minutes in daytime, the balance check nightly.
+// Call it every minute (crontab or the `cron` service in docker-compose.yml).
+// A file lock stops two runs overlapping. `bin/cron mpesa_matcher` runs one job now.
+
+use App\Jobs\JobRunner;
+
+$makeContainer = require __DIR__ . '/console.php';
+$basePath = dirname(__DIR__);
+
+@mkdir($basePath . '/storage', 0775, true);
+$lock = fopen($basePath . '/storage/cron.lock', 'c');
+if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+    echo "Another cron run is still going; skipping.\n";
+    exit(0);
+}
+
+$only = array_values(array_slice($argv, 1));
+$results = $makeContainer()->get(JobRunner::class)->runDue($only);
+foreach ($results as $job => $summary) {
+    echo gmdate('Y-m-d H:i:s') . " {$job}: {$summary}\n";
+}
+flock($lock, LOCK_UN);

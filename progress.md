@@ -2,7 +2,7 @@
 
 Tracks every phase and feature from the [build plan](docs/08-build-plan.md). Tick an item only when it works end to end on `main` with tests passing in CI, and update this file in the same commit as the code.
 
-**Status (16 Dec 2026):** Docker, CI and Phase 1 (core) are built and tested on MariaDB 10.11 and MySQL 8. Next: Phase 0 visits with the Phase 1 build as the demo, then Phase 2 (M-Pesa and SMS).
+**Status (16 Dec 2026):** Docker, CI, Phase 1 (core) and Phase 2 (M-Pesa, SMS, refunds) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. Next: Phase 0 visits, a Daraja sandbox run with real sandbox keys, then Phase 3.
 
 Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while it is being built.
 
@@ -64,15 +64,17 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 
 ## Phase 2: Money
 
-- [ ] Encrypted Daraja credentials per school
-- [ ] STK push from the learner record
-- [ ] Paybill and Till callbacks saved raw in `mpesa_callbacks`
-- [ ] Matching job by account number or phone, idempotent on M-Pesa receipt
-- [ ] Review list for unmatched payments, manual match with audit
-- [ ] SMS sender interface and provider, `sms_log` with cost per school
-- [ ] SMS receipts
-- [ ] Balance due and overdue reminders
-- [ ] Cron runner with job lock
+- [x] Encrypted Daraja credentials per school
+- [x] STK push from the learner record
+- [x] Paybill and Till callbacks saved raw in `mpesa_callbacks`
+- [x] Matching job by account number or phone, idempotent on M-Pesa receipt
+- [x] Review list for unmatched payments, manual match with audit
+- [x] SMS sender interface and provider, `sms_log` with cost per school
+- [x] SMS receipts
+- [x] Balance due and overdue reminders
+- [x] Cron runner with job lock
+- [x] Refunds against a payment, partial or full, with audit
+- [ ] Tried end to end on the Daraja sandbox with real sandbox keys (needs a Daraja account)
 
 **Exit:** pilots go live; M-Pesa fees show on balances with an SMS receipt.
 

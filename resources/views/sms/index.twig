@@ -1,0 +1,17 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}SMS{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'SMS', subtitle: 'Every receipt and reminder sent, with its cost.'} %}
+  {% block actions %}{% if can('settings.reminders_manage') %}{% include 'components/button.twig' with {label: 'SMS settings', style: 'secondary', href: path('sms.settings', {school: school.slug})} only %}{% endif %}{% endblock %}
+{% endembed %}
+<div class="mb-4 grid max-w-xl grid-cols-2 gap-4">
+  {% include 'components/stat.twig' with {label: 'Sent this month', value: month.count} only %}
+  {% include 'components/stat.twig' with {label: 'Cost this month', value: month.cost|money} only %}
+</div>
+<form class="mb-4 flex flex-wrap items-end gap-2" action="{{ path('sms.index', {school: school.slug}) }}" hx-get="{{ path('sms.index', {school: school.slug}) }}" hx-target="#results" hx-push-url="true" hx-trigger="change">
+  {% include 'components/search.twig' with {action: path('sms.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Phone or words in the message'} %}
+  {% include 'components/select.twig' with {name: 'type', label: '', placeholder: 'Any kind', options: typeOptions, value: query.type ?? ''} %}
+  {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Any status', options: statusOptions, value: query.status ?? ''} %}
+</form>
+<div id="results">{% include 'sms/_table.twig' %}</div>
+{% endblock %}

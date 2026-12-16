@@ -11,9 +11,13 @@ use App\Core\Response;
 use App\Core\ValidationException;
 use App\Repositories\BranchRepository;
 use App\Repositories\EnrolmentRepository;
+use App\Repositories\MpesaCallbackRepository;
 use App\Repositories\PaymentRepository;
+use App\Repositories\RefundRepository;
+use App\Repositories\SmsLogRepository;
 use App\Services\PaymentService;
 use App\Services\SettingsService;
+use App\Services\SmsService;
 use App\Support\LocalTime;
 use App\Support\Validator;
 
@@ -28,6 +32,10 @@ final class PaymentController
         private readonly PaymentService $service,
         private readonly SettingsService $settings,
         private readonly LocalTime $time,
+        private readonly RefundRepository $refunds,
+        private readonly MpesaCallbackRepository $callbacks,
+        private readonly SmsLogRepository $smsLog,
+        private readonly SmsService $sms,
     ) {
     }
 
@@ -94,8 +102,47 @@ final class PaymentController
 
     public function show(Request $request): Response
     {
-        $payment = $this->service->find($request->routeInt('id'));
-        return $this->page->render('payments/show.twig', ['payment' => $payment, 'settings' => $this->settings->all(), 'nav' => 'payments']);
+        return $this->page->render('payments/show.twig', $this->showData($this->service->find($request->routeInt('id'))));
+    }
+
+    /** @param array<string, mixed> $payment @return array<string, mixed> */
+    private function showData(array $payment): array
+    {
+        $refunds = $this->refunds->forPayment((int) $payment['id']);
+        $refunded = array_sum(array_map(static fn (array $r): int => (int) \App\Support\Money::toCents($r['amount']), $refunds));
+        return [
+            'payment' => $payment,
+            'settings' => $this->settings->all(),
+            'refunds' => $refunds,
+            'refundable' => \App\Support\Money::toDecimal(max(0, (int) \App\Support\Money::toCents($payment['amount']) - $refunded)),
+            'refundMethodOptions' => $this->service->refundMethodOptions(),
+            'callback' => $this->callbacks->findByPayment((int) $payment['id']),
+            'smsLog' => $this->smsLog->forSubject('payment', (int) $payment['id']),
+            'now' => $this->time->nowLocalInput(),
+            'nav' => 'payments',
+        ];
+    }
+
+    public function refund(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->service->refund($id, $request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'payments/show.twig', $this->showData($this->service->find($id)), $e);
+        }
+        return $this->page->redirect($request, 'payments.show', ['id' => $id], 'Refund recorded. The balance went up.');
+    }
+
+    public function resendReceipt(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->sms->resendReceipt($id);
+        } catch (ValidationException $e) {
+            return $this->page->redirect($request, 'payments.show', ['id' => $id], $e->getMessage(), 'error');
+        }
+        return $this->page->redirect($request, 'payments.show', ['id' => $id], 'Receipt SMS queued.');
     }
 
     public function reverse(Request $request): Response

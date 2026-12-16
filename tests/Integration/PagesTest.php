@@ -97,6 +97,7 @@ final class PagesTest extends IntegrationTestCase
             '/learners', '/learners/new', '/learners/' . $learnerId . '/edit', '/learners/' . $learnerId . '/enrol', '/learners?balance=owing&sort=name&dir=desc',
             '/enrolments/' . $enrolmentId . '/edit', '/payments', '/payments?method=' . $this->lookup('payment_methods', 'cash') . '&from=2026-01-01',
             '/settings', '/audit', '/account/password',
+            '/mpesa', '/mpesa?view=all', '/settings/mpesa', '/settings/sms', '/sms', '/enrolments/' . $enrolmentId . '/stk',
         ] as $path) {
             $this->assertStatus(200, $this->get($this->base . $path), $path);
         }
