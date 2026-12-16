@@ -35,6 +35,7 @@ No user reviews of these dashboards were available, so the comparison rests on t
 | Time zone | Shown in Africa/Nairobi (EAT, UTC+3) |
 | Phone | Stored as `2547XXXXXXXX`, shown as `0712 345 678` |
 | Plates | Upper case with a space, `KDA 123A` |
+| People's names | `First Middle Last` in full; `First Last` in tight lists and SMS; sorted by last name |
 
 ## Owner dashboard
 
@@ -64,7 +65,7 @@ Each dashboard block loads as its own HTMX fragment, so a slow query in one bloc
 
 Target: a new school is ready to enrol its first learner in under 15 minutes.
 
-1. Sign up with school name, owner name and phone; confirm by SMS code.
+1. Sign up with school name, the owner's first and last name, and phone; confirm by SMS code.
 2. Pick licence classes taught and set course prices (defaults offered).
 3. Add the first branch, cars and instructors.
 4. Add the Paybill or Till (can be skipped and done later; manual payments work without it).

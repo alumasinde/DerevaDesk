@@ -7,7 +7,7 @@ The MVP does four jobs: enrol and bill, collect fees, schedule lessons, and keep
 ### 1. Courses and enrolment
 
 - Course packages per licence class (A to G), with price, lesson count and theory hours.
-- Enrol a learner with name, phone, ID number, class and branch.
+- Enrol a learner with first, middle and last name, phone, ID number, class and branch.
 - Track provisional licence number and expiry, and the NTSA test date.
 
 ### 2. Fees and M-Pesa
@@ -34,6 +34,7 @@ The MVP does four jobs: enrol and bill, collect fees, schedule lessons, and keep
 ### 5. Multi-branch and reports
 
 - Branches under one school, with per-branch staff.
+- Roles the owner creates and edits, built from granular permissions, each assigned to all branches or one branch.
 - Daily cash report, balances owed, lessons given per instructor.
 - CSV export of learners and payments.
 

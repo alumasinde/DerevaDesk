@@ -5,7 +5,50 @@
 - Every tenant table carries `school_id`, and every table has `created_at`, `updated_at` and `deleted_at` for soft deletes.
 - One database for all schools. Tenant scoping is done in the repository layer: every query on a tenant table filters by `school_id` (and by `branch_id` where the user is limited to one branch). See [Architecture](07-architecture.md#multi-tenancy).
 - Soft deletes everywhere: repositories add `deleted_at IS NULL` by default. Nothing a school created is hard-deleted from the app.
-- Changes that matter (payments, matches, enrolment status, role changes, settings) write a row to `audit_log`.
+- Changes that matter (payments, matches, enrolment status, role and permission changes, settings) write a row to `audit_log`.
+- **No `ENUM` columns, anywhere.** A column that holds one of a set of values (a status, a kind, a method, a class) is a foreign key to a lookup table. Adding a value is a seed or an admin action, never a schema change, and both MariaDB and MySQL 8 treat it the same way.
+- **People's names are split** into `first_name`, `middle_name` (nullable) and `last_name`. There is no single `name` column for a person. Organisations (schools, branches) keep a plain `name`.
+- Booleans are `TINYINT(1)` flags (`is_active`, `is_matched`), not lookups and not `ENUM('yes','no')`.
+
+## Lookup tables
+
+Every lookup table has the same shape, so one repository class and one admin screen can manage them all:
+
+| Column | Notes |
+| --- | --- |
+| `id` | Primary key, referenced by foreign keys |
+| `code` | Stable machine key, unique, used in code and seeds (for example `overdue`). Never shown to users and never renamed |
+| `name` | Label shown in the app, editable |
+| `description` | Optional help text |
+| `sort_order` | Order in dropdowns and filters |
+| `is_active` | Hides a value from new records without breaking old ones |
+| `created_at`, `updated_at`, `deleted_at` | As on every table |
+
+Code refers to lookup values by `code`, through constants (for example `LessonStatus::DONE = 'done'`) resolved to ids once per request and cached, never by hard-coded ids.
+
+| Lookup table | Used by | Seeded values (Proposed) |
+| --- | --- | --- |
+| `school_statuses` | `schools.school_status_id` | trial, active, suspended, cancelled |
+| `plans` | `schools.plan_id` | starter, standard, multi_branch (with price per branch, car limit and features; see below) |
+| `licence_classes` | `courses`, `vehicles`, `instructor_licence_classes` | NTSA licence classes A to G and their sub-classes; confirm the current NTSA list before seeding |
+| `genders` | `learners.gender_id` (optional) | female, male, prefer_not_to_say |
+| `id_document_types` | `learners.id_document_type_id` | national_id, passport, alien_id, birth_certificate |
+| `enrolment_statuses` | `enrolments.enrolment_status_id` | active, completed, withdrawn, on_hold |
+| `payment_plan_types` | `payment_plans.payment_plan_type_id` | instalments, pay_as_you_go, full |
+| `payment_methods` | `payments.payment_method_id` | mpesa_stk, mpesa_paybill, mpesa_till, cash, bank |
+| `payment_statuses` | `payments.payment_status_id` | recorded, reversed, refunded |
+| `match_methods` | `payments.match_method_id` | account_number, phone, manual |
+| `mpesa_callback_types` | `mpesa_callbacks.mpesa_callback_type_id` | stk, c2b_validation, c2b_confirmation |
+| `lesson_types` | `lessons.lesson_type_id` | practical, theory, mock_test |
+| `lesson_statuses` | `lessons.lesson_status_id` | booked, done, missed, cancelled |
+| `test_results` | `enrolments.test_result_id` | pending, passed, failed, absent |
+| `alert_types` | `alerts.alert_type_id` | insurance_expiry, inspection_expiry, instructor_licence_expiry, school_licence_expiry, provisional_expiry, balance_due, balance_overdue, instructor_count |
+| `sms_statuses` | `sms_log.sms_status_id` | queued, sent, delivered, failed |
+| `sms_types` | `sms_log.sms_type_id` | receipt, reminder, alert, one_time_code, other |
+| `audit_actions` | `audit_log.audit_action_id` | create, update, delete, restore, login, logout, match, reverse, export, permission_change |
+| `permission_modules` | `permissions.permission_module_id` | one row per module in the [permission catalogue](11-roles-and-permissions.md) |
+
+These lookups are system-wide (no `school_id`) because the app's logic depends on their codes. Platform admins can rename them and change their order; schools cannot add values. If a school needs its own list later (for example expense categories), that table gets a `school_id` and its own management screen.
 
 ## Tables and key fields
 
@@ -13,48 +56,54 @@
 | --- | --- |
 | schools | name, slug, NTSA licence no., licence expiry, plan, status |
 | branches | school_id, name, town, phone |
-| users | school_id, branch_id, name, phone, email, password_hash |
-| roles, permissions, role_permissions, user_roles | DB-driven RBAC |
+| users | school_id, first_name, middle_name, last_name, phone, email, password_hash |
+| roles, permissions, role_permissions, user_roles | Dynamic, DB-driven RBAC (see [Roles and permissions](11-roles-and-permissions.md)) |
 | instructors | user_id, branch_id, NTSA instructor licence no., expiry, active |
 | vehicles | branch_id, plate, licence class, insurance expiry, inspection expiry, active |
-| courses | school_id, class (A to G), name, price, lessons, theory_hours |
-| learners | school_id, branch_id, name, phone, ID no., provisional licence no., expiry |
+| courses | school_id, licence class, name, price, lessons, theory_hours |
+| learners | school_id, branch_id, first_name, middle_name, last_name, phone, ID no., provisional licence no., expiry |
 | enrolments | learner_id, course_id, start date, NTSA test date, status, balance |
-| payment_plans | enrolment_id, deposit, instalment amount, count, due day |
+| payment_plans | enrolment_id, plan type, deposit, instalment amount, count, due day |
 | payments | enrolment_id, amount, method, M-Pesa receipt, paid_at, matched_by |
 | mpesa_callbacks | raw payload, receipt, amount, account ref, matched, processed_at |
 | lessons | enrolment_id, instructor_id, vehicle_id, starts_at, ends_at, status, note |
-| alerts | school_id, kind, subject_id, due_on, sent_at |
+| alerts | school_id, type, subject_id, due_on, sent_at |
 | sms_log | school_id, phone, message, provider id, status, cost |
 | audit_log | school_id, user_id, action, subject, at |
 
 ## Column draft (Proposed)
 
-A starting point for the first migrations. Types and extra columns beyond the table above are suggestions; adjust them when writing the migrations.
+A starting point for the first migrations. Types and extra columns beyond the table above are suggestions; adjust them when writing the migrations. Every `*_id` column is a foreign key. Every table also has `created_at`, `updated_at` and `deleted_at`.
 
 | Table | Columns |
 | --- | --- |
-| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan` VARCHAR, `status` (trial, active, suspended, cancelled), `trial_ends_on` DATE |
+| plans | lookup shape plus `price_per_branch` DECIMAL(12,2), `max_vehicles` SMALLINT NULL, `has_compliance` TINYINT(1), `has_owner_dashboard` TINYINT(1) |
+| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE |
 | branches | `id`, `school_id`, `name`, `town`, `phone` |
-| users | `id`, `school_id` (NULL for platform staff), `branch_id` (NULL for owners), `name`, `phone`, `email`, `password_hash`, `last_login_at` |
-| instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `active` |
-| vehicles | `id`, `school_id`, `branch_id`, `plate`, `licence_class` CHAR(2), `insurance_expires_on`, `inspection_expires_on`, `active` |
-| courses | `id`, `school_id`, `licence_class`, `name`, `price` DECIMAL(12,2), `lessons` SMALLINT, `theory_hours` SMALLINT |
-| learners | `id`, `school_id`, `branch_id`, `learner_no` (unique per school, used as the M-Pesa account), `name`, `phone`, `id_number`, `provisional_licence_no`, `provisional_expires_on` |
-| enrolments | `id`, `school_id`, `learner_id`, `course_id`, `starts_on`, `test_date`, `status` (active, completed, withdrawn), `price` DECIMAL(12,2), `balance` DECIMAL(12,2) |
-| payment_plans | `id`, `school_id`, `enrolment_id`, `deposit`, `instalment_amount`, `instalment_count`, `due_day` |
-| payments | `id`, `school_id`, `enrolment_id`, `amount` DECIMAL(12,2), `method` (mpesa, cash, bank), `mpesa_receipt` (unique when set), `paid_at`, `matched_by` (auto or a user id), `mpesa_callback_id` |
-| mpesa_callbacks | `id`, `school_id`, `kind` (stk, c2b), `payload` LONGTEXT, `receipt`, `amount`, `account_ref`, `phone`, `matched` BOOL, `processed_at`, `error` |
-| lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id`, `starts_at`, `ends_at`, `status` (booked, done, missed, cancelled), `note` |
-| alerts | `id`, `school_id`, `kind` (insurance, inspection, instructor_licence, school_licence, provisional, balance_due, instructor_count), `subject_id`, `due_on`, `sent_at` |
-| sms_log | `id`, `school_id`, `phone`, `message`, `provider_id`, `status`, `cost` DECIMAL(10,2), `sent_at` |
-| audit_log | `id`, `school_id`, `user_id`, `action`, `subject_type`, `subject_id`, `details` TEXT, `at` |
+| users | `id`, `school_id` (NULL for platform staff), `first_name`, `middle_name` NULL, `last_name`, `phone`, `email`, `password_hash`, `is_active`, `last_login_at` |
+| instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `is_active` |
+| instructor_licence_classes | `instructor_id`, `licence_class_id` (classes an instructor may teach) |
+| vehicles | `id`, `school_id`, `branch_id`, `plate`, `licence_class_id`, `make_model`, `insurance_expires_on`, `inspection_expires_on`, `is_active` |
+| courses | `id`, `school_id`, `licence_class_id`, `name`, `price` DECIMAL(12,2), `lessons` SMALLINT, `theory_hours` SMALLINT, `is_active` |
+| learners | `id`, `school_id`, `branch_id`, `learner_no` (unique per school, used as the M-Pesa account), `first_name`, `middle_name` NULL, `last_name`, `gender_id` NULL, `phone`, `id_document_type_id`, `id_number`, `date_of_birth` NULL, `provisional_licence_no`, `provisional_expires_on` |
+| enrolments | `id`, `school_id`, `branch_id`, `learner_id`, `course_id`, `enrolment_status_id`, `starts_on`, `test_date`, `test_result_id`, `price` DECIMAL(12,2), `discount` DECIMAL(12,2), `balance` DECIMAL(12,2) |
+| payment_plans | `id`, `school_id`, `enrolment_id`, `payment_plan_type_id`, `deposit`, `instalment_amount`, `instalment_count`, `due_day` |
+| payments | `id`, `school_id`, `branch_id`, `enrolment_id`, `amount` DECIMAL(12,2), `payment_method_id`, `payment_status_id`, `mpesa_receipt` (unique when set), `reference`, `paid_at`, `match_method_id`, `matched_by_user_id` NULL (NULL when matched automatically), `mpesa_callback_id` NULL, `recorded_by_user_id` |
+| mpesa_callbacks | `id`, `school_id`, `mpesa_callback_type_id`, `payload` LONGTEXT, `receipt`, `amount`, `account_ref`, `phone`, `is_matched` TINYINT(1), `processed_at`, `error` |
+| lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id`, `lesson_type_id`, `lesson_status_id`, `starts_at`, `ends_at`, `note` |
+| alerts | `id`, `school_id`, `branch_id` NULL, `alert_type_id`, `subject_type`, `subject_id`, `due_on`, `sent_at`, `resolved_at` |
+| sms_log | `id`, `school_id`, `sms_type_id`, `sms_status_id`, `phone`, `message`, `provider_id`, `cost` DECIMAL(10,2), `sent_at` |
+| audit_log | `id`, `school_id`, `user_id`, `audit_action_id`, `subject_type`, `subject_id`, `details` TEXT, `ip_address`, `at` |
+| settings | `id`, `school_id`, `key`, `value` TEXT (school settings such as SMS sender name, reminder days, receipt footer) |
+
+Roles and permissions tables are in [Roles and permissions](11-roles-and-permissions.md#tables).
 
 Notes on the draft:
 
 - `school_id` is added to child tables such as `payments` and `lessons` even though it could be reached through a join. That keeps tenant scoping a simple `WHERE school_id = ?` in every repository and lets indexes start with `school_id`.
 - `enrolments.balance` is a stored figure updated in the same transaction as each payment, so lists of balances do not need to sum payments. A nightly check recomputes it from payments and logs any difference.
 - `payments.mpesa_receipt` is unique, so a callback delivered twice cannot record the same payment twice.
+- Full names are built in one place (a `PersonName` helper and a Twig filter), so the order and spacing are the same on screens, receipts and SMS. Search matches any of the three parts.
 
 ## Indexes (Proposed)
 
@@ -63,6 +112,8 @@ Notes on the draft:
 - `lessons (instructor_id, starts_at)` and `lessons (vehicle_id, starts_at)` for clash checks and the day view.
 - `payments (school_id, paid_at)` for the daily cash report.
 - `alerts (due_on, sent_at)` for the alert job.
+- `learners (school_id, last_name, first_name)` for name search and sorting.
+- A unique index on `code` in every lookup table.
 - `mpesa_callbacks (matched, processed_at)` for the matching job and the review list.
 
 ## MariaDB 10.11 and MySQL 8 portability
@@ -75,10 +126,11 @@ One schema and one set of queries must run on both. CI runs every migration and 
 - Avoid `INSERT ... ON DUPLICATE KEY UPDATE` with row aliases (`AS new`), which MySQL 8.0.19+ supports and MariaDB does not. Prefer a select-then-write inside a transaction, or the plain `VALUES()` form.
 - Use `DATETIME` for app times and store them in UTC; convert to Africa/Nairobi when showing. Avoid `TIMESTAMP` because of its 2038 limit and session time zone conversion.
 - Money is `DECIMAL(12,2)`, never `FLOAT`.
+- No `ENUM` or `SET` columns: `ENUM` sorts by position rather than label, and every new value needs an `ALTER TABLE`. Use lookup tables.
 - Common table expressions and window functions are fine; both servers support them.
 
 ## Migrations (Proposed)
 
 - Plain SQL files in `database/migrations`, numbered `0001_create_schools.sql`, `0002_...`, applied in order by a small PHP runner (`bin/migrate`) that records applied files in a `migrations` table.
 - Migrations only move forward. A mistake is fixed by a new migration.
-- Seeds for the default roles, permissions and licence classes live in `database/seeds`.
+- Seeds for lookup tables, the permission catalogue and the default role templates live in `database/seeds`. Seeds are idempotent: they insert by `code` and leave existing rows alone.
