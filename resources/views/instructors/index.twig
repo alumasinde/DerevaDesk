@@ -1,0 +1,19 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Instructors{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Instructors'} %}
+  {% block actions %}
+    {% if can('instructors.create') %}{% include 'components/button.twig' with {label: 'Add instructor', href: path('instructors.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('instructors.index', {school: school.slug}) }}">
+  {% include 'components/search.twig' with {action: path('instructors.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Name or licence number'} %}
+  {% if branchOptions|length > 1 %}
+    {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? '', hx_get: path('instructors.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+  {% set statusOptions = [{value: 'inactive', label: 'Deactivated'}] %}
+  {% if can('instructors.restore') %}{% set statusOptions = statusOptions|merge([{value: 'deleted', label: 'Deleted instructors'}]) %}{% endif %}
+  {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'All current instructors', options: statusOptions, value: query.status ?? '', hx_get: path('instructors.index', {school: school.slug}), hx_target: '#results'} %}
+</form>
+<div id="results">{% include 'instructors/_table.twig' %}</div>
+{% endblock %}

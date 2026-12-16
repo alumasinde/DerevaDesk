@@ -10,6 +10,7 @@ use App\Controllers\CourseController;
 use App\Controllers\DashboardController;
 use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
+use App\Controllers\InstructorController;
 use App\Controllers\LearnerController;
 use App\Controllers\MpesaController;
 use App\Controllers\MpesaHookController;
@@ -91,6 +92,15 @@ return static function (Router $r): void {
         $r->post('/cars/{id}/road', [VehicleController::class, 'setOnRoad'], 'vehicles.road', ['can:vehicles.set_off_road']);
         $r->post('/cars/{id}/delete', [VehicleController::class, 'delete'], 'vehicles.delete', ['can:vehicles.delete']);
         $r->post('/cars/{id}/restore', [VehicleController::class, 'restore'], 'vehicles.restore', ['can:vehicles.restore']);
+
+        $r->get('/instructors', [InstructorController::class, 'index'], 'instructors.index', ['can:instructors.view']);
+        $r->get('/instructors/new', [InstructorController::class, 'create'], 'instructors.create', ['can:instructors.create']);
+        $r->post('/instructors', [InstructorController::class, 'store'], 'instructors.store', ['can:instructors.create']);
+        $r->get('/instructors/{id}/edit', [InstructorController::class, 'edit'], 'instructors.edit', ['can:instructors.update']);
+        $r->post('/instructors/{id}', [InstructorController::class, 'update'], 'instructors.update', ['can:instructors.update']);
+        $r->post('/instructors/{id}/active', [InstructorController::class, 'setActive'], 'instructors.active', ['can:instructors.deactivate']);
+        $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
+        $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
 
         $r->get('/learners', [LearnerController::class, 'index'], 'learners.index', ['can:learners.view']);
         $r->get('/learners/new', [LearnerController::class, 'create'], 'learners.create', ['can:learners.create']);

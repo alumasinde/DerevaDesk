@@ -1,0 +1,37 @@
+{% embed 'components/table.twig' with {url: 'instructors.index', params: {school: school.slug}, empty_title: 'No instructors here.', empty_text: 'Add the person under Staff first, then add them here with their NTSA licence and the classes they teach.'} %}
+  {% block head %}
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Instructor', column: 'name', url: 'instructors.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2">Classes</th>
+    <th class="px-4 py-2">Branch</th>
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Licence', column: 'expiry', url: 'instructors.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2"><span class="sr-only">Actions</span></th>
+  {% endblock %}
+  {% block row %}
+    <td class="px-4 py-2">
+      <span class="font-medium">{{ item|person_name }}</span>
+      {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Deactivated', tone: 'warning'} only %}{% endif %}
+      <span class="block text-asphalt-500">{{ item.phone|phone }}</span>
+    </td>
+    <td class="px-4 py-2">{% for code in (item.class_codes ?? '')|split(', ') %}{% if code %}{% include 'components/badge.twig' with {label: code, tone: 'brand'} only %} {% endif %}{% endfor %}</td>
+    <td class="px-4 py-2">{{ item.branch_name }}</td>
+    <td class="px-4 py-2">
+      {% if item.licence_no %}<span class="num block">{{ item.licence_no }}</span>{% endif %}
+      {% include 'components/expiry.twig' with {date: item.licence_expires_on, empty_label: 'No expiry entered'} only %}
+    </td>
+    <td class="px-4 py-2 text-right whitespace-nowrap">
+      {% if item.deleted_at %}
+        {% if can('instructors.restore') %}{% include 'components/confirm.twig' with {action: path('instructors.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item|person_short ~ '?'} %}{% endif %}
+      {% else %}
+        {% if can('instructors.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('instructors.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
+        {% if can('instructors.deactivate') %}
+          <form method="post" action="{{ path('instructors.active', {school: school.slug, id: item.id}) }}" class="inline">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            <input type="hidden" name="active" value="{{ item.is_active ? '0' : '1' }}">
+            {% include 'components/button.twig' with {label: item.is_active ? 'Deactivate' : 'Activate', style: 'secondary', size: 'sm'} only %}
+          </form>
+        {% endif %}
+        {% if can('instructors.delete') %}{% include 'components/confirm.twig' with {action: path('instructors.delete', {school: school.slug, id: item.id}), label: 'Delete', message: 'Delete ' ~ item|person_short ~ ' as an instructor? Their staff account stays.'} %}{% endif %}
+      {% endif %}
+    </td>
+  {% endblock %}
+{% endembed %}
