@@ -1,0 +1,78 @@
+{# Public status page: no sign-in. Uses the app's name and support details from .env. #}
+{% extends 'layouts/base.twig' %}
+{% block title %}Status{% endblock %}
+{% set headline = {ok: 'Everything is working', degraded: 'Some parts are slow or partly working', down: 'Some parts are not working'}[status.overall] %}
+{% set tones = {ok: 'bg-success-700', degraded: 'bg-lane-400', down: 'bg-danger-700'} %}
+{% block body %}
+<main id="main" class="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-10">
+  <a href="/" class="flex items-center gap-2 text-xl font-semibold text-asphalt-900">
+    <img src="{{ asset(app.icon_path) }}" alt="" class="h-9 w-9"> {{ app.name }} status
+  </a>
+  <section class="flex items-center gap-3 rounded-card border border-asphalt-200 bg-white p-4" aria-live="polite">
+    <span class="h-4 w-4 shrink-0 rounded-full {{ tones[status.overall] }}" aria-hidden="true"></span>
+    <div>
+      <h1 class="text-lg font-semibold">{{ headline }}</h1>
+      <p class="text-sm text-asphalt-600">Checked {{ status.checked_at|local_datetime }}.</p>
+    </div>
+  </section>
+
+  {% set open = status.incidents|filter(i => i.resolved_at is null) %}
+  {% if open|length > 0 %}
+  <section class="flex flex-col gap-3">
+    <h2 class="font-semibold">Now</h2>
+    {% for i in open %}
+      <article class="rounded-card border border-asphalt-200 bg-white p-4">
+        <p class="flex flex-wrap items-center gap-2 font-medium">{{ i.title }} {% include 'components/badge.twig' with {label: i.state_name, tone: 'warning'} only %}</p>
+        <p class="mt-1 text-sm text-asphalt-700">{{ i.body }}</p>
+        <p class="mt-1 text-xs text-asphalt-500">{{ i.component_name ?? 'Whole service' }} · since {{ i.started_at|local_datetime }} · updated {{ i.updated_at|local_datetime }}</p>
+      </article>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="flex flex-col gap-3">
+    <h2 class="font-semibold">Parts of the service</h2>
+    {% for c in status.components %}
+      <article class="rounded-card border border-asphalt-200 bg-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-medium">{{ c.name }}</h3>
+            <p class="text-sm text-asphalt-600">{{ c.detail }}</p>
+          </div>
+          {% include 'platform/_level.twig' with {level: c.level} only %}
+        </div>
+        <div class="mt-3 flex h-8 items-stretch gap-px" role="img" aria-label="{{ c.name }}, last {{ status.days|length }} days">
+          {% for day in status.days %}
+            {% set level = c.days[day] ?? null %}
+            <span class="flex-1 rounded-sm {{ level ? tones[level] : 'bg-asphalt-200' }}" title="{{ day|local_date }}: {{ level ? {ok: 'working', degraded: 'slow or partly working', down: 'not working'}[level] : 'no readings' }}"></span>
+          {% endfor %}
+        </div>
+        <p class="mt-1 flex justify-between text-xs text-asphalt-500">
+          <span>{{ status.days|length }} days ago</span>
+          <span>{% if c.uptime is not null %}{{ c.uptime|number_format(2) }}% up{% else %}No readings yet{% endif %}</span>
+          <span>Today</span>
+        </p>
+      </article>
+    {% endfor %}
+  </section>
+
+  {% set past = status.incidents|filter(i => i.resolved_at is not null) %}
+  <section class="flex flex-col gap-3">
+    <h2 class="font-semibold">Past 14 days</h2>
+    {% for i in past %}
+      <article class="rounded-card border border-asphalt-200 bg-white p-4">
+        <p class="font-medium">{{ i.title }}</p>
+        <p class="mt-1 text-sm text-asphalt-700">{{ i.body }}</p>
+        <p class="mt-1 text-xs text-asphalt-500">{{ i.component_name ?? 'Whole service' }} · {{ i.started_at|local_datetime }} to {{ i.resolved_at|local_datetime }}</p>
+      </article>
+    {% else %}
+      <p class="text-sm text-asphalt-600">No incidents.</p>
+    {% endfor %}
+  </section>
+
+  <footer class="text-sm text-asphalt-600">
+    {% if app.support_phone or app.support_email %}Need help? {% if app.support_phone %}Call {{ app.support_phone }}{% endif %}{% if app.support_phone and app.support_email %} or email {% elseif app.support_email %}Email {% endif %}{% if app.support_email %}{{ app.support_email }}{% endif %}.{% endif %}
+    <a href="{{ path('status.json') }}" class="underline">JSON</a>
+  </footer>
+</main>
+{% endblock %}

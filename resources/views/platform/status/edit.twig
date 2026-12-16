@@ -1,0 +1,14 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Update incident{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Update incident', subtitle: 'Started ' ~ incident.started_at|local_datetime, back_href: path('platform.status'), back_label: 'Status page'} %}{% endembed %}
+<form method="post" action="{{ path('platform.status.update', {id: incident.id}) }}" class="flex max-w-3xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'platform/status/_form.twig' with {f: old ?: incident} %}
+  <div>{% include 'components/button.twig' with {label: 'Save'} only %}</div>
+</form>
+<div class="mt-8 max-w-3xl">
+  {% include 'components/confirm.twig' with {action: path('platform.status.delete', {id: incident.id}), label: 'Remove from the status page', message: 'Remove this incident from the public page? Use this only for one posted by mistake; resolve real ones instead.'} %}
+</div>
+{% endblock %}

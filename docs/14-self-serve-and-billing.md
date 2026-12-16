@@ -75,6 +75,20 @@ Platform staff (users with no school) sign in on the same page and land on `/pla
 
 Every change on these pages needs its own permission and is written to the audit log.
 
+## Status page
+
+`/status` (and `/status.json` for monitors) is open to anyone, with no sign-in, and stays open during maintenance. It shows three parts, each working, slow or partly working, or not working:
+
+| Part | Working when |
+| --- | --- |
+| App | The database answers and every background job ran on time and without error on its last run |
+| M-Pesa payments | No school or subscription callback has waited more than 15 minutes to be placed |
+| SMS sending | No SMS has waited more than 15 minutes in the queue, and fewer than one in five failed in the last day |
+
+- The `status` job takes a reading of each part every 5 minutes. Each part shows a bar per day for 30 days (its worst reading that day) and its uptime: the share of readings that were not "not working". Readings are kept 90 days.
+- Platform staff with `platform.status_page.manage` post incidents from **Status page** in the portal: a title, what people should know, the part (or the whole service), how bad and where it stands (investigating, cause found, fixed and watching, resolved). An open incident makes its part show at least that bad. Resolved incidents stay on the page for 14 days. Every change is in the platform audit log.
+- The page uses `APP_NAME`, the brand icon and the support phone and email from `.env`. Point `APP_STATUS_URL` at it.
+
 ## Settings in `.env`
 
 ```dotenv

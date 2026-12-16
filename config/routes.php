@@ -24,6 +24,7 @@ use App\Controllers\PaymentController;
 use App\Controllers\PlatformBillingController;
 use App\Controllers\PlatformController;
 use App\Controllers\PlatformSchoolController;
+use App\Controllers\PlatformStatusController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
@@ -31,6 +32,7 @@ use App\Controllers\SetupController;
 use App\Controllers\SignupController;
 use App\Controllers\SmsController;
 use App\Controllers\StaffController;
+use App\Controllers\StatusController;
 use App\Controllers\SubscriptionController;
 use App\Controllers\TodayController;
 use App\Controllers\VehicleController;
@@ -42,6 +44,8 @@ use App\Core\Router;
 return static function (Router $r): void {
     $r->get('/', [AuthController::class, 'home'], 'home');
     $r->get('/health', [HealthController::class, 'show'], 'health');
+    $r->get('/status', [StatusController::class, 'show'], 'status', ['throttle:status,120,60']);
+    $r->get('/status.json', [StatusController::class, 'json'], 'status.json', ['throttle:status,120,60']);
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
@@ -104,6 +108,11 @@ return static function (Router $r): void {
         $r->get('/health', [PlatformController::class, 'health'], 'platform.health', ['can:platform.health.view']);
         $r->post('/maintenance', [PlatformController::class, 'maintenance'], 'platform.maintenance', ['can:platform.maintenance.toggle']);
         $r->get('/audit', [PlatformController::class, 'audit'], 'platform.audit', ['can:platform.audit.view']);
+        $r->get('/status', [PlatformStatusController::class, 'index'], 'platform.status', ['can:platform.status_page.manage']);
+        $r->post('/status', [PlatformStatusController::class, 'store'], 'platform.status.store', ['can:platform.status_page.manage']);
+        $r->get('/status/{id}/edit', [PlatformStatusController::class, 'edit'], 'platform.status.edit', ['can:platform.status_page.manage']);
+        $r->post('/status/{id}', [PlatformStatusController::class, 'update'], 'platform.status.update', ['can:platform.status_page.manage']);
+        $r->post('/status/{id}/delete', [PlatformStatusController::class, 'delete'], 'platform.status.delete', ['can:platform.status_page.manage']);
     });
 
     // The staff app of a school. The public school page will live at /s/{school}.

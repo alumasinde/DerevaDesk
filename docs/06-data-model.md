@@ -85,6 +85,8 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | billing_stk_requests | school_id, invoice_id, phone, amount, status, checkout request id |
 | sms_credit_entries | school_id, amount (+ granted, − used), reason, invoice_id |
 | signups | school name, town, plan, owner's first, middle and last name, phone, email, password hash, SMS code hash, expiry, tries, codes sent, IP, completed at (not tenant data: no school yet; unfinished rows are cleared after 48 hours) |
+| status_samples | status component, status level, sampled at (one reading every 5 minutes, kept 90 days; no school) |
+| status_incidents | title, body, status component (null = whole service), status level, incident state, started, resolved, by whom (no school) |
 | support_notes | school_id, body, created_by_user_id (platform staff notes on a school, never shown to the school) |
 | job_runs | job name, last started and finished, last summary or error (one row per job) |
 | audit_log | school_id, user_id, action, subject, at |

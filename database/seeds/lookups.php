@@ -173,6 +173,22 @@ return [
         ['sms_credit', 'SMS credit'],
         ['adjustment', 'Adjustment'],
     ],
+    'status_components' => [
+        ['app', 'App', 'Logging in, pages and background jobs.'],
+        ['mpesa', 'M-Pesa payments', 'Payments received from Daraja and placed on accounts.'],
+        ['sms', 'SMS sending', 'Receipts, reminders and codes going out.'],
+    ],
+    'status_levels' => [
+        ['ok', 'Working', 'Working as normal.'],
+        ['degraded', 'Slow or partly working', 'Working, but late or with some failures.'],
+        ['down', 'Not working'],
+    ],
+    'status_incident_states' => [
+        ['investigating', 'Investigating', 'We know about the problem and are finding the cause.'],
+        ['identified', 'Cause found', 'We know the cause and are fixing it.'],
+        ['monitoring', 'Fixed, watching', 'A fix is in and we are checking it holds.'],
+        ['resolved', 'Resolved'],
+    ],
     'alert_types' => [
         ['insurance_expiry', 'Insurance expiry', 'A car\'s insurance runs out soon or has run out.'],
         ['inspection_expiry', 'Inspection expiry', 'A car\'s inspection runs out soon or has run out.'],

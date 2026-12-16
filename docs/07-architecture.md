@@ -219,6 +219,9 @@ Cron runs reminders, expiry alerts and M-Pesa reconciliation every few minutes. 
 | ExpiryAlerts | Raises alerts 30 and 7 days before insurance, inspection, instructor or school licence expiry, and when a branch drops below two active instructors |
 | SmsQueue | Sends queued SMS and records status and cost |
 | BalanceCheck | Nightly: recomputes balances from payments and refunds and logs any difference |
+| BillingMatcher | Every minute: places subscription payments on invoices (Phase 5) |
+| Billing | Hourly: issues invoices, sends reminders, suspends unpaid schools, clears unconfirmed sign-ups (Phase 5) |
+| Status | Every 5 minutes: takes a reading of the app, M-Pesa callbacks and SMS sending for the status page (Phase 5) |
 
 `bin/cron` runs the jobs that are due (`bin/cron sms_queue` runs one by name), records each run in `job_runs`, and holds `storage/cron.lock` so runs never overlap. In Docker the `cron` service calls it every minute; on a plain server, one crontab line does: `* * * * * php /path/to/bin/cron`. ExpiryAlerts comes with Phase 3 and 4.
 

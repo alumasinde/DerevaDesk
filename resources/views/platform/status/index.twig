@@ -1,0 +1,34 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Status page{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Status page', subtitle: 'Open incidents show on the public page and make the part they name show as at least that bad.'} %}
+  {% block actions %}{% include 'components/button.twig' with {label: 'Open the public page', style: 'secondary', href: path('status')} only %}{% endblock %}
+{% endembed %}
+<ul class="mb-6 grid gap-2 sm:grid-cols-3">
+  {% for c in status.components %}
+    <li class="rounded-lg border border-asphalt-200 bg-white p-3 text-sm">
+      <p class="mb-1 flex items-center justify-between gap-2 font-medium">{{ c.name }} {% include 'platform/_level.twig' with {level: c.level} only %}</p>
+      <p class="text-asphalt-600">{% if c.uptime is not null %}{{ c.uptime|number_format(2) }}% up in 30 days{% else %}No readings yet{% endif %}</p>
+    </li>
+  {% endfor %}
+</ul>
+<section class="mb-8 max-w-3xl rounded-card border border-asphalt-200 bg-white p-4">
+  <h2 class="mb-3 font-semibold">Post an incident</h2>
+  <form method="post" action="{{ path('platform.status.store') }}" class="flex flex-col gap-4">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    {% include 'components/form_errors.twig' %}
+    {% include 'platform/status/_form.twig' with {f: old|default({})} %}
+    <div>{% include 'components/button.twig' with {label: 'Post on the status page'} only %}</div>
+  </form>
+</section>
+{% embed 'components/table.twig' with {page: incidents, url: 'platform.status', params: {}, empty_title: 'No incidents posted.'} %}
+  {% block head %}<th class="px-3 py-2">Incident</th><th class="px-3 py-2">Part</th><th class="px-3 py-2">Stands</th><th class="px-3 py-2">Started</th><th class="px-3 py-2"></th>{% endblock %}
+  {% block row %}
+    <td class="px-3 py-2 font-medium">{{ item.title }}</td>
+    <td class="px-3 py-2">{{ item.component_name ?? 'Whole service' }}</td>
+    <td class="px-3 py-2">{% include 'components/badge.twig' with {label: item.state_name, tone: item.resolved_at ? 'neutral' : 'warning'} only %}</td>
+    <td class="whitespace-nowrap px-3 py-2">{{ item.started_at|local_datetime }}</td>
+    <td class="px-3 py-2 text-right"><a class="text-brand-700 underline" href="{{ path('platform.status.edit', {id: item.id}) }}">Update</a></td>
+  {% endblock %}
+{% endembed %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{# Incident fields. Expects: f (values), choices, errors. #}
+{% include 'components/field.twig' with {name: 'title', label: 'Title', value: f.title ?? '', required: true, maxlength: 150, hint: 'Shown on the public status page, for example "SMS going out late".'} %}
+{% include 'components/textarea.twig' with {name: 'body', label: 'What people should know', value: f.body ?? '', required: true, rows: 3, maxlength: 2000, hint: 'Plain words: what is affected and what schools can do meanwhile.'} %}
+<div class="grid gap-4 sm:grid-cols-3">
+  {% include 'components/select.twig' with {name: 'status_component_id', label: 'Part', options: choices.components, value: f.status_component_id ?? '', placeholder: 'Whole service'} %}
+  {% include 'components/select.twig' with {name: 'status_level_id', label: 'How bad', options: choices.levels, value: f.status_level_id ?? '', required: true} %}
+  {% include 'components/select.twig' with {name: 'status_incident_state_id', label: 'Where it stands', options: choices.states, value: f.status_incident_state_id ?? '', required: true} %}
+</div>
