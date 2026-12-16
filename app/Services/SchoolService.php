@@ -52,7 +52,8 @@ final class SchoolService
 
     /**
      * @param array{name: string, slug?: string, phone?: string|null, email?: string|null, plan?: string, branch?: string, town?: string|null,
-     *              owner: array{first_name: string, middle_name?: string|null, last_name: string, phone: string, email?: string|null, password: string}} $data
+     *              setup_done?: bool,
+     *              owner: array{first_name: string, middle_name?: string|null, last_name: string, phone: string, email?: string|null, password?: string, password_hash?: string}} $data
      * @return array{school_id: int, branch_id: int, owner_id: int, slug: string, roles: array<string, int>}
      */
     public function create(array $data): array
@@ -74,7 +75,10 @@ final class SchoolService
         if ($ownerEmail !== null && $this->users->emailTakenAcrossSchools($ownerEmail)) {
             $errors['owner_email'] = 'That email already has an account.';
         }
-        $errors += AuthService::passwordErrors($data['owner']['password'], $data['owner']['password'], 'owner_password');
+        // Public sign-up checked the password before it hashed it, so it hands over the hash.
+        if (!isset($data['owner']['password_hash'])) {
+            $errors += AuthService::passwordErrors($data['owner']['password'], $data['owner']['password'], 'owner_password');
+        }
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
@@ -90,6 +94,7 @@ final class SchoolService
                 'trial_ends_on' => $trialEnds,
                 'phone' => $schoolPhone,
                 'email' => $data['email'] ?? null,
+                'setup_completed_at' => ($data['setup_done'] ?? true) ? $this->db->now() : null,
             ]);
             $branchId = $this->branches->createForNewSchool($schoolId, ['name' => $data['branch'] ?? 'Main branch', 'town' => $data['town'] ?? null]);
             $roles = $this->roles->copyTemplatesForNewSchool($schoolId);
@@ -99,7 +104,7 @@ final class SchoolService
                 'last_name' => $data['owner']['last_name'],
                 'phone' => $ownerPhone,
                 'email' => $ownerEmail,
-                'password_hash' => password_hash($data['owner']['password'], PASSWORD_DEFAULT),
+                'password_hash' => $data['owner']['password_hash'] ?? password_hash($data['owner']['password'], PASSWORD_DEFAULT),
             ]);
             $this->roles->assignForNewSchool($schoolId, $ownerId, $roles['owner']);
 

@@ -1,0 +1,17 @@
+{% extends 'layouts/auth.twig' %}
+{% block title %}Enter your code{% endblock %}
+{% block content %}
+<h1 class="text-xl font-semibold">Enter your code</h1>
+<p class="mb-4 mt-1 text-sm text-asphalt-600">We sent a 6-digit code by SMS to {{ signup.phone|phone }}. It works for 10 minutes.</p>
+<form method="post" action="{{ path('signup.confirm.submit') }}" class="flex flex-col gap-4" hx-target="body">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'code', label: 'Code', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, autofocus: true} %}
+  {% include 'components/button.twig' with {label: 'Open my school', full: true} only %}
+</form>
+<form method="post" action="{{ path('signup.resend') }}" class="mt-4" hx-target="body">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/button.twig' with {label: 'Send a new code', style: 'link'} only %}
+</form>
+<p class="mt-2 text-sm text-asphalt-600">Wrong number? <a href="{{ path('signup') }}" class="font-medium text-brand-700 underline">Start again</a></p>
+{% endblock %}

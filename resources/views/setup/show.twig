@@ -1,0 +1,61 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Set-up{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Get ready for your first learner', subtitle: progress.done ~ ' of ' ~ progress.total ~ ' steps done'} %}
+  {% block actions %}
+    {% if not finished %}
+      <form method="post" action="{{ path('setup.finish', {school: school.slug}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/button.twig' with {label: progress.done == progress.total ? 'Finish set-up' : 'Hide this checklist', style: progress.done == progress.total ? 'primary' : 'secondary'} only %}
+      </form>
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+{% include 'components/form_errors.twig' %}
+<ol class="flex max-w-3xl flex-col gap-3">
+{% for step in steps %}
+  <li class="rounded-card border {{ step.done ? 'border-asphalt-200 bg-success-100' : 'border-asphalt-200 bg-white' }} p-4">
+    <div class="flex items-start gap-3">
+      <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold {{ step.done ? 'bg-success-700 text-white' : 'bg-asphalt-100 text-asphalt-700' }}" aria-hidden="true">{{ step.done ? '✓' : loop.index }}</span>
+      <div class="min-w-0 flex-1">
+        <h2 class="font-semibold">{{ step.title }}{% if step.optional %} <span class="text-sm font-normal text-asphalt-500">(you can skip this)</span>{% endif %}</h2>
+        <p class="text-sm text-asphalt-600">{{ step.done ? 'Done.' : step.text }}</p>
+        {% if step.key == 'courses' and not step.done and can('courses.create') %}
+          {% set ticked = (old.classes ?? [])|map(c => c ~ '') %}
+          <form method="post" action="{{ path('setup.courses', {school: school.slug}) }}" class="mt-3 flex flex-col gap-3">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            {% if errors.classes is defined %}<p class="text-sm text-danger-700">{{ errors.classes }}</p>{% endif %}
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-asphalt-600"><tr><th class="py-1 pr-2">Teach</th><th class="py-1 pr-2">Class</th><th class="py-1 pr-2">Price (KES)</th><th class="py-1">Lessons</th></tr></thead>
+                <tbody>
+                {% for c in classes %}
+                  {% set err = errors['price_' ~ c.value] ?? errors['lessons_' ~ c.value] ?? errors['name_' ~ c.value] ?? null %}
+                  <tr class="border-t border-asphalt-100 align-top">
+                    <td class="py-2 pr-2"><input type="checkbox" name="classes[]" value="{{ c.value }}" id="class-{{ c.value }}" class="h-5 w-5 accent-brand-600" {{ (c.value ~ '') in ticked ? 'checked' }}></td>
+                    <td class="py-2 pr-2"><label for="class-{{ c.value }}">{{ c.label }}</label>{% if err %}<p class="text-danger-700">{{ err }}</p>{% endif %}</td>
+                    <td class="py-2 pr-2"><input name="price[{{ c.value }}]" value="{{ (old.price ?? {})[c.value] ?? '' }}" inputmode="decimal" aria-label="Price for {{ c.label }}" class="num min-h-10 w-28 rounded-lg border {{ err ? 'border-danger-700' : 'border-asphalt-300' }} px-2"></td>
+                    <td class="py-2"><input name="lessons[{{ c.value }}]" value="{{ (old.lessons ?? {})[c.value] ?? '' }}" inputmode="numeric" aria-label="Lessons for {{ c.label }}" class="num min-h-10 w-20 rounded-lg border border-asphalt-300 px-2"></td>
+                  </tr>
+                {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            <div>{% include 'components/button.twig' with {label: 'Add these courses'} only %}</div>
+          </form>
+        {% elseif step.route and not step.done and can(step.perm) %}
+          <div class="mt-3">{% include 'components/button.twig' with {label: 'Start', style: 'secondary', size: 'sm', href: path(step.route, {school: school.slug})} only %}</div>
+        {% endif %}
+      </div>
+    </div>
+  </li>
+{% endfor %}
+</ol>
+{% if finished %}
+  <form method="post" action="{{ path('setup.reopen', {school: school.slug}) }}" class="mt-4">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <p class="mb-2 text-sm text-asphalt-600">The checklist is hidden from the dashboard.</p>
+    {% include 'components/button.twig' with {label: 'Show it on the dashboard again', style: 'secondary'} only %}
+  </form>
+{% endif %}
+{% endblock %}

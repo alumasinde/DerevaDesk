@@ -60,7 +60,7 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 
 | Table | Key fields |
 | --- | --- |
-| schools | name, slug, NTSA licence no., licence expiry, plan, status, trial end, paid until, suspension |
+| schools | name, slug, NTSA licence no., licence expiry, plan, status, trial end, paid until, suspension, set-up finished |
 | branches | school_id, name, town, phone |
 | users | school_id, first_name, middle_name, last_name, phone, email, password_hash |
 | roles, permissions, role_permissions, user_roles | Dynamic, DB-driven RBAC (see [Roles and permissions](11-roles-and-permissions.md)) |
@@ -84,6 +84,7 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | billing_callbacks | raw payload of callbacks to the platform shortcode, matched invoice, needs review, duplicate |
 | billing_stk_requests | school_id, invoice_id, phone, amount, status, checkout request id |
 | sms_credit_entries | school_id, amount (+ granted, − used), reason, invoice_id |
+| signups | school name, town, plan, owner's first, middle and last name, phone, email, password hash, SMS code hash, expiry, tries, codes sent, IP, completed at (not tenant data: no school yet; unfinished rows are cleared after 48 hours) |
 | support_notes | school_id, body, created_by_user_id (platform staff notes on a school, never shown to the school) |
 | job_runs | job name, last started and finished, last summary or error (one row per job) |
 | audit_log | school_id, user_id, action, subject, at |
@@ -95,7 +96,7 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | Table | Columns |
 | --- | --- |
 | plans | lookup shape plus `price_per_branch` DECIMAL(12,2), `max_vehicles` SMALLINT NULL, `max_branches` SMALLINT NULL, `has_compliance` TINYINT(1), `has_reports` TINYINT(1), `has_owner_dashboard` TINYINT(1) |
-| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE, `paid_until` DATE NULL, `suspended_at`, `suspension_reason`, `suspended_by_billing` TINYINT(1) |
+| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE, `paid_until` DATE NULL, `suspended_at`, `suspension_reason`, `suspended_by_billing` TINYINT(1), `setup_completed_at` DATETIME NULL (null shows the set-up checklist) |
 | branches | `id`, `school_id`, `name`, `town`, `phone` |
 | users | `id`, `school_id` (NULL for platform staff), `first_name`, `middle_name` NULL, `last_name`, `phone`, `email`, `password_hash`, `is_active`, `last_login_at` |
 | instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `is_active` |

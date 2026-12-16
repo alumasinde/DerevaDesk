@@ -1,0 +1,23 @@
+{% extends 'layouts/auth.twig' %}
+{% block title %}Start your free trial{% endblock %}
+{% set f = old|default({}) %}
+{% block content %}
+<h1 class="text-xl font-semibold">Start your free trial</h1>
+<p class="mb-4 mt-1 text-sm text-asphalt-600">No card needed. We send a code by SMS to check your phone.</p>
+<form method="post" action="{{ path('signup.submit') }}" class="flex flex-col gap-4" hx-target="body">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'school_name', label: "Your school's name", value: f.school_name ?? '', required: true, maxlength: 120, autofocus: true} %}
+  {% include 'components/field.twig' with {name: 'town', label: 'Town', value: f.town ?? '', maxlength: 80, hint: 'Where your main branch is.'} %}
+  {% include 'components/field.twig' with {name: 'first_name', label: 'Your first name', value: f.first_name ?? '', required: true, maxlength: 80, autocomplete: 'given-name'} %}
+  {% include 'components/field.twig' with {name: 'middle_name', label: 'Middle name', value: f.middle_name ?? '', maxlength: 80, autocomplete: 'additional-name'} %}
+  {% include 'components/field.twig' with {name: 'last_name', label: 'Last name', value: f.last_name ?? '', required: true, maxlength: 80, autocomplete: 'family-name'} %}
+  {% include 'components/phone.twig' with {name: 'phone', label: 'Your mobile number', value: f.phone ?? '', required: true, hint: 'You log in with it.'} %}
+  {% include 'components/field.twig' with {name: 'email', label: 'Email', type: 'email', value: f.email ?? '', autocomplete: 'email'} %}
+  {% include 'components/select.twig' with {name: 'plan_id', label: 'Plan', required: true, value: f.plan_id ?? defaultPlan, options: plans|map(p => {value: p.id, label: p.name ~ ' · ' ~ p.price_per_branch|money ~ ' a month per branch · ' ~ p.description}), hint: 'Free for the trial. You can change plan any time.'} %}
+  {% include 'components/field.twig' with {name: 'password', label: 'Password', type: 'password', required: true, autocomplete: 'new-password', hint: 'At least 10 characters.'} %}
+  {% include 'components/field.twig' with {name: 'password_confirmation', label: 'Password again', type: 'password', required: true, autocomplete: 'new-password'} %}
+  {% include 'components/button.twig' with {label: 'Send my code', full: true} only %}
+</form>
+<p class="mt-4 text-sm text-asphalt-600">Already have an account? <a href="{{ path('login') }}" class="font-medium text-brand-700 underline">Log in</a></p>
+{% endblock %}

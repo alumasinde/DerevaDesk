@@ -43,6 +43,26 @@ Schools pay to the platform's own M-Pesa shortcode, set in `.env` (`PLATFORM_MPE
 - Paying the overdue invoice reopens the school within a minute (the matcher job) when the billing job suspended it. A school suspended by platform staff stays suspended until they reactivate it.
 - Billing SMS still go out while a school is suspended; other SMS for it wait.
 
+## Public sign-up
+
+`/signup` opens a school on a free trial without anyone from the team. Turn it off with `SIGNUP_ENABLED=false`.
+
+1. The owner gives the school's name and town, their first, middle and last name, mobile number, email (optional), a password and a plan (`SIGNUP_DEFAULT_PLAN` is picked first). A phone or email that already has an account is refused, and nothing is made yet.
+2. A 6-digit code goes to that phone by SMS. It works for 10 minutes and allows 5 tries. A new code can be asked for once a minute, up to 3 per sign-up; a phone gets at most 6 codes a day and an address 20. Codes are kept only as hashes.
+3. The right code makes the school (with its address from its name, plus a number when taken), its main branch, the role templates and the owner, starts the trial, writes `signup` to the school's audit log and signs the owner in.
+4. Unconfirmed sign-ups are cleared after 48 hours by the `billing` job; a confirmed one keeps no password or code.
+
+Sign-up codes go straight to the SMS provider, not through a school's SMS log, so they are never billed to a school.
+
+## Set-up checklist
+
+A school made by sign-up (or `bin/create-school`) opens on `/s/{slug}/app/setup`, and the dashboard points there until the owner finishes or hides it. Each step is done when the school has the thing it asks for:
+
+1. Pick the licence classes taught, each with its price and number of lessons; each becomes a course.
+2. Add cars. 3. Add instructors. 4. Add the Paybill or Till (can be skipped: cash and payments recorded by hand work without it). 5. Enrol a first learner.
+
+The checklist needs `settings.setup` (owners; not branch managers). **Settings** opens it again after it is hidden.
+
 ## Platform portal
 
 Platform staff (users with no school) sign in on the same page and land on `/platform`. What each person sees follows their platform role; the three templates are in [Roles and permissions](11-roles-and-permissions.md).
@@ -58,6 +78,9 @@ Every change on these pages needs its own permission and is written to the audit
 ## Settings in `.env`
 
 ```dotenv
+SIGNUP_ENABLED=true
+SIGNUP_DEFAULT_PLAN=standard
+
 BILLING_TRIAL_DAYS=30
 BILLING_INVOICE_DAYS_AHEAD=7
 BILLING_GRACE_DAYS=7

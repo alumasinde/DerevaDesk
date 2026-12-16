@@ -27,6 +27,8 @@ use App\Controllers\PlatformSchoolController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
+use App\Controllers\SetupController;
+use App\Controllers\SignupController;
 use App\Controllers\SmsController;
 use App\Controllers\StaffController;
 use App\Controllers\SubscriptionController;
@@ -43,6 +45,13 @@ return static function (Router $r): void {
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
+
+    // Public sign-up (SIGNUP_ENABLED): the form, then a 6-digit SMS code, then the new school.
+    $r->get('/signup', [SignupController::class, 'show'], 'signup', ['guest']);
+    $r->post('/signup', [SignupController::class, 'start'], 'signup.submit', ['guest', 'throttle:signup,10,3600']);
+    $r->get('/signup/confirm', [SignupController::class, 'showConfirm'], 'signup.confirm', ['guest']);
+    $r->post('/signup/confirm', [SignupController::class, 'confirm'], 'signup.confirm.submit', ['guest', 'throttle:signup_confirm,30,900']);
+    $r->post('/signup/resend', [SignupController::class, 'resend'], 'signup.resend', ['guest', 'throttle:signup_resend,10,3600']);
 
     // The learner's own link: no account, the token and a one-time SMS code are the access.
     $r->get('/s/{school}/l/{token}', [LearnerPortalController::class, 'show'], 'learner.link', ['throttle:learner_link,60,60', 'learner_tenant']);
@@ -229,6 +238,10 @@ return static function (Router $r): void {
 
         $r->get('/sms', [SmsController::class, 'index'], 'sms.index', ['can:sms.view_log']);
 
+        $r->get('/setup', [SetupController::class, 'show'], 'setup.show', ['can:settings.setup']);
+        $r->post('/setup/courses', [SetupController::class, 'courses'], 'setup.courses', ['can:settings.setup']);
+        $r->post('/setup/finish', [SetupController::class, 'finish'], 'setup.finish', ['can:settings.setup']);
+        $r->post('/setup/reopen', [SetupController::class, 'reopen'], 'setup.reopen', ['can:settings.setup']);
         $r->get('/settings', [SettingsController::class, 'edit'], 'settings.edit', ['can:settings.view']);
         $r->post('/settings', [SettingsController::class, 'update'], 'settings.update', ['can:settings.manage']);
         $r->get('/settings/mpesa', [MpesaSettingsController::class, 'edit'], 'mpesa.settings', ['can:mpesa.credentials_manage']);

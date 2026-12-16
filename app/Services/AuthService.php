@@ -72,6 +72,16 @@ final class AuthService
         return $user;
     }
 
+    /** Signs in an owner who has just confirmed their sign-up by SMS code. */
+    public function signInAfterSignup(int $userId, int $schoolId): void
+    {
+        $this->users->updateSelf($userId, ['last_login_at' => gmdate('Y-m-d H:i:s')]);
+        $this->session->regenerate();
+        $this->session->forget('_perms');
+        $this->session->set('user_id', $userId);
+        $this->audit->record('login', 'user', $userId, null, $schoolId, $userId);
+    }
+
     public function logout(?int $userId, ?int $schoolId): void
     {
         if ($userId !== null) {

@@ -1,5 +1,6 @@
 {% extends 'layouts/auth.twig' %}
-{% block title %}Log in{% endblock %}
+{% block title %}Log in{% if app.signup %}<p class="mt-2 text-sm text-asphalt-600">New school? <a href="{{ path('signup') }}" class="font-medium text-brand-700 underline">Start a free trial</a></p>{% endif %}
+{% endblock %}
 {% block content %}
 <h1 class="mb-4 text-xl font-semibold">Log in</h1>
 <form method="post" action="{{ path('login.submit') }}" class="flex flex-col gap-4" hx-target="body">
@@ -10,4 +11,5 @@
   {% include 'components/button.twig' with {label: 'Log in', full: true} only %}
 </form>
 <p class="mt-4 text-sm text-asphalt-600">Forgot your password? Ask your school owner to set a new one{% if app.support_phone %}, or call {{ app.support_phone }}{% endif %}.</p>
+{% if app.signup %}<p class="mt-2 text-sm text-asphalt-600">New school? <a href="{{ path('signup') }}" class="font-medium text-brand-700 underline">Start a free trial</a></p>{% endif %}
 {% endblock %}

@@ -8,6 +8,7 @@
   {% include 'components/stat.twig' with {label: 'Paying schools', value: counts.active ?? 0} only %}
   {% include 'components/stat.twig' with {label: 'Suspended', value: counts.suspended ?? 0, tone: (counts.suspended ?? 0) > 0 ? 'danger' : 'default'} only %}
   {% include 'components/stat.twig' with {label: 'Closed', value: counts.cancelled ?? 0} only %}
+  {% include 'components/stat.twig' with {label: 'Sign-ups this week', value: signups.completed, hint: signups.started ~ ' started, ' ~ signups.completed ~ ' confirmed by SMS'} only %}
 </div>
 
 {% if can('platform.invoices.view') %}

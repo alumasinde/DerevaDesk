@@ -48,6 +48,7 @@ Schools are reached by a path, for example `app.example.co.ke/s/{slug}`. Phase 1
 | Portal | Path | Built in |
 | --- | --- | --- |
 | Login (everyone, by email or phone) | `/login` | Phase 1 |
+| Sign-up for a new school, confirmed by SMS code | `/signup` | Phase 5 |
 | School staff app (owner, branch office, clerks) | `/s/{slug}/app/...` | Phase 1 |
 | Instructor phone view | `/s/{slug}/app/today` | Phase 3 |
 | Learner | `/s/{slug}/l/{token}` | Phase 3 |

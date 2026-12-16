@@ -10,6 +10,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\View;
 use App\Services\DashboardService;
+use App\Services\SetupService;
 
 /** The owner and branch manager dashboard: a shell whose blocks load on their own. */
 final class DashboardController
@@ -19,6 +20,7 @@ final class DashboardController
         private readonly View $view,
         private readonly DashboardService $dashboard,
         private readonly Auth $auth,
+        private readonly SetupService $setup,
     ) {
     }
 
@@ -47,6 +49,7 @@ final class DashboardController
             'branch' => $selected === null ? '' : (string) $selected['value'],
             'heading' => $selected['label'] ?? ($this->dashboard->scope() === null ? 'All branches' : (count($options) === 1 ? $options[0]['label'] : 'Your branches')),
             'nav' => 'dashboard',
+            'setup' => $this->auth->can('settings.setup') && !$this->setup->finished() ? $this->setup->progress() : null,
         ], ['blocks' => 'dashboard/_blocks.twig']);
     }
 

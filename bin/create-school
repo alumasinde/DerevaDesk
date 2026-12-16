@@ -42,6 +42,7 @@ try {
         'slug' => $options['slug'] ?? SchoolService::slugify($options['name']),
         'plan' => $options['plan'] ?? 'standard',
         'branch' => $options['branch'] ?? 'Main branch',
+        'setup_done' => false,
         'town' => $options['town'] ?? null,
         'owner' => [
             'first_name' => $options['owner-first'],

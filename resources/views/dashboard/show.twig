@@ -7,6 +7,12 @@
     {% if can('reports.cash_daily|reports.balances|reports.lessons_per_instructor') %}{% include 'components/button.twig' with {label: 'Reports', style: 'secondary', href: path('reports.index', {school: school.slug})} only %}{% endif %}
   {% endblock %}
 {% endembed %}
+{% if setup %}
+  <a href="{{ path('setup.show', {school: school.slug}) }}" class="mb-4 flex items-center justify-between gap-3 rounded-card border border-brand-200 bg-brand-50 px-4 py-3 text-sm hover:bg-brand-100">
+    <span><span class="font-semibold">Finish setting up your school.</span> {{ setup.done }} of {{ setup.total }} steps done.</span>
+    <span class="font-medium text-brand-700">Continue</span>
+  </a>
+{% endif %}
 {% if branchOptions|length > 1 %}
   <form class="mb-4 max-w-xs" action="{{ path('school.dashboard', {school: school.slug}) }}">
     {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All my branches', options: branchOptions, value: branch, hx_get: path('school.dashboard', {school: school.slug}), hx_target: '#blocks'} %}

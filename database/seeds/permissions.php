@@ -146,6 +146,7 @@ return [
         'settings.manage' => ['Change school settings', 1],
         'settings.branding_manage' => ['Change logo and receipt branding', 0],
         'settings.reminders_manage' => ['Change reminder settings', 0],
+        'settings.setup' => ['Use the set-up checklist (pick classes and prices, finish set-up)', 0],
     ]],
     'subscription' => ['Subscription', 0, [
         'subscription.view' => ['View the subscription', 0],

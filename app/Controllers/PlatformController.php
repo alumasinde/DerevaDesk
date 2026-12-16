@@ -12,6 +12,7 @@ use App\Repositories\BillingCallbackRepository;
 use App\Repositories\InvoiceRepository;
 use App\Repositories\PlatformRepository;
 use App\Repositories\SchoolRepository;
+use App\Repositories\SignupRepository;
 use App\Services\AuthService;
 use App\Services\HealthService;
 use App\Services\PlatformService;
@@ -31,6 +32,7 @@ final class PlatformController
         private readonly HealthService $health,
         private readonly AuthService $authService,
         private readonly LocalTime $time,
+        private readonly SignupRepository $signups,
     ) {
     }
 
@@ -44,6 +46,7 @@ final class PlatformController
             'invoiceSummary' => $this->invoices->summaryAcrossSchools($today),
             'collected' => $this->invoices->collectedAcrossSchools($from, $to),
             'toReview' => $this->callbacks->countNeedsReviewAcrossSchools(),
+            'signups' => $this->signups->countsSince(gmdate('Y-m-d H:i:s', time() - 7 * 86400)),
             'components' => $this->health->components(),
             'maintenance' => $this->service->maintenanceOn(),
             'nav' => 'overview',

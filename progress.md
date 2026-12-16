@@ -101,7 +101,7 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 ## Phase 5: Self-serve
 
 - [x] Plan branch limit and plan features (compliance, reports, owner dashboard) enforced for every role
-- [ ] Public sign-up with SMS confirmation and guided 15-minute set-up
+- [x] Public sign-up with SMS confirmation and guided 15-minute set-up
 - [x] Plans, 30-day trials, billing by M-Pesa, suspension when unpaid (see docs/14-self-serve-and-billing.md)
 - [x] Platform admin portal: schools, plans, trials, SMS credit, support, system health
 - [ ] Public status page: app, M-Pesa callbacks, SMS sending

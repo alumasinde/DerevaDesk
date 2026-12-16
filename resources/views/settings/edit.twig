@@ -6,6 +6,7 @@
 {% embed 'components/page_header.twig' with {title: 'School settings'} %}
   {% block actions %}
     {% if can('mpesa.credentials_manage') %}{% include 'components/button.twig' with {label: 'M-Pesa', style: 'secondary', href: path('mpesa.settings', {school: school.slug})} only %}{% endif %}
+    {% if can('settings.setup') %}{% include 'components/button.twig' with {label: 'Set-up checklist', style: 'secondary', href: path('setup.show', {school: school.slug})} only %}{% endif %}
     {% if can('settings.reminders_manage') %}{% include 'components/button.twig' with {label: 'SMS and reminders', style: 'secondary', href: path('sms.settings', {school: school.slug})} only %}{% endif %}
   {% endblock %}
 {% endembed %}

@@ -92,6 +92,7 @@ final class Config
             'support_phone' => $this->string('SUPPORT_PHONE'),
             'support_whatsapp' => $this->string('SUPPORT_WHATSAPP'),
             'support_hours' => $this->string('SUPPORT_HOURS'),
+            'signup' => $this->bool('SIGNUP_ENABLED', true),
             'sms_sender_id' => $this->string('SMS_SENDER_ID'),
             'sms_signature' => $this->string('SMS_SIGNATURE', $name),
             'logo_path' => $this->string('BRAND_LOGO_PATH', '/assets/brand/logo.svg'),
