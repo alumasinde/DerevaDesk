@@ -3,6 +3,7 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Diary', subtitle: date|date('l j F Y') ~ (date == today ? ' · today' : '')} %}
   {% block actions %}
+    {% if can('lessons.view_own') %}{% include 'components/button.twig' with {label: 'My day', style: 'secondary', href: path('today', {school: school.slug})} only %}{% endif %}
     {% if canBook %}{% include 'components/button.twig' with {label: 'Book lesson', href: path('lessons.create', {school: school.slug}) ~ '?date=' ~ date} only %}{% endif %}
   {% endblock %}
 {% endembed %}

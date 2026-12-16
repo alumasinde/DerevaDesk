@@ -1,0 +1,29 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Today{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Today', subtitle: today|date('l j F')} %}{% endembed %}
+{% if instructor is null %}
+  {% include 'components/empty.twig' with {title: 'You are not set up as an instructor.', text: 'Ask the school to add you under Instructors to see your lessons here.', action_label: '', action_href: null} only %}
+{% else %}
+  <div class="mx-auto flex max-w-xl flex-col gap-3">
+    {% for l in lessons %}
+      {% include 'today/_lesson.twig' with {l: l, next: l.id == nextId, started: l.started} %}
+    {% else %}
+      {% include 'components/empty.twig' with {title: 'No lessons today.', text: 'Lessons the school books for you show here.', action_label: '', action_href: null} only %}
+    {% endfor %}
+    <h2 class="mt-4 text-sm font-semibold uppercase tracking-wide text-asphalt-600">Coming week</h2>
+    {% for day, items in week %}
+      <section class="rounded-card border border-asphalt-200 bg-white">
+        <h3 class="border-b border-asphalt-200 px-4 py-2 text-sm font-semibold">{{ day|date('l j M') }}</h3>
+        <ul class="divide-y divide-asphalt-100">
+          {% for l in items %}
+            <li><a class="flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm hover:bg-asphalt-50" href="{{ path('lessons.show', {school: school.slug, id: l.id}) }}"><span class="num font-medium">{{ l.starts_at|local_time }}–{{ l.ends_at|local_time }}</span><span class="truncate">{{ l|person_short }}{% if l.plate %} · {{ l.plate }}{% endif %}</span></a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% else %}
+      <p class="text-sm text-asphalt-600">Nothing booked for the next 7 days yet.</p>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

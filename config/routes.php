@@ -22,6 +22,7 @@ use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
 use App\Controllers\SmsController;
 use App\Controllers\StaffController;
+use App\Controllers\TodayController;
 use App\Controllers\VehicleController;
 use App\Core\Router;
 
@@ -104,6 +105,7 @@ return static function (Router $r): void {
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
 
+        $r->get('/today', [TodayController::class, 'show'], 'today', ['can:lessons.view_own']);
         $r->get('/diary', [DiaryController::class, 'show'], 'diary.show', ['can:diary.view_branch|diary.view_all_branches']);
         $r->get('/lessons/new', [LessonController::class, 'create'], 'lessons.create', ['can:lessons.book']);
         $r->post('/lessons', [LessonController::class, 'store'], 'lessons.store', ['can:lessons.book']);

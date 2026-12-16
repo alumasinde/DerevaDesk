@@ -1,0 +1,29 @@
+{# One lesson card on the instructor's day. Needs l; optional next (bool), started (bool). #}
+{% set tone = {booked: 'brand', done: 'success', missed: 'warning'}[l.status_code] ?? 'neutral' %}
+<article class="rounded-card border {{ next|default(false) ? 'border-brand-600 ring-2 ring-brand-600' : 'border-asphalt-200' }} bg-white p-4">
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0">
+      {% if next|default(false) %}<p class="text-xs font-semibold uppercase tracking-wide text-brand-700">Next</p>{% endif %}
+      <p class="num text-lg font-semibold">{{ l.starts_at|local_time }}–{{ l.ends_at|local_time }}</p>
+      <p class="truncate font-medium"><a class="hover:underline" href="{{ path('lessons.show', {school: school.slug, id: l.id}) }}">{{ l|person_name }}</a></p>
+      <p class="text-sm text-asphalt-600">{{ l.type_name }} · {{ l.course_name }} ({{ l.class_code }}){% if l.plate %} · {{ l.plate }}{% endif %}</p>
+    </div>
+    {% include 'components/badge.twig' with {label: l.status_name, tone: tone} only %}
+  </div>
+  {% if l.note %}<p class="mt-2 whitespace-pre-line rounded-lg bg-asphalt-50 px-3 py-2 text-sm">{{ l.note }}</p>{% endif %}
+  <div class="mt-3 flex flex-wrap gap-2">
+    <a class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-asphalt-300 px-3 text-sm font-medium hover:bg-asphalt-50" href="tel:+{{ l.phone }}">Call</a>
+    <a class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-asphalt-300 px-3 text-sm font-medium hover:bg-asphalt-50" href="https://wa.me/{{ l.phone }}" target="_blank" rel="noopener">WhatsApp</a>
+  </div>
+  {% if l.status_code == 'booked' and started|default(false) and can('lessons.complete|lessons.complete_own') %}
+    <details class="mt-3">
+      <summary class="inline-flex min-h-11 w-full cursor-pointer list-none items-center justify-center rounded-lg bg-brand-600 px-4 font-medium text-white hover:bg-brand-700">Mark done</summary>
+      <form method="post" action="{{ path('lessons.complete', {school: school.slug, id: l.id}) }}" class="mt-3 flex flex-col gap-3">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <input type="hidden" name="return" value="today">
+        {% include 'components/textarea.twig' with {name: 'note', label: 'How did it go?', rows: 3, maxlength: 500} only %}
+        {% include 'components/button.twig' with {label: 'Save as done'} only %}
+      </form>
+    </details>
+  {% endif %}
+</article>

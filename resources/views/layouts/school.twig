@@ -3,7 +3,8 @@
 {% extends 'layouts/base.twig' %}
 {% set nav = nav|default('') %}
 {% set menu = [
-  {key: 'dashboard', label: 'Dashboard', route: 'school.dashboard', perm: 'dashboard.view|dashboard.view_all_branches|dashboard.view_own'},
+  {key: 'today', label: 'Today', route: 'today', perm: 'lessons.view_own', unless: 'lessons.view'},
+  {key: 'dashboard', label: 'Dashboard', route: 'school.dashboard', perm: 'dashboard.view|dashboard.view_all_branches'},
   {key: 'learners', label: 'Learners', route: 'learners.index', perm: 'learners.view'},
   {key: 'diary', label: 'Diary', route: 'diary.show', perm: 'diary.view_branch|diary.view_all_branches'},
   {key: 'payments', label: 'Payments', route: 'payments.index', perm: 'payments.view'},
@@ -41,7 +42,7 @@
   <nav id="side-nav" class="no-print fixed inset-x-0 top-14 z-20 hidden border-b border-asphalt-200 bg-white shadow lg:static lg:block lg:w-56 lg:shrink-0 lg:border-0 lg:bg-transparent lg:shadow-none" aria-label="Main">
     <ul class="flex flex-col gap-1 p-3">
       {% for item in menu %}
-        {% if can(item.perm) %}
+        {% if can(item.perm) and not (item.unless is defined and can(item.unless)) %}
           <li>
             <a href="{{ path(item.route, {school: school.slug}) }}"
                class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium {{ nav == item.key ? 'bg-brand-600 text-white' : 'text-asphalt-700 hover:bg-asphalt-100' }}"
