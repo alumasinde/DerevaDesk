@@ -21,6 +21,12 @@ final class TenantContext
         $this->school = $school;
     }
 
+    /** Leaves the school again (jobs and platform pages that act on one school for a moment). */
+    public function clear(): void
+    {
+        $this->school = null;
+    }
+
     public function has(): bool
     {
         return $this->school !== null;

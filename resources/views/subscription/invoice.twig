@@ -1,0 +1,72 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Invoice {{ invoice.invoice_no }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Invoice ' ~ invoice.invoice_no, subtitle: invoice.period_start|local_date ~ ' to ' ~ invoice.period_end|local_date, back_href: path('subscription.show', {school: school.slug}), back_label: 'Subscription'} %}
+  {% block actions %}
+    <button type="button" onclick="window.print()" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+  {% endblock %}
+{% endembed %}
+{% include 'components/form_errors.twig' %}
+<article class="max-w-2xl rounded-card border border-asphalt-200 bg-white p-6">
+  <header class="mb-4 flex flex-wrap justify-between gap-3 border-b border-asphalt-200 pb-4">
+    <div>
+      <p class="text-lg font-semibold">{{ app.name }}</p>
+      {% if app.company_name %}<p class="text-sm text-asphalt-600">{{ app.company_name }}</p>{% endif %}
+    </div>
+    <div class="text-right text-sm">
+      <p>{{ school.name }}</p>
+      <p class="text-asphalt-600">{{ invoice.plan_name }} plan</p>
+      <p>{% include 'components/badge.twig' with {label: invoice.status_name, tone: invoice.status_code == 'paid' ? 'success' : (invoice.status_code == 'open' ? 'warning' : 'neutral')} only %}</p>
+    </div>
+  </header>
+  <table class="w-full text-left text-sm">
+    <thead class="text-asphalt-600"><tr><th class="py-1">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Amount</th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for l in lines %}
+        <tr><td class="py-2">{{ l.description }}</td><td class="num py-2 text-right">{{ l.quantity + 0 }}</td><td class="py-2 text-right">{% include 'components/money.twig' with {amount: l.amount} only %}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot class="border-t border-asphalt-300 font-semibold">
+      <tr><td class="py-2" colspan="2">Total</td><td class="py-2 text-right">{% include 'components/money.twig' with {amount: invoice.total} only %}</td></tr>
+      {% if invoice.amount_paid > 0 %}<tr><td class="py-1 font-normal" colspan="2">Paid</td><td class="num py-1 text-right font-normal">{{ invoice.amount_paid|money }}</td></tr>{% endif %}
+    </tfoot>
+  </table>
+  <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+    <dt class="text-asphalt-600">Issued</dt><dd>{{ invoice.issued_at|local_date }}</dd>
+    <dt class="text-asphalt-600">Due</dt><dd>{{ invoice.due_on|local_date }}</dd>
+    {% if invoice.paid_at %}<dt class="text-asphalt-600">Paid</dt><dd>{{ invoice.paid_at|local_datetime }}</dd>{% endif %}
+    {% if invoice.void_reason %}<dt class="text-asphalt-600">Void</dt><dd>{{ invoice.void_reason }}</dd>{% endif %}
+  </dl>
+  {% if paid is not empty %}
+    <h2 class="mt-4 font-semibold">Payments</h2>
+    <ul class="mt-1 grid gap-1 text-sm">
+      {% for p in paid %}<li><span class="num">{{ p.amount|money }}</span> by {{ p.method_name }}{% if p.mpesa_receipt %} ({{ p.mpesa_receipt }}){% elseif p.reference %} ({{ p.reference }}){% endif %}, {{ p.paid_at|local_datetime }}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</article>
+
+{% if invoice.status_code == 'open' and can('subscription.pay') %}
+<section class="no-print mt-6 max-w-md">
+  <h2 class="mb-2 font-semibold">Pay {{ balance|money }}</h2>
+  {% if stkReady %}
+    <form method="post" action="{{ path('subscription.pay', {school: school.slug, id: invoice.id}) }}" class="flex flex-col gap-4">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/phone.twig' with {name: 'phone', label: 'M-Pesa phone to send the prompt to', value: old.phone ?? (user.phone ?? ''), required: true, errors: errors|default({})} %}
+      <div>{% include 'components/button.twig' with {label: 'Send M-Pesa prompt'} only %}</div>
+    </form>
+  {% endif %}
+  {% if payTo %}
+    <p class="mt-3 text-sm text-asphalt-600">
+      {% if payTo.type == 'till' %}Or pay with M-Pesa Till {{ payTo.number }}.{% else %}Or pay with M-Pesa Paybill {{ payTo.number }}, account {{ invoice.invoice_no }}.{% endif %}
+    </p>
+  {% elseif not stkReady %}
+    <p class="text-sm text-asphalt-600">Paying in the app is not switched on yet{% if app.support_phone %}. Call {{ app.support_phone }} to pay{% endif %}.</p>
+  {% endif %}
+  {% if recent is not empty %}
+    <ul class="mt-4 grid gap-2">
+      {% for stk in recent %}<li>{% include 'subscription/_stk_status.twig' with {stk: stk} %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

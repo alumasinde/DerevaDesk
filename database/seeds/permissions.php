@@ -169,7 +169,11 @@ return [
         'platform.plans.view' => ['View plans', 0],
         'platform.plans.manage' => ['Manage plans', 1],
         'platform.invoices.view' => ['View invoices', 0],
-        'platform.invoices.manage' => ['Manage invoices', 1],
+        'platform.invoices.issue' => ['Issue an invoice now', 0],
+        'platform.invoices.record_payment' => ['Record a subscription payment by hand', 1],
+        'platform.invoices.void' => ['Void invoices', 1],
+        'platform.payments.match' => ['Place or set aside subscription M-Pesa payments', 1],
+        'platform.schools.change_plan' => ['Change a school\'s plan', 1],
         'platform.trials.extend' => ['Extend trials', 0],
     ]],
     'platform.sms_credit' => ['SMS credit', 1, [

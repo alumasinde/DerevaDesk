@@ -13,7 +13,9 @@ final class SchoolRepository extends Repository
     /** A school with its status and the plan flags the app checks (PlanFeatures). */
     private const SELECT = 'SELECT s.*, ss.code AS status_code, ss.name AS status_name,
                p.code AS plan_code, p.name AS plan_name, p.price_per_branch, p.max_vehicles, p.max_branches,
-               p.has_compliance, p.has_reports, p.has_owner_dashboard
+               p.has_compliance, p.has_reports, p.has_owner_dashboard,
+               (SELECT MIN(i.due_on) FROM invoices i JOIN invoice_statuses ist ON ist.id = i.invoice_status_id
+                 WHERE i.school_id = s.id AND ist.code = \'open\' AND i.deleted_at IS NULL) AS open_invoice_due_on
           FROM schools s
           JOIN school_statuses ss ON ss.id = s.school_status_id
           LEFT JOIN plans p ON p.id = s.plan_id';
@@ -51,5 +53,78 @@ final class SchoolRepository extends Repository
     public function workingAcrossSchoolsForJobs(): array
     {
         return $this->db->all(self::SELECT . " WHERE s.deleted_at IS NULL AND ss.code IN ('trial', 'active') ORDER BY s.id");
+    }
+
+    /** @param array<string, mixed> $values */
+    public function updateAcrossSchoolsForPlatform(int $id, array $values): void
+    {
+        $this->updateWhere('schools', $values, ['id' => $id]);
+    }
+
+    /** @param array{q?: string, status?: string, plan?: string} $filters */
+    public function listAcrossSchoolsForPlatform(array $filters, int $page): \App\Support\Paginator
+    {
+        $where = ' WHERE s.deleted_at IS NULL';
+        $params = [];
+        if (($filters['q'] ?? '') !== '') {
+            $where .= ' AND (s.name LIKE ? OR s.slug LIKE ? OR s.phone LIKE ?)';
+            array_push($params, self::like($filters['q']), self::like($filters['q']), self::like($filters['q']));
+        }
+        if (($filters['status'] ?? '') !== '') {
+            $where .= ' AND ss.code = ?';
+            $params[] = $filters['status'];
+        }
+        if (($filters['plan'] ?? '') !== '') {
+            $where .= ' AND p.code = ?';
+            $params[] = $filters['plan'];
+        }
+        $select = str_replace(' FROM schools s', ',
+               (SELECT COUNT(*) FROM branches b WHERE b.school_id = s.id AND b.deleted_at IS NULL) AS branch_count,
+               (SELECT COUNT(*) FROM learners l WHERE l.school_id = s.id AND l.deleted_at IS NULL) AS learner_count
+          FROM schools s', self::SELECT);
+        return $this->paginate(
+            $select . $where . ' ORDER BY s.created_at DESC, s.id DESC',
+            'SELECT COUNT(*) FROM schools s JOIN school_statuses ss ON ss.id = s.school_status_id LEFT JOIN plans p ON p.id = s.plan_id' . $where,
+            $params,
+            $page,
+        );
+    }
+
+    /** @return array<string, int> school status code => number of schools */
+    public function countByStatusAcrossSchools(): array
+    {
+        $rows = $this->db->all('SELECT ss.code, COUNT(s.id) AS n FROM school_statuses ss LEFT JOIN schools s ON s.school_status_id = ss.id AND s.deleted_at IS NULL GROUP BY ss.code');
+        return array_combine(array_column($rows, 'code'), array_map('intval', array_column($rows, 'n')));
+    }
+
+    /** @return list<array<string, mixed>> schools on trial whose trial ends within the days */
+    public function trialsEndingAcrossSchools(string $from, string $to): array
+    {
+        return $this->db->all(self::SELECT . " WHERE s.deleted_at IS NULL AND ss.code = 'trial' AND s.trial_ends_on BETWEEN ? AND ? ORDER BY s.trial_ends_on", [$from, $to]);
+    }
+
+    /** Counts for one school's page in the platform portal. @return array<string, int> */
+    public function usageAcrossSchools(int $schoolId): array
+    {
+        $row = $this->db->one(
+            'SELECT (SELECT COUNT(*) FROM branches WHERE school_id = ? AND deleted_at IS NULL) AS branches,
+                    (SELECT COUNT(*) FROM vehicles WHERE school_id = ? AND deleted_at IS NULL) AS vehicles,
+                    (SELECT COUNT(*) FROM users WHERE school_id = ? AND deleted_at IS NULL) AS users,
+                    (SELECT COUNT(*) FROM learners WHERE school_id = ? AND deleted_at IS NULL) AS learners',
+            [$schoolId, $schoolId, $schoolId, $schoolId],
+        ) ?? [];
+        return array_map('intval', $row);
+    }
+
+    /** The owner to reach about billing: the first active user with the owner role. @return array<string, mixed>|null */
+    public function ownerAcrossSchools(int $schoolId): ?array
+    {
+        return $this->db->one(
+            "SELECT u.* FROM users u
+               JOIN user_roles ur ON ur.user_id = u.id AND ur.deleted_at IS NULL
+               JOIN roles r ON r.id = ur.role_id AND r.template_code = 'owner'
+              WHERE u.school_id = ? AND u.is_active = 1 AND u.deleted_at IS NULL ORDER BY u.id LIMIT 1",
+            [$schoolId],
+        );
     }
 }

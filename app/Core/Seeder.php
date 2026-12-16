@@ -82,6 +82,12 @@ final class Seeder
                 }
             }
         }
+        // A code taken out of the catalogue stops counting everywhere (roles keep the row, unused).
+        $codes = array_merge(...array_map(static fn (array $m): array => array_keys($m[2]), array_values($catalogue)));
+        $this->db->run(
+            'UPDATE permissions SET deleted_at = ? WHERE deleted_at IS NULL AND code NOT IN (' . implode(', ', array_fill(0, count($codes), '?')) . ')',
+            array_merge([$this->db->now()], $codes),
+        );
     }
 
     private function roleTemplates(): void

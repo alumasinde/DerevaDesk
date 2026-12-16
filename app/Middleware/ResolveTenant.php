@@ -9,6 +9,7 @@ use App\Core\HttpException;
 use App\Core\LogContext;
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\Router;
 use App\Core\TenantContext;
 use App\Repositories\SchoolRepository;
 use App\Services\PermissionLoader;
@@ -20,12 +21,19 @@ use App\Services\PermissionLoader;
  */
 final class ResolveTenant implements Middleware
 {
+    /** What a suspended school can still open. */
+    private const SUSPENDED_ROUTES = [
+        'subscription.show', 'subscription.invoice', 'subscription.pay', 'subscription.stk',
+        'account.password', 'account.password.update', 'logout',
+    ];
+
     public function __construct(
         private readonly SchoolRepository $schools,
         private readonly TenantContext $tenant,
         private readonly Auth $auth,
         private readonly PermissionLoader $permissions,
         private readonly LogContext $log,
+        private readonly Router $router,
     ) {
     }
 
@@ -36,12 +44,19 @@ final class ResolveTenant implements Middleware
         if ($school === null || $user === null || (int) $user['school_id'] !== (int) $school['id']) {
             throw HttpException::notFound();
         }
-        if (in_array($school['status_code'], ['suspended', 'cancelled'], true)) {
-            throw new HttpException(403, 'This school account is ' . $school['status_code'] . '. Contact support to restore access.');
+        if ($school['status_code'] === 'cancelled') {
+            throw new HttpException(403, 'This school account is closed. Contact support to restore access.');
         }
         $this->tenant->set($school);
         $this->log->schoolId = (int) $school['id'];
         $this->auth->login($user, $this->permissions->forUser($user));
+        if ($school['status_code'] === 'suspended' && !in_array($request->attribute('route_name'), self::SUSPENDED_ROUTES, true)) {
+            // A suspended school keeps only its Subscription page, so the owner can pay and lift the suspension.
+            if ($this->auth->can('subscription.view')) {
+                return Response::redirect($this->router->url('subscription.show', ['school' => (string) $school['slug']]), $request);
+            }
+            throw new HttpException(403, 'This school account is suspended. The school owner can restore it from the Subscription page.');
+        }
         return $next($request);
     }
 }

@@ -1,0 +1,93 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Subscription{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Subscription', subtitle: account.plan_name ~ ' plan'} %}{% endembed %}
+{% include 'components/form_errors.twig' %}
+{% if (errors|default({}))['plan'] is defined %}<div role="alert" class="mb-4 rounded-lg border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-800">{{ errors.plan }}</div>{% endif %}
+
+{% if account.status_code == 'suspended' %}
+  <p class="mb-4 rounded-lg border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-800">
+    {{ school.name }} is suspended{% if account.suspension_reason %}: {{ account.suspension_reason }}{% endif %}. Pay the open invoice below and the app opens again within a minute or two.
+  </p>
+{% endif %}
+
+<div class="mb-6 grid gap-3 sm:grid-cols-3">
+  {% if account.status_code == 'trial' %}
+    {% include 'components/stat.twig' with {label: 'Free trial ends', value: account.trial_ends_on|local_date, hint: 'The first invoice comes a week before.'} only %}
+  {% else %}
+    {% include 'components/stat.twig' with {label: 'Paid until', value: coveredUntil|local_date} only %}
+  {% endif %}
+  {% include 'components/stat.twig' with {label: 'Branches and cars', value: usage.branches ~ ' · ' ~ usage.vehicles, hint: 'You pay ' ~ account.price_per_branch|money ~ ' a month for each branch.'} only %}
+  {% include 'components/stat.twig' with {label: 'SMS credit', value: credit|money, hint: 'Taken off the SMS line of your next invoice.'} only %}
+</div>
+
+<section class="mb-8">
+  <h2 class="mb-2 font-semibold">To pay</h2>
+  {% if open is empty %}
+    <p class="text-sm text-asphalt-600">Nothing to pay right now.</p>
+  {% else %}
+    <ul class="grid gap-2">
+      {% for i in open %}
+        <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-asphalt-200 bg-white p-3 text-sm">
+          <span><span class="num font-medium">{{ i.invoice_no }}</span> · {{ i.period_start|local_date }} to {{ i.period_end|local_date }} · due {{ i.due_on|local_date }}</span>
+          <span class="flex items-center gap-3">
+            <span class="num font-semibold">{{ (i.total - i.amount_paid)|money }}</span>
+            {% if can('subscription.pay') %}{% include 'components/button.twig' with {label: 'Pay', href: path('subscription.invoice', {school: school.slug, id: i.id}), size: 'sm'} only %}{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if payTo %}
+      <p class="mt-2 text-sm text-asphalt-600">
+        {% if payTo.type == 'till' %}You can also pay with M-Pesa Till {{ payTo.number }}.{% else %}You can also pay with M-Pesa Paybill {{ payTo.number }}, using the invoice number as the account.{% endif %}
+        An invoice left unpaid {{ graceDays }} days after its due date suspends the app until it's paid.
+      </p>
+    {% endif %}
+  {% endif %}
+</section>
+
+{% if can('subscription.change_plan') %}
+<section class="mb-8">
+  <h2 class="mb-2 font-semibold">Plans</h2>
+  <div class="grid gap-3 md:grid-cols-3">
+    {% for p in plans %}
+      <div class="flex flex-col gap-2 rounded-card border {{ p.id == account.plan_id ? 'border-brand-600' : 'border-asphalt-200' }} bg-white p-4">
+        <p class="flex items-center justify-between font-semibold">{{ p.name }}{% if p.id == account.plan_id %} {% include 'components/badge.twig' with {label: 'Current', tone: 'brand'} only %}{% endif %}</p>
+        <p class="num text-lg">{{ p.price_per_branch|money }} <span class="text-sm font-normal text-asphalt-600">a branch a month</span></p>
+        <ul class="text-sm text-asphalt-700">
+          <li>{{ p.max_branches ? p.max_branches ~ (p.max_branches == 1 ? ' branch' : ' branches') : 'Any number of branches' }}</li>
+          <li>{{ p.max_vehicles ? 'Up to ' ~ p.max_vehicles ~ ' cars' : 'Any number of cars' }}</li>
+          <li>{{ p.has_compliance ? 'Compliance alerts' : 'No compliance alerts' }}</li>
+          <li>{{ p.has_reports ? 'Reports' : 'No reports' }}</li>
+          <li>{{ p.has_owner_dashboard ? 'Owner dashboard across branches' : 'No owner dashboard' }}</li>
+        </ul>
+        {% if p.id != account.plan_id %}
+          {% if p.misfit %}
+            <p class="text-sm text-warning-800">{{ p.misfit }}</p>
+          {% else %}
+            <form method="post" action="{{ path('subscription.plan', {school: school.slug}) }}">
+              <input type="hidden" name="_token" value="{{ csrf_token }}">
+              <input type="hidden" name="plan" value="{{ p.code }}">
+              {% include 'components/button.twig' with {label: 'Move to ' ~ p.name, style: 'secondary', size: 'sm', hx_confirm: 'Move to the ' ~ p.name ~ ' plan? Features change now and the price from the next invoice.'} only %}
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section>
+  <h2 class="mb-2 font-semibold">Invoices</h2>
+  {% embed 'components/table.twig' with {page: history, url: 'subscription.show', params: {school: school.slug}, empty_title: 'No invoices yet.', empty_text: 'Your first invoice comes a week before the free trial ends.'} %}
+    {% block head %}<th class="px-3 py-2">Invoice</th><th class="px-3 py-2">Period</th><th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Total</th>{% endblock %}
+    {% block row %}
+      <td class="px-3 py-2"><a class="num text-brand-600 hover:underline" href="{{ path('subscription.invoice', {school: school.slug, id: item.id}) }}">{{ item.invoice_no }}</a></td>
+      <td class="px-3 py-2">{{ item.period_start|local_date }} to {{ item.period_end|local_date }}</td>
+      <td class="px-3 py-2">{% include 'components/badge.twig' with {label: item.status_name, tone: item.status_code == 'paid' ? 'success' : (item.status_code == 'open' ? 'warning' : 'neutral')} only %}</td>
+      <td class="px-3 py-2 text-right">{% include 'components/money.twig' with {amount: item.total} only %}</td>
+    {% endblock %}
+  {% endembed %}
+</section>
+{% endblock %}

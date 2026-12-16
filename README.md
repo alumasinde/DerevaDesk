@@ -52,6 +52,7 @@ Code follows Repository → Service → Controller layers, with SQL only in repo
 | [Roles and permissions](docs/11-roles-and-permissions.md) | Dynamic roles, scopes, and the full permission catalogue |
 | [Lessons and fleet](docs/12-lessons-and-fleet.md) | Cars, instructors, booking with clash checks and travel buffers, diary, instructor view, learner link |
 | [Compliance and reports](docs/13-compliance-and-reports.md) | Expiry alerts, instructors per branch, dashboards, reports, CSV exports, plan car limit |
+| [Self-serve and billing](docs/14-self-serve-and-billing.md) | Plans, trials, invoices, M-Pesa billing, suspension, platform portal, sign-up, status page |
 
 The [docs index](docs/README.md) lists the same files with a reading order.
 

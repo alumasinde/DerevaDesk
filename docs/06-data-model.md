@@ -48,7 +48,9 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | `test_results` | `enrolments.test_result_id` | pending, passed, failed, absent |
 | `alert_types` | `alerts.alert_type_id` | insurance_expiry, inspection_expiry, instructor_licence_expiry, school_licence_expiry, instructor_count |
 | `sms_statuses` | `sms_log.sms_status_id` | queued, sent, delivered, failed |
-| `sms_types` | `sms_log.sms_type_id` | receipt, reminder, alert, one_time_code, other |
+| `sms_types` | `sms_log.sms_type_id` | receipt, reminder, alert, one_time_code, billing, other |
+| `invoice_statuses` | `invoices.invoice_status_id` | open, paid, void |
+| `invoice_line_types` | `invoice_lines.invoice_line_type_id` | subscription, sms, sms_credit, adjustment |
 | `audit_actions` | `audit_log.audit_action_id` | create, update, delete, restore, login, logout, match, reverse, export, permission_change |
 | `permission_modules` | `permissions.permission_module_id` | one row per module in the [permission catalogue](11-roles-and-permissions.md) |
 
@@ -58,7 +60,7 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 
 | Table | Key fields |
 | --- | --- |
-| schools | name, slug, NTSA licence no., licence expiry, plan, status |
+| schools | name, slug, NTSA licence no., licence expiry, plan, status, trial end, paid until, suspension |
 | branches | school_id, name, town, phone |
 | users | school_id, first_name, middle_name, last_name, phone, email, password_hash |
 | roles, permissions, role_permissions, user_roles | Dynamic, DB-driven RBAC (see [Roles and permissions](11-roles-and-permissions.md)) |
@@ -76,6 +78,12 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | lessons | enrolment_id, instructor_id, vehicle_id, starts_at, ends_at, status, note |
 | alerts | school_id, type, subject_id, due_on, sent_at |
 | sms_log | school_id, phone, message, provider id, status, cost, dedupe key |
+| invoices | school_id, invoice number (the M-Pesa account), plan, status, period, branches, total, paid, due date |
+| invoice_lines | invoice_id, line type, description, quantity, unit price, amount |
+| invoice_payments | invoice_id, school_id, amount, method, M-Pesa receipt (unique), recorded by |
+| billing_callbacks | raw payload of callbacks to the platform shortcode, matched invoice, needs review, duplicate |
+| billing_stk_requests | school_id, invoice_id, phone, amount, status, checkout request id |
+| sms_credit_entries | school_id, amount (+ granted, − used), reason, invoice_id |
 | job_runs | job name, last started and finished, last summary or error (one row per job) |
 | audit_log | school_id, user_id, action, subject, at |
 
@@ -86,7 +94,7 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | Table | Columns |
 | --- | --- |
 | plans | lookup shape plus `price_per_branch` DECIMAL(12,2), `max_vehicles` SMALLINT NULL, `max_branches` SMALLINT NULL, `has_compliance` TINYINT(1), `has_reports` TINYINT(1), `has_owner_dashboard` TINYINT(1) |
-| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE |
+| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE, `paid_until` DATE NULL, `suspended_at`, `suspension_reason`, `suspended_by_billing` TINYINT(1) |
 | branches | `id`, `school_id`, `name`, `town`, `phone` |
 | users | `id`, `school_id` (NULL for platform staff), `first_name`, `middle_name` NULL, `last_name`, `phone`, `email`, `password_hash`, `is_active`, `last_login_at` |
 | instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `is_active` |

@@ -20,6 +20,7 @@
   {key: 'roles', label: 'Roles', route: 'roles.index', perm: 'roles.view'},
   {key: 'settings', label: 'Settings', route: 'settings.edit', perm: 'settings.view'},
   {key: 'audit', label: 'Audit log', route: 'audit.index', perm: 'audit.view'},
+  {key: 'subscription', label: 'Subscription', route: 'subscription.show', perm: 'subscription.view'},
 ] %}
 {% block body %}
 <header class="no-print sticky top-0 z-30 bg-asphalt-800 text-white">
@@ -55,6 +56,13 @@
     </ul>
   </nav>
   <main id="main" class="min-w-0 flex-1 px-4 py-5 lg:px-6">
+    {% if can('subscription.view') and nav != 'subscription' %}
+      {% if school.open_invoice_due_on|default(null) %}
+        <p class="no-print mb-4 rounded-lg border border-warning-700 bg-warning-100 px-4 py-2 text-sm text-warning-800">Your {{ app.name }} invoice is due on {{ school.open_invoice_due_on|local_date }}. <a class="font-medium underline" href="{{ path('subscription.show', {school: school.slug}) }}">Pay on Subscription</a></p>
+      {% elseif school.status_code|default('') == 'trial' and school.trial_ends_on|default(null) %}
+        <p class="no-print mb-4 rounded-lg bg-lane-400/30 px-4 py-2 text-sm text-asphalt-800">Free trial until {{ school.trial_ends_on|local_date }}. <a class="font-medium underline" href="{{ path('subscription.show', {school: school.slug}) }}">See plans</a></p>
+      {% endif %}
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 </div>

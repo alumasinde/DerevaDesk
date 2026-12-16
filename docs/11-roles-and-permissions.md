@@ -44,7 +44,7 @@ Copied into each school at sign-up. Schools change them freely after that, excep
 | Instructor | One branch | `dashboard.view_own`, `lessons.view_own`, `lessons.complete_own`, `lessons.note_own`, `learners.view_contact` for their own learners |
 | Viewer | All branches | Read-only access to dashboards and reports, no personal ID numbers |
 
-Platform templates for the DerevaDesk team: **Platform admin** (all `platform.*`), **Support** (schools view, support notes, impersonation with audit), **Billing** (plans, invoices, SMS credit).
+Platform templates for the DerevaDesk team: **Platform admin** (all `platform.*`), **Support** (schools view, support notes, impersonation with audit), **Billing** (schools view, plan changes, plans, invoices, matching subscription payments, trials, SMS credit).
 
 ## Permission catalogue (Proposed)
 
@@ -80,7 +80,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Module | Permissions |
 | --- | --- |
 | Schools | `platform.schools.view`, `platform.schools.create`, `platform.schools.update`, `platform.schools.suspend`, `platform.schools.reactivate`, `platform.schools.delete`, `platform.schools.impersonate` |
-| Plans and billing | `platform.plans.view`, `platform.plans.manage`, `platform.invoices.view`, `platform.invoices.manage`, `platform.trials.extend` |
+| Plans and billing | `platform.plans.view`, `platform.plans.manage`, `platform.invoices.view`, `platform.invoices.issue`, `platform.invoices.record_payment`, `platform.invoices.void`, `platform.payments.match`, `platform.schools.change_plan`, `platform.trials.extend` |
 | SMS credit | `platform.sms_credit.view`, `platform.sms_credit.adjust` |
 | Support | `platform.support.view`, `platform.support.notes_manage` |
 | Lookups | `platform.lookups.view`, `platform.lookups.manage` |

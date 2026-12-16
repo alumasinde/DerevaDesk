@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AccountController;
 use App\Controllers\AuditController;
 use App\Controllers\AuthController;
+use App\Controllers\BillingHookController;
 use App\Controllers\BranchController;
 use App\Controllers\ComplianceController;
 use App\Controllers\CourseController;
@@ -25,6 +26,7 @@ use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
 use App\Controllers\SmsController;
 use App\Controllers\StaffController;
+use App\Controllers\SubscriptionController;
 use App\Controllers\TodayController;
 use App\Controllers\VehicleController;
 use App\Core\Router;
@@ -47,6 +49,10 @@ return static function (Router $r): void {
 
     // Daraja callbacks. The paths avoid the words "mpesa" and "safaricom", which Daraja refuses in URLs.
     $hook = ['nocsrf', 'throttle:hooks,1200,60'];
+    // Subscription payments to the platform's own shortcode (PLATFORM_MPESA_CALLBACK_TOKEN).
+    $r->post('/hooks/platform/{token}/stk', [BillingHookController::class, 'stk'], 'hooks.platform.stk', $hook);
+    $r->post('/hooks/platform/{token}/c2b/confirm', [BillingHookController::class, 'confirm'], 'hooks.platform.c2b.confirm', $hook);
+    $r->post('/hooks/platform/{token}/c2b/validate', [BillingHookController::class, 'validate'], 'hooks.platform.c2b.validate', $hook);
     $r->post('/hooks/{token}/stk', [MpesaHookController::class, 'stk'], 'hooks.stk', $hook);
     $r->post('/hooks/{token}/c2b/confirm', [MpesaHookController::class, 'confirm'], 'hooks.c2b.confirm', $hook);
     $r->post('/hooks/{token}/c2b/validate', [MpesaHookController::class, 'validate'], 'hooks.c2b.validate', $hook);
@@ -58,6 +64,12 @@ return static function (Router $r): void {
 
         $r->get('/account/password', [AccountController::class, 'editPassword'], 'account.password');
         $r->post('/account/password', [AccountController::class, 'updatePassword'], 'account.password.update', ['throttle:password,10,300']);
+
+        $r->get('/subscription', [SubscriptionController::class, 'show'], 'subscription.show', ['can:subscription.view']);
+        $r->post('/subscription/plan', [SubscriptionController::class, 'changePlan'], 'subscription.plan', ['can:subscription.change_plan']);
+        $r->get('/subscription/invoices/{id}', [SubscriptionController::class, 'invoice'], 'subscription.invoice', ['can:subscription.view']);
+        $r->post('/subscription/invoices/{id}/pay', [SubscriptionController::class, 'pay'], 'subscription.pay', ['can:subscription.pay', 'throttle:stk,10,60']);
+        $r->get('/subscription/stk/{id}', [SubscriptionController::class, 'stkStatus'], 'subscription.stk', ['can:subscription.pay']);
 
         $r->get('/branches', [BranchController::class, 'index'], 'branches.index', ['can:branches.view']);
         $r->get('/branches/new', [BranchController::class, 'create'], 'branches.create', ['can:branches.create']);

@@ -15,6 +15,7 @@ These docs turn the DerevaDesk product spec (16 December 2026) into the referenc
 11. [Roles and permissions](11-roles-and-permissions.md): dynamic roles and the permission catalogue.
 12. [Lessons and fleet](12-lessons-and-fleet.md): cars, instructors, booking with clash checks, the diary, the instructor view and the learner link.
 13. [Compliance and reports](13-compliance-and-reports.md): expiry alerts, instructors per branch, the owner and branch manager dashboards, reports, CSV exports and the plan's car limit.
+14. [Self-serve and billing](14-self-serve-and-billing.md): plans, free trials, subscription invoices, paying by M-Pesa, suspension when unpaid, the platform portal, public sign-up and the status page.
 
 ## How to keep these docs true
 

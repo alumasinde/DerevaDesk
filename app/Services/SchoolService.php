@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Config;
 use App\Core\Database;
 use App\Core\TenantContext;
 use App\Core\ValidationException;
@@ -13,12 +14,13 @@ use App\Repositories\RoleRepository;
 use App\Repositories\SchoolRepository;
 use App\Repositories\SettingRepository;
 use App\Repositories\UserRepository;
+use App\Support\LocalTime;
 use App\Support\Phone;
 
 /**
  * Creates a school with its first branch, its copies of the role templates and
- * an owner. Used by bin/create-school and the demo seed until public sign-up
- * arrives with the platform portal.
+ * an owner, on a free trial (BILLING_TRIAL_DAYS). Used by public sign-up,
+ * bin/create-school, the platform portal and the demo seed.
  */
 final class SchoolService
 {
@@ -31,7 +33,15 @@ final class SchoolService
         private readonly SettingRepository $settings,
         private readonly LookupRepository $lookups,
         private readonly TenantContext $tenant,
+        private readonly Config $config,
+        private readonly LocalTime $time,
     ) {
+    }
+
+    /** Free trial length for a new school: BILLING_TRIAL_DAYS in .env, 30 by default. */
+    public function trialDays(): int
+    {
+        return max(0, $this->config->int('BILLING_TRIAL_DAYS', 30));
     }
 
     public static function slugify(string $name): string
@@ -69,14 +79,16 @@ final class SchoolService
             throw new ValidationException($errors);
         }
 
-        return $this->db->transaction(function () use ($data, $slug, $ownerPhone, $ownerEmail): array {
+        $trialEnds = (new \DateTimeImmutable($this->time->today()))->modify('+' . $this->trialDays() . ' days')->format('Y-m-d');
+        $schoolPhone = isset($data['phone']) && $data['phone'] !== '' ? Phone::normalise($data['phone']) : $ownerPhone;
+        return $this->db->transaction(function () use ($data, $slug, $ownerPhone, $ownerEmail, $trialEnds, $schoolPhone): array {
             $schoolId = $this->schools->create([
                 'name' => $data['name'],
                 'slug' => $slug,
                 'plan_id' => $this->lookups->idFor('plans', $data['plan'] ?? 'standard'),
                 'school_status_id' => $this->lookups->idFor('school_statuses', 'trial'),
-                'trial_ends_on' => gmdate('Y-m-d', strtotime('+30 days')),
-                'phone' => isset($data['phone']) ? Phone::normalise($data['phone']) : null,
+                'trial_ends_on' => $trialEnds,
+                'phone' => $schoolPhone,
                 'email' => $data['email'] ?? null,
             ]);
             $branchId = $this->branches->createForNewSchool($schoolId, ['name' => $data['branch'] ?? 'Main branch', 'town' => $data['town'] ?? null]);

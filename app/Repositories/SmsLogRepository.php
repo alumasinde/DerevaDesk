@@ -43,8 +43,10 @@ final class SmsLogRepository extends TenantRepository
     {
         return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'school_id' => (int) $r['school_id']], $this->db->all(
             "SELECT s.id, s.school_id FROM sms_log s JOIN sms_statuses ss ON ss.id = s.sms_status_id
+               JOIN sms_types st ON st.id = s.sms_type_id
                JOIN schools sc ON sc.id = s.school_id JOIN school_statuses scs ON scs.id = sc.school_status_id
-              WHERE ss.code = 'queued' AND s.attempts < ? AND s.deleted_at IS NULL AND scs.code IN ('trial', 'active')
+              WHERE ss.code = 'queued' AND s.attempts < ? AND s.deleted_at IS NULL
+                AND (scs.code IN ('trial', 'active') OR (st.code = 'billing' AND scs.code = 'suspended'))
               ORDER BY s.id LIMIT " . max(1, $limit),
             [$maxAttempts],
         ));

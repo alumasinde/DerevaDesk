@@ -94,6 +94,6 @@ return [
         'all_branches' => true,
         'locked' => false,
         'platform' => true,
-        'permissions' => ['platform' => ['platform.plans.*', 'platform.invoices.*', 'platform.trials.extend', 'platform.sms_credit.*']],
+        'permissions' => ['platform' => ['platform.schools.view', 'platform.schools.change_plan', 'platform.plans.*', 'platform.invoices.*', 'platform.payments.*', 'platform.trials.extend', 'platform.sms_credit.*']],
     ],
 ];

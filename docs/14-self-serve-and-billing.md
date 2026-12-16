@@ -1,0 +1,65 @@
+# Self-serve and billing (phase 5)
+
+This doc sets the rules for plans, free trials, subscription invoices, paying them by M-Pesa, suspension when unpaid, the platform admin portal, public sign-up and the status page. It adds detail to [Product overview](01-product-overview.md#pricing-and-plans), [Users, roles and portals](02-users-roles-portals.md) and the [Data model](06-data-model.md); where those are silent, this doc decides.
+
+## Plans
+
+- Three plans, priced per branch per month (`plans`): **Starter** (one branch, up to 2 cars, no compliance alerts or reports), **Standard** (up to 5 cars, compliance alerts and reports) and **Multi-branch** (any number of branches and cars, with the owner dashboard). Prices are estimates to test with owners; platform staff edit them in the platform portal.
+- What a plan leaves out is enforced for every role, the owner included, as [Compliance and reports](13-compliance-and-reports.md#plan-limits) says.
+- The owner changes plan on **Subscription** (`subscription.change_plan`). Platform staff can change it for a school (`platform.schools.change_plan`). A school can't move to a plan its branches or cars don't fit; the page says what to close or retire first. Features and limits change at once; the price applies from the next invoice. Every change is in the audit log.
+
+## Free trial
+
+- A new school starts on a free trial of `BILLING_TRIAL_DAYS` (30) days, counted from the day it signs up in Nairobi time. Its status is **trial**.
+- The trial needs no M-Pesa details up front. The dashboard shows "Free trial until …" to anyone who can see Subscription.
+- Platform staff can extend a trial (`platform.trials.extend`).
+
+## Invoices
+
+- Each invoice covers one month of service, starting the day after the school is covered to: the end of the trial, then the end of each paid period. A month runs to the day before the same date next month (31 Jan runs to 27 Feb).
+- The `billing` job (hourly, `bin/cron`) issues the next invoice `BILLING_INVOICE_DAYS_AHEAD` (7) days before the cover ends. One invoice per school per period, so running the job again changes nothing.
+- An invoice charges:
+  - the plan price for every live branch (at least one);
+  - SMS sent since the last invoice at the provider's cost plus `BILLING_SMS_MARGIN_PERCENT` (20%), leaving out billing messages from the platform itself;
+  - less any **SMS credit** the school has, taken off the SMS line only.
+- The invoice number (`INV000123`, prefix `BILLING_INVOICE_PREFIX`) is also the M-Pesa account number. An invoice that comes to nothing is marked paid at once.
+- The invoice is due on the first day of its period (or the day it is issued, if later). The school gets an SMS when it is issued and once more on the due day, sent to the school phone (the owner's phone when the school has none).
+
+## Paying
+
+Schools pay to the platform's own M-Pesa shortcode, set in `.env` (`PLATFORM_MPESA_*`) and kept apart from every school's own Daraja keys.
+
+- **From the app:** the owner opens the invoice on Subscription and presses **Send M-Pesa prompt** (`subscription.pay`). The prompt asks for the balance in whole shillings. The page shows the request until M-Pesa answers.
+- **Paybill:** pay to the Paybill number with the invoice number as the account. The school's address (its slug) also works as the account and pays its oldest open invoice.
+- **Till:** with `PLATFORM_MPESA_SHORTCODE_TYPE=till`, a Till payment can't carry an account, so platform staff place it from the review list.
+- Callbacks for the platform shortcode go to `/hooks/platform/{PLATFORM_MPESA_CALLBACK_TOKEN}/…`, are saved raw (`billing_callbacks`), and the `billing_matcher` job places them every minute. A receipt counts once. What can't be placed waits on the platform's payments review list, where staff with `platform.payments.match` place it on an invoice or set it aside with a note.
+- Platform staff can record money that came another way (cash, bank, M-Pesa by hand) with `platform.invoices.record_payment`, and void an open invoice nothing was paid on with `platform.invoices.void` (any SMS credit it used goes back).
+- A full payment marks the invoice paid, moves the school's `paid_until` to the end of the period and turns a trial school active.
+
+## Suspension when unpaid
+
+- An invoice still open `BILLING_GRACE_DAYS` (7) days after its due date suspends the school on the next run of the `billing` job, with an SMS to the school.
+- A suspended school keeps only **Subscription** and its invoices, so the owner can pay. Staff who can see Subscription are sent there; everyone else gets a page that says the school is suspended and the owner can restore it. The learner link is closed while the school is suspended. Daraja callbacks for the school's own fees are still saved and matched, so money a learner pays by Paybill is never lost.
+- Paying the overdue invoice reopens the school within a minute (the matcher job) when the billing job suspended it. A school suspended by platform staff stays suspended until they reactivate it.
+- Billing SMS still go out while a school is suspended; other SMS for it wait.
+
+## Settings in `.env`
+
+```dotenv
+BILLING_TRIAL_DAYS=30
+BILLING_INVOICE_DAYS_AHEAD=7
+BILLING_GRACE_DAYS=7
+BILLING_SMS_MARGIN_PERCENT=20
+BILLING_INVOICE_PREFIX=INV
+
+PLATFORM_MPESA_ENVIRONMENT=sandbox
+PLATFORM_MPESA_SHORTCODE_TYPE=paybill
+PLATFORM_MPESA_SHORTCODE=
+PLATFORM_MPESA_TILL_NUMBER=
+PLATFORM_MPESA_CONSUMER_KEY=
+PLATFORM_MPESA_CONSUMER_SECRET=
+PLATFORM_MPESA_PASSKEY=
+PLATFORM_MPESA_CALLBACK_TOKEN=
+```
+
+Paying by prompt stays off until the shortcode, keys and a callback token of at least 32 characters are set. Without them, invoices still go out and platform staff record payments by hand.

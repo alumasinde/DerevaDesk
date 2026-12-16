@@ -18,6 +18,7 @@ final class LookupRepository extends Repository
         'audit_actions', 'plans', 'permission_modules',
         'mpesa_environments', 'mpesa_shortcode_types', 'mpesa_callback_types', 'mpesa_stk_statuses',
         'refund_methods', 'sms_statuses', 'sms_types', 'lesson_types', 'lesson_statuses', 'alert_types',
+        'invoice_statuses', 'invoice_line_types',
     ];
 
     /** @var array<string, list<array<string, mixed>>> */

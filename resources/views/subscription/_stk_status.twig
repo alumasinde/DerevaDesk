@@ -1,0 +1,12 @@
+{# One subscription STK push; polls every 5 seconds while it waits for the PIN. #}
+<div class="flex items-center justify-between gap-2 rounded-lg border border-asphalt-200 bg-white p-3 text-sm"
+     {% if stk.status_code == 'pending' %}hx-get="{{ path('subscription.stk', {school: school.slug, id: stk.id}) }}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <span>{{ stk.amount|money }} to {{ stk.phone|phone }} · {{ stk.created_at|local_datetime }}</span>
+  {% if stk.status_code == 'paid' %}
+    {% include 'components/badge.twig' with {label: 'Paid', tone: 'success'} only %}
+  {% elseif stk.status_code == 'failed' %}
+    <span title="{{ stk.result_desc }}">{% include 'components/badge.twig' with {label: 'Not paid', tone: 'danger'} only %}</span>
+  {% else %}
+    {% include 'components/badge.twig' with {label: stk.status_name, tone: 'info'} only %}
+  {% endif %}
+</div>
