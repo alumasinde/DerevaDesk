@@ -1,0 +1,40 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (role ?? {}) %}
+{% set locked = role and role.is_locked %}
+{% set editable = role ? (can('roles.update') and not locked and not holds) : can('roles.create') %}
+{% block title %}{{ role ? role.name : 'New role' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: role ? role.name : 'New role', back_href: path('roles.index', {school: school.slug}), back_label: 'Roles'} %}
+  {% block actions %}
+    {% if role and not locked and not holds and can('roles.delete') %}
+      {% include 'components/confirm.twig' with {action: path('roles.delete', {school: school.slug, id: role.id}), label: 'Delete role', message: 'Delete ' ~ role.name ~ '? Staff with this role lose its permissions.'} %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+{% if locked %}<p class="mb-4 rounded-lg bg-lane-400/20 px-4 py-3 text-sm">The {{ role.name }} role is locked. It always holds every permission and always covers all branches.</p>
+{% elseif holds %}<p class="mb-4 rounded-lg bg-warning-100 px-4 py-3 text-sm text-warning-800">You hold this role, so you can't change it. Another owner can.</p>{% endif %}
+<form method="post" action="{{ role ? path('roles.update', {school: school.slug, id: role.id}) : path('roles.store', {school: school.slug}) }}" class="flex flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <fieldset class="grid max-w-2xl gap-4" {{ editable ? '' : 'disabled' }}>
+    {% include 'components/field.twig' with {name: 'name', label: 'Role name', value: f.name ?? '', required: true, maxlength: 80} %}
+    {% include 'components/field.twig' with {name: 'description', label: 'What this role is for', value: f.description ?? '', maxlength: 255} %}
+    {% include 'components/checkbox.twig' with {name: 'default_scope_all_branches', label: 'Usually given for all branches', checked: (f.default_scope_all_branches ?? 0) in [1, '1'], disabled: not editable} only %}
+  </fieldset>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold">Permissions <span class="num text-sm font-normal text-asphalt-600">({{ selected|length }} chosen)</span></h2>
+    {% if editable %}<p class="text-sm text-asphalt-600">Ones marked Sensitive touch money, personal data or access. Think before you grant them.</p>{% endif %}
+  </div>
+  <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    {% for group in catalogue %}
+      <fieldset class="rounded-card border border-asphalt-200 bg-white p-4" {{ editable ? '' : 'disabled' }}>
+        <legend class="px-1 text-sm font-semibold">{{ group.module.name }}</legend>
+        {% for p in group.permissions %}
+          {% include 'components/checkbox.twig' with {name: 'permissions[]', value: p.id, label: p.name, hint: p.code, warning: p.is_sensitive, checked: p.id in selected or (locked), disabled: not editable} only %}
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+  </div>
+  {% if editable %}<div class="sticky bottom-0 border-t border-asphalt-200 bg-asphalt-50/95 py-3">{% include 'components/button.twig' with {label: role ? 'Save role' : 'Create role'} only %}</div>{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Courses and prices'} %}
+  {% block actions %}
+    {% if can('courses.create') and can('courses.set_price') %}{% include 'components/button.twig' with {label: 'Add course', href: path('courses.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('courses.index', {school: school.slug}) }}">
+  {% include 'components/search.twig' with {action: path('courses.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Search courses'} %}
+  {% include 'components/select.twig' with {name: 'class', label: '', placeholder: 'All licence classes', options: classOptions, value: query.class ?? '', hx_get: path('courses.index', {school: school.slug}), hx_target: '#results'} %}
+  {% if can('courses.restore') %}
+    {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Live courses', options: [{value: 'deleted', label: 'Deleted courses'}], value: query.status ?? '', hx_get: path('courses.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+</form>
+<div id="results">{% include 'courses/_table.twig' %}</div>
+{% endblock %}

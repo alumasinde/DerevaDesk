@@ -1,0 +1,52 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (enrolment ?? {starts_on: today, payment_plan_type_id: planOptions[0].value ?? '', instalment_count: 3}) %}
+{% block title %}{{ enrolment ? 'Edit enrolment' : 'Enrol' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: enrolment ? 'Edit enrolment' : 'Enrol ' ~ learner|person_name, subtitle: enrolment ? learner|person_name ~ ' · ' ~ enrolment.course_name : learner.learner_no, back_href: path('learners.show', {school: school.slug, id: learner.id}), back_label: learner|person_short} %}
+  {% block actions %}
+    {% if enrolment and can('enrolments.delete') %}{% include 'components/confirm.twig' with {action: path('enrolments.delete', {school: school.slug, id: enrolment.id}), label: 'Delete', message: 'Delete this enrolment? Only possible when it has no payments.'} %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<form method="post" action="{{ enrolment ? path('enrolments.update', {school: school.slug, id: enrolment.id}) : path('enrolments.store', {school: school.slug, learnerId: learner.id}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% if not enrolment %}
+    {% if courseOptions is empty %}
+      {% include 'components/empty.twig' with {title: 'No courses yet.', text: 'Add a course with its price first.', action_label: 'Add a course', action_href: can('courses.create') ? path('courses.create', {school: school.slug}) : null} only %}
+    {% else %}
+      {% include 'components/select.twig' with {name: 'course_id', label: 'Course', options: courseOptions, value: f.course_id ?? '', required: true, placeholder: 'Choose a course'} %}
+    {% endif %}
+  {% else %}
+    <p class="text-sm">Fee: <span class="num font-medium">{{ enrolment.price|money }}</span> · balance {% include 'components/money.twig' with {amount: enrolment.balance, paid: true} only %}</p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/select.twig' with {name: 'enrolment_status_id', label: 'Status', options: statusOptions, value: f.enrolment_status_id ?? '', required: true} %}
+    </div>
+  {% endif %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/date.twig' with {name: 'starts_on', label: 'Starts on', value: f.starts_on ?? '', required: true} %}
+    {% if can('enrolments.apply_discount') %}
+      {% include 'components/amount.twig' with {name: 'discount', label: 'Discount', value: (f.discount ?? '') in ['0.00', 0, '0'] ? '' : (f.discount ?? '')} %}
+    {% elseif enrolment %}<input type="hidden" name="discount" value="{{ enrolment.discount }}">{% endif %}
+  </div>
+  <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4 sm:grid-cols-2">
+    <legend class="px-1 text-sm font-semibold">How they will pay</legend>
+    {% include 'components/select.twig' with {name: 'payment_plan_type_id', label: 'Payment plan', options: planOptions, value: f.payment_plan_type_id ?? '', required: true} %}
+    <div></div>
+    {% include 'components/amount.twig' with {name: 'deposit', label: 'Deposit', value: f.deposit ?? '', hint: 'For deposit and instalments only.'} %}
+    <div class="grid grid-cols-2 gap-4">
+      {% include 'components/field.twig' with {name: 'instalment_count', label: 'Instalments', type: 'number', min: 1, max: 24, value: f.instalment_count ?? '', inputmode: 'numeric'} %}
+      {% include 'components/field.twig' with {name: 'due_day', label: 'Due day', type: 'number', min: 1, max: 28, value: f.due_day ?? '', inputmode: 'numeric', hint: 'Day of the month.'} %}
+    </div>
+  </fieldset>
+  {% if enrolment and can('enrolments.record_test_result') %}
+    <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-semibold">NTSA test</legend>
+      {% include 'components/date.twig' with {name: 'test_date', label: 'Test date', value: f.test_date ?? ''} %}
+      {% include 'components/select.twig' with {name: 'test_result_id', label: 'Result', options: resultOptions, value: f.test_result_id ?? '', placeholder: 'Not yet'} %}
+    </fieldset>
+  {% elseif enrolment %}
+    <input type="hidden" name="test_date" value="{{ enrolment.test_date ?? '' }}"><input type="hidden" name="test_result_id" value="{{ enrolment.test_result_id ?? '' }}">
+  {% endif %}
+  {% if not enrolment and courseOptions is empty %}{% else %}<div>{% include 'components/button.twig' with {label: enrolment ? 'Save enrolment' : 'Enrol'} only %}</div>{% endif %}
+</form>
+{% endblock %}

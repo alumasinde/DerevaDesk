@@ -1,0 +1,27 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (school|merge(settings)) %}
+{% set editable = can('settings.manage') %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'School settings'} %}{% endembed %}
+<form method="post" action="{{ path('settings.update', {school: school.slug}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <fieldset class="flex flex-col gap-4" {{ editable ? '' : 'disabled' }}>
+    {% include 'components/field.twig' with {name: 'name', label: 'School name', value: f.name ?? '', required: true, maxlength: 150, hint: 'Shown on receipts and messages.'} %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/phone.twig' with {name: 'phone', label: 'School phone', value: f.phone ?? ''} %}
+      {% include 'components/field.twig' with {name: 'email', label: 'School email', type: 'email', value: f.email ?? ''} %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/field.twig' with {name: 'ntsa_licence_no', label: 'NTSA school licence number', value: f.ntsa_licence_no ?? '', maxlength: 50} %}
+      {% include 'components/date.twig' with {name: 'licence_expires_on', label: 'Licence expires', value: f.licence_expires_on ?? ''} %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/field.twig' with {name: 'learner_no_prefix', label: 'Learner number prefix', value: f.learner_no_prefix ?? 'L', required: true, maxlength: 5, hint: 'New learners get numbers like ' ~ (f.learner_no_prefix ?? 'L') ~ '00042.'} %}
+    </div>
+    {% include 'components/textarea.twig' with {name: 'receipt_footer', label: 'Receipt footer', value: f.receipt_footer ?? '', rows: 2, maxlength: 255, hint: 'For example your refund policy or Paybill number.'} %}
+  </fieldset>
+  {% if editable %}<div>{% include 'components/button.twig' with {label: 'Save settings'} only %}</div>{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,61 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Creates a school with its first branch, role copies and an owner account.
+// Until public sign-up exists, this is how the team opens a school.
+//
+//   bin/create-school --name="Example Driving School" --owner-first=Jane --owner-last=Doe \
+//       --owner-phone=0712345678 [--owner-email=...] [--slug=...] [--plan=standard] [--branch="Main branch"] [--town=...]
+// The owner's password is asked for on the terminal.
+
+use App\Core\ValidationException;
+use App\Services\SchoolService;
+
+$options = getopt('', ['name:', 'slug:', 'plan:', 'branch:', 'town:', 'owner-first:', 'owner-middle:', 'owner-last:', 'owner-phone:', 'owner-email:']);
+foreach (['name', 'owner-first', 'owner-last', 'owner-phone'] as $required) {
+    if (!isset($options[$required]) || !is_string($options[$required]) || $options[$required] === '') {
+        fwrite(STDERR, "Missing --{$required}. See the comment at the top of bin/create-school.\n");
+        exit(1);
+    }
+}
+
+$password = getenv('OWNER_PASSWORD') ?: '';
+if ($password === '') {
+    fwrite(STDOUT, 'Owner password (at least 10 characters): ');
+    if (function_exists('shell_exec') && stream_isatty(STDIN)) {
+        shell_exec('stty -echo');
+    }
+    $password = trim((string) fgets(STDIN));
+    if (function_exists('shell_exec') && stream_isatty(STDIN)) {
+        shell_exec('stty echo');
+    }
+    fwrite(STDOUT, "\n");
+}
+
+$makeContainer = require __DIR__ . '/console.php';
+$container = $makeContainer();
+try {
+    $result = $container->get(SchoolService::class)->create([
+        'name' => $options['name'],
+        'slug' => $options['slug'] ?? SchoolService::slugify($options['name']),
+        'plan' => $options['plan'] ?? 'standard',
+        'branch' => $options['branch'] ?? 'Main branch',
+        'town' => $options['town'] ?? null,
+        'owner' => [
+            'first_name' => $options['owner-first'],
+            'middle_name' => $options['owner-middle'] ?? null,
+            'last_name' => $options['owner-last'],
+            'phone' => $options['owner-phone'],
+            'email' => $options['owner-email'] ?? null,
+            'password' => $password,
+        ],
+    ]);
+} catch (ValidationException $e) {
+    foreach ($e->errors as $field => $message) {
+        fwrite(STDERR, "{$field}: {$message}\n");
+    }
+    exit(1);
+}
+echo "School created. The owner logs in at /login and lands on /s/{$result['slug']}/app\n";

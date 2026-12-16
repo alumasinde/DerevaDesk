@@ -1,0 +1,75 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}{{ learner|person_name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: learner|person_name, subtitle: learner.learner_no ~ ' · ' ~ learner.branch_name, back_href: path('learners.index', {school: school.slug}), back_label: 'Learners'} %}
+  {% block actions %}
+    {% if learner.deleted_at %}
+      {% if can('learners.restore') %}{% include 'components/confirm.twig' with {action: path('learners.restore', {school: school.slug, id: learner.id}), label: 'Restore', style: 'secondary', message: 'Restore this learner?'} %}{% endif %}
+    {% else %}
+      {% if can('enrolments.create') %}{% include 'components/button.twig' with {label: 'Enrol on a course', href: path('enrolments.create', {school: school.slug, learnerId: learner.id})} only %}{% endif %}
+      {% if can('learners.update') %}{% include 'components/button.twig' with {label: 'Edit', style: 'secondary', href: path('learners.edit', {school: school.slug, id: learner.id})} only %}{% endif %}
+      {% if can('learners.delete') %}{% include 'components/confirm.twig' with {action: path('learners.delete', {school: school.slug, id: learner.id}), label: 'Delete', message: 'Delete this learner? You can restore them later.'} %}{% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="grid gap-4 lg:grid-cols-3">
+  {% embed 'components/card.twig' with {title: 'Details'} %}
+    {% block body %}
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        {% if can('learners.view_contact') %}
+          <dt class="text-asphalt-600">Phone</dt><dd>{{ learner.phone|phone }}</dd>
+          <dt class="text-asphalt-600">Email</dt><dd>{{ learner.email ?? 'Not given' }}</dd>
+        {% endif %}
+        <dt class="text-asphalt-600">Gender</dt><dd>{{ learner.gender_name ?? 'Not given' }}</dd>
+        {% if can('learners.view_id_number') %}
+          <dt class="text-asphalt-600">ID</dt><dd>{{ learner.id_number ? learner.id_document_type_name ~ ' ' ~ learner.id_number : 'Not given' }}</dd>
+          <dt class="text-asphalt-600">Born</dt><dd>{{ learner.date_of_birth ? learner.date_of_birth|date('j M Y') : 'Not given' }}</dd>
+        {% endif %}
+        <dt class="text-asphalt-600">Provisional</dt><dd>{{ learner.provisional_licence_no ?? 'Not given' }}{% if learner.provisional_expires_on %}, expires {{ learner.provisional_expires_on|date('j M Y') }}{% endif %}</dd>
+        <dt class="text-asphalt-600">Added</dt><dd>{{ learner.created_at|local_date }}</dd>
+      </dl>
+    {% endblock %}
+  {% endembed %}
+  <div class="flex flex-col gap-4 lg:col-span-2">
+    {% if enrolments is empty %}
+      {% include 'components/empty.twig' with {title: 'Not enrolled yet.', text: 'Enrol them on a course to set their fee and take payments.', action_label: 'Enrol on a course', action_href: can('enrolments.create') and not learner.deleted_at ? path('enrolments.create', {school: school.slug, learnerId: learner.id}) : null} only %}
+    {% endif %}
+    {% for e in enrolments %}
+      <section class="rounded-card border border-asphalt-200 bg-white">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-asphalt-200 px-4 py-3">
+          <div>
+            <h2 class="font-semibold">{{ e.course_name }} {% include 'components/badge.twig' with {label: e.class_code, tone: 'brand'} only %} {% include 'components/badge.twig' with {label: e.status_name, tone: e.status_code == 'active' ? 'success' : (e.status_code == 'withdrawn' ? 'danger' : 'neutral')} only %}</h2>
+            <p class="text-sm text-asphalt-600">From {{ e.starts_on|date('j M Y') }} · {{ e.plan_name ?? 'No plan' }}{% if e.plan_code == 'instalments' %}: deposit {{ e.deposit|money }}, then {{ e.instalment_count }} × {{ e.instalment_amount|money }}{% if e.due_day %} on day {{ e.due_day }}{% endif %}{% endif %}</p>
+            {% if e.test_date or e.test_result_name %}<p class="text-sm text-asphalt-600">NTSA test: {{ e.test_date ? e.test_date|date('j M Y') : 'no date' }}{% if e.test_result_name %}, {{ e.test_result_name }}{% endif %}</p>{% endif %}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {% if can('payments.record') and e.balance > 0 %}{% include 'components/button.twig' with {label: 'Record payment', size: 'sm', href: path('payments.create', {school: school.slug, enrolmentId: e.id})} only %}{% endif %}
+            {% if can('enrolments.update') %}{% include 'components/button.twig' with {label: 'Edit', size: 'sm', style: 'secondary', href: path('enrolments.edit', {school: school.slug, id: e.id})} only %}{% endif %}
+          </div>
+        </div>
+        {% if can('payments.view') %}
+          <div class="grid grid-cols-3 gap-3 px-4 py-3 text-sm">
+            <div><p class="text-asphalt-600">Fee</p><p class="num font-medium">{{ (e.price - e.discount)|money }}{% if e.discount > 0 %} <span class="text-asphalt-500">({{ e.discount|money }} off)</span>{% endif %}</p></div>
+            <div><p class="text-asphalt-600">Paid</p><p class="num font-medium">{{ (e.price - e.discount - e.balance)|money }}</p></div>
+            <div><p class="text-asphalt-600">Balance</p><p class="font-medium">{% include 'components/money.twig' with {amount: e.balance, paid: true} only %}</p></div>
+          </div>
+          {% if payments[e.id] is defined and payments[e.id] is not empty %}
+            <table class="w-full border-t border-asphalt-200 text-left text-sm">
+              <tbody class="divide-y divide-asphalt-200">
+                {% for p in payments[e.id] %}
+                  <tr>
+                    <td class="px-4 py-2"><a class="text-brand-600 hover:underline" href="{{ path('payments.show', {school: school.slug, id: p.id}) }}">{{ p.receipt_no }}</a></td>
+                    <td class="px-4 py-2">{{ p.paid_at|local_date }}</td>
+                    <td class="px-4 py-2">{{ p.method_name }}</td>
+                    <td class="px-4 py-2 text-right">{% if p.status_code == 'reversed' %}<s class="num text-asphalt-500">{{ p.amount|money }}</s> {% include 'components/badge.twig' with {label: 'Reversed', tone: 'danger'} only %}{% else %}{% include 'components/money.twig' with {amount: p.amount} only %}{% endif %}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% endif %}
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

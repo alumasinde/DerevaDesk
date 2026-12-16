@@ -1,0 +1,15 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (branch ?? {is_active: 1}) %}
+{% block title %}{{ branch ? 'Edit branch' : 'Add branch' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: branch ? 'Edit ' ~ branch.name : 'Add a branch', back_href: path('branches.index', {school: school.slug}), back_label: 'Branches'} %}{% endembed %}
+<form method="post" action="{{ branch ? path('branches.update', {school: school.slug, id: branch.id}) : path('branches.store', {school: school.slug}) }}" class="flex max-w-lg flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'name', label: 'Branch name', value: f.name ?? '', required: true, maxlength: 100} %}
+  {% include 'components/field.twig' with {name: 'town', label: 'Town', value: f.town ?? '', maxlength: 100} %}
+  {% include 'components/phone.twig' with {name: 'phone', label: 'Branch phone', value: f.phone ?? ''} %}
+  {% if branch %}{% include 'components/checkbox.twig' with {name: 'is_active', label: 'Open for new learners', checked: (f.is_active ?? 0) in [1, '1', 'on']} only %}{% else %}<input type="hidden" name="is_active" value="1">{% endif %}
+  <div>{% include 'components/button.twig' with {label: branch ? 'Save branch' : 'Add branch'} only %}</div>
+</form>
+{% endblock %}

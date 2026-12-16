@@ -2,7 +2,7 @@
 
 DerevaDesk is a web app that runs a Kenyan driving school: enrolments, fees paid in M-Pesa instalments, lesson bookings, and NTSA compliance. It is sold per branch per month to private driving schools, starting with schools that have one to three branches in Nairobi and Kiambu.
 
-> **Status:** planning. This repository holds the product and technical docs only. No application code has been written yet.
+> **Status:** Phase 1 (core) is built: schools, branches, staff with dynamic roles and granular permissions, courses, learners, enrolments with payment plans, and manual payments with receipts. See [progress.md](progress.md) and, to run it, [Contributing and CI](docs/09-contributing-and-ci.md#local-setup).
 
 ## Why it exists
 

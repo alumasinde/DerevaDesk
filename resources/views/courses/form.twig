@@ -1,0 +1,23 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (course ?? {is_active: 1}) %}
+{% block title %}{{ course ? 'Edit course' : 'Add course' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: course ? 'Edit ' ~ course.name : 'Add a course', back_href: path('courses.index', {school: school.slug}), back_label: 'Courses'} %}{% endembed %}
+<form method="post" action="{{ course ? path('courses.update', {school: school.slug, id: course.id}) : path('courses.store', {school: school.slug}) }}" class="flex max-w-lg flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/select.twig' with {name: 'licence_class_id', label: 'Licence class', options: classOptions, value: f.licence_class_id ?? '', required: true, placeholder: 'Choose a class'} %}
+  {% include 'components/field.twig' with {name: 'name', label: 'Course name', value: f.name ?? '', required: true, maxlength: 120, hint: 'For example "B1 Automatic, full course".'} %}
+  {% if can('courses.set_price') %}
+    {% include 'components/amount.twig' with {name: 'price', label: 'Price', value: f.price ?? '', required: true, hint: 'Changing the price does not change current enrolments.'} %}
+  {% else %}
+    <p class="text-sm">Price: {% include 'components/money.twig' with {amount: course.price ?? 0} only %}</p>
+  {% endif %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/field.twig' with {name: 'lessons', label: 'Driving lessons', type: 'number', value: f.lessons ?? '', min: 0, max: 500, inputmode: 'numeric'} %}
+    {% include 'components/field.twig' with {name: 'theory_hours', label: 'Theory hours', type: 'number', value: f.theory_hours ?? '', min: 0, max: 500, inputmode: 'numeric'} %}
+  </div>
+  {% if course %}{% include 'components/checkbox.twig' with {name: 'is_active', label: 'Offered to new learners', checked: (f.is_active ?? 0) in [1, '1', 'on']} only %}{% else %}<input type="hidden" name="is_active" value="1">{% endif %}
+  <div>{% include 'components/button.twig' with {label: course ? 'Save course' : 'Add course'} only %}</div>
+</form>
+{% endblock %}

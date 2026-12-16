@@ -1,0 +1,35 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (learner ?? {}) %}
+{% block title %}{{ learner ? 'Edit learner' : 'Add learner' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: learner ? 'Edit ' ~ learner|person_name : 'Add a learner', back_href: learner ? path('learners.show', {school: school.slug, id: learner.id}) : path('learners.index', {school: school.slug}), back_label: learner ? 'Back' : 'Learners'} %}{% endembed %}
+<form method="post" action="{{ learner ? path('learners.update', {school: school.slug, id: learner.id}) : path('learners.store', {school: school.slug}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <div class="grid gap-4 sm:grid-cols-3">
+    {% include 'components/field.twig' with {name: 'first_name', label: 'First name', value: f.first_name ?? '', required: true, autocomplete: 'off', autofocus: not learner} %}
+    {% include 'components/field.twig' with {name: 'middle_name', label: 'Middle name', value: f.middle_name ?? '', autocomplete: 'off'} %}
+    {% include 'components/field.twig' with {name: 'last_name', label: 'Last name', value: f.last_name ?? '', required: true, autocomplete: 'off'} %}
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/phone.twig' with {name: 'phone', label: 'Phone', value: f.phone ?? '', required: true, hint: 'Receipts and reminders go to this number.'} %}
+    {% include 'components/field.twig' with {name: 'email', label: 'Email', type: 'email', value: f.email ?? '', autocomplete: 'off'} %}
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/select.twig' with {name: 'branch_id', label: 'Branch', options: branchOptions, value: f.branch_id ?? (branchOptions|length == 1 ? branchOptions[0].value : ''), required: true, placeholder: branchOptions|length > 1 ? 'Choose a branch' : null} %}
+    {% include 'components/select.twig' with {name: 'gender_id', label: 'Gender', options: genderOptions, value: f.gender_id ?? '', placeholder: 'Not given'} %}
+  </div>
+  {% if not learner or can('learners.view_id_number') %}
+    <div class="grid gap-4 sm:grid-cols-3">
+      {% include 'components/select.twig' with {name: 'id_document_type_id', label: 'ID type', options: idTypeOptions, value: f.id_document_type_id ?? '', placeholder: 'Not given'} %}
+      {% include 'components/field.twig' with {name: 'id_number', label: 'ID number', value: f.id_number ?? '', maxlength: 30, autocomplete: 'off'} %}
+      {% include 'components/date.twig' with {name: 'date_of_birth', label: 'Date of birth', value: f.date_of_birth ?? ''} %}
+    </div>
+  {% endif %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/field.twig' with {name: 'provisional_licence_no', label: 'Provisional licence number', value: f.provisional_licence_no ?? '', maxlength: 30, autocomplete: 'off'} %}
+    {% include 'components/date.twig' with {name: 'provisional_expires_on', label: 'Provisional licence expires', value: f.provisional_expires_on ?? ''} %}
+  </div>
+  <div>{% include 'components/button.twig' with {label: learner ? 'Save learner' : 'Add learner'} only %}</div>
+</form>
+{% endblock %}

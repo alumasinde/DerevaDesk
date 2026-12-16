@@ -1,0 +1,22 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Learners{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Learners'} %}
+  {% block actions %}
+    {% if can('learners.create') %}{% include 'components/button.twig' with {label: 'Add learner', href: path('learners.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('learners.index', {school: school.slug}) }}">
+  {% include 'components/search.twig' with {action: path('learners.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Name, learner number, phone or ID'} %}
+  {% if branchOptions|length > 1 %}
+    {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? '', hx_get: path('learners.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+  {% if can('payments.view') %}
+    {% include 'components/select.twig' with {name: 'balance', label: '', placeholder: 'Any balance', options: [{value: 'owing', label: 'Owing'}, {value: 'clear', label: 'Fully paid'}], value: query.balance ?? '', hx_get: path('learners.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+  {% if can('learners.restore') %}
+    {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Current learners', options: [{value: 'deleted', label: 'Deleted learners'}], value: query.status ?? '', hx_get: path('learners.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+</form>
+<div id="results">{% include 'learners/_table.twig' %}</div>
+{% endblock %}

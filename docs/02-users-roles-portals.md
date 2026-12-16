@@ -41,18 +41,20 @@ The system has seven portals. Each has its own layout and menu, and all of them 
 | Public school page | Anyone | A school's courses and prices, online enrolment with an M-Pesa deposit (later phase) |
 | Status page | Anyone | Uptime of the app, M-Pesa callbacks and SMS sending |
 
-### URL layout (Proposed)
+### URL layout
 
-Schools are reached by a path or subdomain, for example `app.example.co.ke/s/{slug}`. A suggested split:
+Schools are reached by a path, for example `app.example.co.ke/s/{slug}`. Phase 1 builds one staff app per school; what each person sees in it comes from their permissions, not from a separate portal per role.
 
-| Portal | Path |
-| --- | --- |
-| Platform admin | `/platform/...` |
-| School owner | `/s/{slug}/owner/...` |
-| Branch office | `/s/{slug}/branch/...` |
-| Instructor | `/s/{slug}/instructor/...` |
-| Learner | `/s/{slug}/l/{token}` |
-| Public school page | `/s/{slug}` |
-| Status page | `/status` |
+| Portal | Path | Built in |
+| --- | --- | --- |
+| Login (everyone, by email or phone) | `/login` | Phase 1 |
+| School staff app (owner, branch office, clerks) | `/s/{slug}/app/...` | Phase 1 |
+| Instructor phone view | `/s/{slug}/app/today` | Phase 3 |
+| Learner | `/s/{slug}/l/{token}` | Phase 3 |
+| Public school page | `/s/{slug}` | Later |
+| Platform admin | `/platform/...` | Phase 5 |
+| Status page | `/status` | Phase 5 |
 
-After login, a user lands on the portal that matches their highest role. A user with more than one role (an owner who also teaches) can switch portals from the menu.
+A school slug that doesn't belong to the signed-in user returns 404, so slugs can't be probed.
+
+After login, a user lands on their school's dashboard, and the menu shows only what their permissions allow. A user with more than one role sees the union of what those roles allow.

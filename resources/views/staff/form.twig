@@ -1,0 +1,32 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (member ?? {}) %}
+{% block title %}{{ member ? 'Edit staff' : 'Add staff' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: member ? 'Edit ' ~ member|person_name : 'Add a staff member', back_href: member ? path('staff.show', {school: school.slug, id: member.id}) : path('staff.index', {school: school.slug}), back_label: member ? 'Back' : 'Staff'} %}{% endembed %}
+<form method="post" action="{{ member ? path('staff.update', {school: school.slug, id: member.id}) : path('staff.store', {school: school.slug}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <div class="grid gap-4 sm:grid-cols-3">
+    {% include 'components/field.twig' with {name: 'first_name', label: 'First name', value: f.first_name ?? '', required: true, autocomplete: 'off'} %}
+    {% include 'components/field.twig' with {name: 'middle_name', label: 'Middle name', value: f.middle_name ?? '', autocomplete: 'off'} %}
+    {% include 'components/field.twig' with {name: 'last_name', label: 'Last name', value: f.last_name ?? '', required: true, autocomplete: 'off'} %}
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/phone.twig' with {name: 'phone', label: 'Phone', value: f.phone ?? '', required: true, hint: 'They log in with this phone or their email.'} %}
+    {% include 'components/field.twig' with {name: 'email', label: 'Email', type: 'email', value: f.email ?? '', autocomplete: 'off'} %}
+  </div>
+  {% if not member %}
+    <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-semibold">First role</legend>
+      {% include 'components/select.twig' with {name: 'role_id', label: 'Role', options: roleOptions, value: f.role_id ?? '', required: true, placeholder: 'Choose a role'} %}
+      {% include 'components/select.twig' with {name: 'branch_id', label: 'Where', options: branchOptions, value: f.branch_id ?? '', required: true} %}
+    </fieldset>
+    <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4 sm:grid-cols-2">
+      <legend class="px-1 text-sm font-semibold">Temporary password</legend>
+      {% include 'components/field.twig' with {name: 'password', label: 'Temporary password', type: 'password', required: true, autocomplete: 'new-password', hint: 'At least 10 characters. They choose their own when they first log in.'} %}
+      {% include 'components/field.twig' with {name: 'password_confirmation', label: 'Temporary password again', type: 'password', required: true, autocomplete: 'new-password'} %}
+    </fieldset>
+  {% endif %}
+  <div>{% include 'components/button.twig' with {label: member ? 'Save details' : 'Add staff member'} only %}</div>
+</form>
+{% endblock %}

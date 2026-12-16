@@ -1,0 +1,9 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Audit log', subtitle: 'Who changed what and when. Entries cannot be edited.'} %}{% endembed %}
+<form class="mb-4 flex gap-2" action="{{ path('audit.index', {school: school.slug}) }}">
+  {% include 'components/select.twig' with {name: 'type', label: '', placeholder: 'Everything', options: types|map(t => {value: t, label: t|replace({'_': ' '})|capitalize}), value: query.type ?? '', hx_get: path('audit.index', {school: school.slug}), hx_target: '#results'} %}
+</form>
+<div id="results">{% include 'audit/_table.twig' %}</div>
+{% endblock %}

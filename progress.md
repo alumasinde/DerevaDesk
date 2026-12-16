@@ -2,7 +2,7 @@
 
 Tracks every phase and feature from the [build plan](docs/08-build-plan.md). Tick an item only when it works end to end on `main` with tests passing in CI, and update this file in the same commit as the code.
 
-**Status (16 Dec 2026):** Docker and CI set up; Phase 1 (core) in progress.
+**Status (16 Dec 2026):** Docker, CI and Phase 1 (core) are built and tested on MariaDB 10.11 and MySQL 8. Next: Phase 0 visits with the Phase 1 build as the demo, then Phase 2 (M-Pesa and SMS).
 
 Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while it is being built.
 
@@ -41,24 +41,24 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 
 ## Phase 1: Core
 
-- [ ] Front controller and regex router with named routes
-- [ ] PDO database layer, config from `.env`, Twig with the `app` global
-- [ ] Error pages 403, 404, 419, 429, 500, 503 with reference codes; Monolog logging
-- [ ] Migrations runner and idempotent seeds
-- [ ] Lookup tables and seeds (statuses, types, methods, licence classes)
-- [ ] Schools, branches, users, settings, audit log
-- [ ] Login, sessions, CSRF, rate limits
-- [ ] Tenant middleware and repository scoping by `school_id` and branch
-- [ ] Permission catalogue, role templates, permission middleware
-- [ ] Owner's role editor: create roles, tick permissions, assign by branch
-- [ ] Staff management
-- [ ] Component library: button, search, table, form fields, feedback
-- [ ] Tailwind build with brand tokens
-- [ ] Courses per licence class with prices
-- [ ] Learners (first, middle, last name) with learner numbers
-- [ ] Enrolments and payment plans (deposit and instalments, pay as you go)
-- [ ] Manual payments (cash, bank), receipts and balances
-- [ ] Tenant isolation tests
+- [x] Front controller and regex router with named routes
+- [x] PDO database layer, config from `.env`, Twig with the `app` global
+- [x] Error pages 403, 404, 419, 429, 500, 503 with reference codes; Monolog logging
+- [x] Migrations runner and idempotent seeds
+- [x] Lookup tables and seeds (statuses, types, methods, licence classes)
+- [x] Schools, branches, users, settings, audit log
+- [x] Login, sessions, CSRF, rate limits
+- [x] Tenant middleware and repository scoping by `school_id` and branch
+- [x] Permission catalogue, role templates, permission middleware
+- [x] Owner's role editor: create roles, tick permissions, assign by branch
+- [x] Staff management
+- [x] Component library: button, search, table, form fields, feedback
+- [x] Tailwind build with brand tokens
+- [x] Courses per licence class with prices
+- [x] Learners (first, middle, last name) with learner numbers
+- [x] Enrolments and payment plans (deposit and instalments, pay as you go)
+- [x] Manual payments (cash, bank), receipts and balances
+- [x] Tenant isolation tests
 
 **Exit:** a pilot school can enrol learners and record cash payments.
 

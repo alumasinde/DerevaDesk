@@ -1,0 +1,51 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}{{ member|person_name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: member|person_name, subtitle: member.phone|phone ~ (member.email ? ' · ' ~ member.email : ''), back_href: path('staff.index', {school: school.slug}), back_label: 'Staff'} %}
+  {% block actions %}
+    {% if member.deleted_at %}
+      {% if can('staff.restore') %}{% include 'components/confirm.twig' with {action: path('staff.restore', {school: school.slug, id: member.id}), label: 'Restore', style: 'secondary', message: 'Restore this account?'} %}{% endif %}
+    {% elseif member.id != user.id %}
+      {% if can('staff.update') %}{% include 'components/button.twig' with {label: 'Edit details', style: 'secondary', href: path('staff.edit', {school: school.slug, id: member.id})} only %}{% endif %}
+      {% if can('staff.reset_password') %}{% include 'components/button.twig' with {label: 'Set temporary password', style: 'secondary', href: path('staff.password', {school: school.slug, id: member.id})} only %}{% endif %}
+      {% if can('staff.deactivate') %}
+        <form method="post" action="{{ path('staff.active', {school: school.slug, id: member.id}) }}" hx-confirm="{{ member.is_active ? 'Switch off this account? They will not be able to log in.' : 'Switch this account back on?' }}">
+          <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="{{ member.is_active ? '0' : '1' }}">
+          {% include 'components/button.twig' with {label: member.is_active ? 'Switch off' : 'Switch on', style: 'secondary'} only %}
+        </form>
+      {% endif %}
+      {% if can('staff.delete') %}{% include 'components/confirm.twig' with {action: path('staff.delete', {school: school.slug, id: member.id}), label: 'Delete', message: 'Delete this staff member?'} %}{% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% if member.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}{% elseif not member.is_active %}{% include 'components/badge.twig' with {label: 'Switched off'} only %}{% else %}{% include 'components/badge.twig' with {label: 'Active', tone: 'success'} only %}{% endif %}
+  {% if member.must_change_password %}{% include 'components/badge.twig' with {label: 'Must change password', tone: 'warning'} only %}{% endif %}
+  <span class="text-sm text-asphalt-600">Last login: {{ member.last_login_at ? member.last_login_at|local_datetime : 'never' }}</span>
+</div>
+{% embed 'components/card.twig' with {title: 'Roles'} %}
+  {% block body %}
+    {% if assignments is empty %}<p class="text-sm text-asphalt-600">No roles yet, so they can't see anything after logging in.</p>{% endif %}
+    <ul class="divide-y divide-asphalt-200">
+      {% for a in assignments %}
+        <li class="flex items-center justify-between gap-3 py-2">
+          <span><span class="font-medium">{{ a.role_name }}</span> <span class="text-asphalt-600">· {{ a.branch_name ?? 'All branches' }}</span></span>
+          {% if can('roles.assign') and member.id != user.id and not member.deleted_at %}
+            {% include 'components/confirm.twig' with {action: path('staff.roles.revoke', {school: school.slug, id: member.id, assignmentId: a.id}), label: 'Remove', message: 'Remove the ' ~ a.role_name ~ ' role?'} %}
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% if can('roles.assign') and member.id != user.id and not member.deleted_at %}
+      <form method="post" action="{{ path('staff.roles.assign', {school: school.slug, id: member.id}) }}" class="mt-4 grid items-end gap-3 border-t border-asphalt-200 pt-4 sm:grid-cols-[1fr_1fr_auto]">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/select.twig' with {name: 'role_id', label: 'Give a role', options: roleOptions, required: true, placeholder: 'Choose a role'} %}
+        {% include 'components/select.twig' with {name: 'branch_id', label: 'Where', options: branchOptions, required: true} %}
+        {% include 'components/button.twig' with {label: 'Give role', style: 'secondary'} only %}
+      </form>
+    {% elseif member.id == user.id %}
+      <p class="mt-3 text-sm text-asphalt-600">You can't change your own roles. Another owner can.</p>
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+{% endblock %}

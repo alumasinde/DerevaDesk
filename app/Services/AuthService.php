@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Config;
+use App\Core\HttpException;
+use App\Core\Session;
+use App\Core\ValidationException;
+use App\Repositories\RateLimitRepository;
+use App\Repositories\UserRepository;
+use App\Support\Phone;
+
+/**
+ * Sign-in by email or phone with a password. Failed tries are limited per
+ * identifier and per IP address; the error never says which part was wrong.
+ */
+final class AuthService
+{
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly RateLimitRepository $limits,
+        private readonly Session $session,
+        private readonly Config $config,
+        private readonly AuditService $audit,
+    ) {
+    }
+
+    /** @return array<string, mixed> the signed-in user */
+    public function attempt(string $identifier, string $password, string $ip): array
+    {
+        $identifier = mb_strtolower(trim($identifier));
+        if ($identifier === '' || $password === '') {
+            throw new ValidationException(['_form' => 'Enter your email or phone and your password.']);
+        }
+        $max = $this->config->int('LOGIN_MAX_ATTEMPTS', 5);
+        $decay = $this->config->int('LOGIN_DECAY_MINUTES', 15) * 60;
+        $keys = ['login:id:' . hash('sha256', $identifier), 'login:ip:' . $ip];
+        if ($this->limits->hits($keys[0]) >= $max || $this->limits->hits($keys[1]) >= $max * 4) {
+            throw new HttpException(429, 'Too many sign-in tries. Wait ' . intdiv($decay, 60) . ' minutes and try again.', ['Retry-After' => (string) $decay]);
+        }
+
+        $user = $this->users->findForLoginAcrossSchools($identifier, Phone::normalise($identifier));
+        $valid = $user !== null && password_verify($password, (string) $user['password_hash']);
+        if (!$valid) {
+            // Spend the same time whether or not the account exists.
+            if ($user === null) {
+                password_verify($password, '$2y$10$T71EAEWWZZMrm9jZ77qoy.HNukmNco6eLMhtD99pl4hzAdh3iEXYi');
+            }
+            foreach ($keys as $key) {
+                $this->limits->hit($key, $decay);
+            }
+            if ($user !== null) {
+                $this->audit->record('login_failed', 'user', (int) $user['id'], null, $user['school_id'] === null ? null : (int) $user['school_id'], (int) $user['id']);
+            }
+            throw new ValidationException(['_form' => "That email or phone and password don't match an account."]);
+        }
+        if ((int) $user['is_active'] !== 1 || ($user['school_id'] !== null && $user['school_slug'] === null)) {
+            throw new ValidationException(['_form' => 'This account is switched off. Ask your school owner to turn it back on.']);
+        }
+
+        $this->limits->clear($keys[0]);
+        if (password_needs_rehash((string) $user['password_hash'], PASSWORD_DEFAULT)) {
+            $this->users->updateSelf((int) $user['id'], ['password_hash' => password_hash($password, PASSWORD_DEFAULT)]);
+        }
+        $this->users->updateSelf((int) $user['id'], ['last_login_at' => gmdate('Y-m-d H:i:s')]);
+        $this->session->regenerate();
+        $this->session->forget('_perms');
+        $this->session->set('user_id', (int) $user['id']);
+        $this->audit->record('login', 'user', (int) $user['id'], null, $user['school_id'] === null ? null : (int) $user['school_id'], (int) $user['id']);
+        return $user;
+    }
+
+    public function logout(?int $userId, ?int $schoolId): void
+    {
+        if ($userId !== null) {
+            $this->audit->record('logout', 'user', $userId, null, $schoolId, $userId);
+        }
+        $this->session->clear();
+    }
+
+    /** Changes the signed-in user's own password. */
+    public function changePassword(array $user, string $current, string $new, string $confirm): void
+    {
+        $errors = [];
+        if (!password_verify($current, (string) $user['password_hash'])) {
+            $errors['current_password'] = "That isn't your current password.";
+        }
+        $errors += self::passwordErrors($new, $confirm, 'password');
+        if ($new !== '' && $new === $current) {
+            $errors['password'] ??= 'Choose a password different from the current one.';
+        }
+        if ($errors !== []) {
+            throw new ValidationException($errors);
+        }
+        $this->users->updateSelf((int) $user['id'], [
+            'password_hash' => password_hash($new, PASSWORD_DEFAULT),
+            'must_change_password' => 0,
+        ]);
+        $this->audit->record('password_change', 'user', (int) $user['id'], null, $user['school_id'] === null ? null : (int) $user['school_id'], (int) $user['id']);
+    }
+
+    /** @return array<string, string> */
+    public static function passwordErrors(string $password, string $confirm, string $field): array
+    {
+        if (mb_strlen($password) < 10) {
+            return [$field => 'Use at least 10 characters.'];
+        }
+        if (mb_strlen($password) > 200) {
+            return [$field => 'Use at most 200 characters.'];
+        }
+        if ($password !== $confirm) {
+            return [$field . '_confirmation' => "The two passwords don't match."];
+        }
+        return [];
+    }
+}

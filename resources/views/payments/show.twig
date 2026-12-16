@@ -1,0 +1,51 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Receipt {{ payment.receipt_no }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Receipt ' ~ payment.receipt_no, back_href: path('learners.show', {school: school.slug, id: payment.learner_id}), back_label: payment|person_short} %}
+  {% block actions %}
+    <button type="button" onclick="window.print()" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+  {% endblock %}
+{% endembed %}
+{% if payment.status_code == 'reversed' %}
+  <p class="mb-4 rounded-lg border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-800">Reversed on {{ payment.reversed_at|local_datetime }}: {{ payment.reversal_reason }}</p>
+{% endif %}
+<article class="max-w-lg rounded-card border border-asphalt-200 bg-white p-6">
+  <header class="mb-4 border-b border-asphalt-200 pb-4">
+    <p class="text-lg font-semibold">{{ school.name }}</p>
+    <p class="text-sm text-asphalt-600">{{ payment.branch_name }}{% if school.phone %} · {{ school.phone|phone }}{% endif %}</p>
+  </header>
+  <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+    <dt class="text-asphalt-600">Receipt</dt><dd class="num font-medium">{{ payment.receipt_no }}</dd>
+    <dt class="text-asphalt-600">Paid</dt><dd>{{ payment.paid_at|local_datetime }}</dd>
+    <dt class="text-asphalt-600">Learner</dt><dd>{{ payment|person_name }} ({{ payment.learner_no }})</dd>
+    <dt class="text-asphalt-600">Course</dt><dd>{{ payment.course_name }}</dd>
+    <dt class="text-asphalt-600">Method</dt><dd>{{ payment.method_name }}{% if payment.reference %}, {{ payment.reference }}{% endif %}</dd>
+    <dt class="text-asphalt-600">Amount</dt><dd class="num text-lg font-semibold">{{ payment.amount|money }}</dd>
+    <dt class="text-asphalt-600">Balance now</dt><dd>{% include 'components/money.twig' with {amount: payment.enrolment_balance, paid: true} only %}</dd>
+    {% if payment.recorded_first_name %}<dt class="text-asphalt-600">Received by</dt><dd>{{ payment.recorded_first_name }} {{ payment.recorded_last_name }}</dd>{% endif %}
+  </dl>
+  {% if payment.note %}<p class="mt-4 text-sm text-asphalt-600">{{ payment.note }}</p>{% endif %}
+  {% if settings.receipt_footer %}<p class="mt-4 border-t border-asphalt-200 pt-4 text-xs text-asphalt-600">{{ settings.receipt_footer }}</p>{% endif %}
+</article>
+{% if payment.status_code == 'recorded' %}
+  <div class="no-print mt-6 grid max-w-lg gap-4">
+    {% if can('payments.edit_reference') and not payment.mpesa_receipt %}
+      <form method="post" action="{{ path('payments.reference', {school: school.slug, id: payment.id}) }}" class="flex items-end gap-2">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <div class="flex-1">{% include 'components/field.twig' with {name: 'reference', label: 'Reference', value: payment.reference ?? '', maxlength: 100} %}</div>
+        {% include 'components/button.twig' with {label: 'Save', style: 'secondary'} only %}
+      </form>
+    {% endif %}
+    {% if can('payments.reverse') %}
+      <details class="rounded-card border border-asphalt-200 bg-white p-4">
+        <summary class="cursor-pointer font-medium text-danger-700">Reverse this payment</summary>
+        <form method="post" action="{{ path('payments.reverse', {school: school.slug, id: payment.id}) }}" class="mt-3 flex flex-col gap-3" hx-confirm="Reverse {{ payment.receipt_no }}? The balance goes back up by {{ payment.amount|money }}.">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          {% include 'components/field.twig' with {name: 'reason', label: 'Why', required: true, maxlength: 255, hint: 'For example: recorded twice, wrong learner, cheque bounced.'} %}
+          <div>{% include 'components/button.twig' with {label: 'Reverse payment', style: 'danger'} only %}</div>
+        </form>
+      </details>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

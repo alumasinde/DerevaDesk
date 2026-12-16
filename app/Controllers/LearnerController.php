@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Session;
+use App\Core\ValidationException;
+use App\Repositories\BranchRepository;
+use App\Repositories\EnrolmentRepository;
+use App\Repositories\LearnerRepository;
+use App\Repositories\LookupRepository;
+use App\Repositories\PaymentRepository;
+use App\Services\LearnerService;
+use App\Support\PersonName;
+
+final class LearnerController
+{
+    public function __construct(
+        private readonly Page $page,
+        private readonly Auth $auth,
+        private readonly Session $session,
+        private readonly LearnerRepository $learners,
+        private readonly BranchRepository $branches,
+        private readonly EnrolmentRepository $enrolments,
+        private readonly PaymentRepository $payments,
+        private readonly LookupRepository $lookups,
+        private readonly LearnerService $service,
+    ) {
+    }
+
+    public function index(Request $request): Response
+    {
+        $scope = $this->auth->branchScope('learners.view');
+        $branch = $request->string('branch');
+        $deleted = $request->string('status') === 'deleted' && $this->auth->can('learners.restore');
+        $list = $this->learners->list(
+            $scope,
+            $request->string('q'),
+            ctype_digit($branch) ? (int) $branch : null,
+            $request->string('balance'),
+            $deleted,
+            $request->int('page', 1),
+            $request->string('sort') ?: null,
+            $request->string('dir') ?: null,
+        );
+        return $this->page->render('learners/index.twig', [
+            'page' => $list,
+            'branchOptions' => $this->branches->options($scope),
+            'nav' => 'learners',
+        ], ['results' => 'learners/_table.twig']);
+    }
+
+    /** @return array<string, mixed> */
+    private function formData(?array $learner, string $permission): array
+    {
+        return [
+            'learner' => $learner,
+            'branchOptions' => $this->branches->options($this->auth->branchScope($permission)),
+            'genderOptions' => $this->lookups->options('genders'),
+            'idTypeOptions' => $this->lookups->options('id_document_types'),
+            'nav' => 'learners',
+        ];
+    }
+
+    public function create(Request $request): Response
+    {
+        return $this->page->render('learners/form.twig', $this->formData(null, 'learners.create'));
+    }
+
+    public function store(Request $request): Response
+    {
+        try {
+            $result = $this->service->create($request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'learners/form.twig', $this->formData(null, 'learners.create'), $e);
+        }
+        if ($result['duplicates'] !== []) {
+            $names = implode(', ', array_map(static fn (array $l): string => PersonName::fromRow($l) . ' (' . $l['learner_no'] . ')', $result['duplicates']));
+            $this->session->flash('Check for a duplicate: the phone or ID number matches ' . $names . '.', 'warning');
+        }
+        $next = $this->auth->can('enrolments.create') ? 'enrolments.create' : 'learners.show';
+        $params = $next === 'enrolments.create' ? ['learnerId' => $result['id']] : ['id' => $result['id']];
+        return $this->page->redirect($request, $next, $params, 'Learner added. Now choose their course.');
+    }
+
+    public function show(Request $request): Response
+    {
+        $learner = $this->service->find($request->routeInt('id'), 'learners.view', $this->auth->can('learners.restore'));
+        $enrolments = $this->enrolments->forLearner((int) $learner['id']);
+        $payments = [];
+        if ($this->auth->canInBranch('payments.view', (int) $learner['branch_id'])) {
+            foreach ($enrolments as $enrolment) {
+                $payments[(int) $enrolment['id']] = $this->payments->forEnrolment((int) $enrolment['id']);
+            }
+        }
+        return $this->page->render('learners/show.twig', ['learner' => $learner, 'enrolments' => $enrolments, 'payments' => $payments, 'nav' => 'learners']);
+    }
+
+    public function edit(Request $request): Response
+    {
+        return $this->page->render('learners/form.twig', $this->formData($this->service->find($request->routeInt('id'), 'learners.update'), 'learners.update'));
+    }
+
+    public function update(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->service->update($id, $request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'learners/form.twig', $this->formData($this->service->find($id, 'learners.update'), 'learners.update'), $e);
+        }
+        return $this->page->redirect($request, 'learners.show', ['id' => $id], 'Learner saved.');
+    }
+
+    public function delete(Request $request): Response
+    {
+        $this->service->delete($request->routeInt('id'));
+        return $this->page->redirect($request, 'learners.index', [], 'Learner deleted.');
+    }
+
+    public function restore(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        $this->service->restore($id);
+        return $this->page->redirect($request, 'learners.show', ['id' => $id], 'Learner restored.');
+    }
+}

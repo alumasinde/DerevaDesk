@@ -1,0 +1,36 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Good to see you, ' ~ user.first_name, subtitle: summary.all_branches ? 'All branches' : 'Your branches'} %}
+  {% block actions %}
+    {% if can('learners.create') %}{% include 'components/button.twig' with {label: 'Add learner', href: path('learners.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+  {% if summary.collected_today is not null %}
+    {% include 'components/stat.twig' with {label: 'Collected today', value: summary.collected_today|money} only %}
+    {% include 'components/stat.twig' with {label: 'Collected this month', value: summary.collected_month|money} only %}
+    {% include 'components/stat.twig' with {label: 'Balances owed', value: summary.balances_owed|money, tone: summary.balances_owed > 0 ? 'danger' : 'success'} only %}
+  {% endif %}
+  {% include 'components/stat.twig' with {label: 'Active learners', value: summary.active_learners} only %}
+</div>
+{% if summary.top_balances is not empty %}
+  <section class="mt-6">
+    <h2 class="mb-2 font-semibold">Largest balances</h2>
+    <div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-4 py-2">Learner</th><th class="px-4 py-2">Course</th><th class="px-4 py-2 text-right">Balance</th></tr></thead>
+        <tbody class="divide-y divide-asphalt-200">
+          {% for row in summary.top_balances %}
+            <tr class="hover:bg-asphalt-50">
+              <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: row.learner_id}) }}">{{ row|person_name }}</a> <span class="text-asphalt-500">{{ row.learner_no }}</span></td>
+              <td class="px-4 py-2">{{ row.course_name }}</td>
+              <td class="px-4 py-2 text-right">{% include 'components/money.twig' with {amount: row.balance} only %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

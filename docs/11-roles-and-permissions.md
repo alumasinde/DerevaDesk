@@ -13,8 +13,8 @@ DerevaDesk uses dynamic, database-driven RBAC. **Permissions** are fixed by the 
 
 ## Safety rules
 
-- Every school keeps at least one active user holding `roles.manage` and `settings.manage`. The app refuses a change that would remove the last one.
-- A user cannot grant a permission they do not hold themselves, and cannot edit their own roles.
+- Every school keeps at least one active user holding `roles.assign` and `settings.manage` on all branches. The app refuses a change that would remove the last one (editing or deleting a role, removing an assignment, deactivating or deleting a user) and rolls the whole change back.
+- A user cannot grant or take away a permission they do not hold themselves, cannot edit their own roles, and cannot edit or delete a role they hold. Assigning a role for one branch needs `roles.assign` in that branch; an all-branches assignment needs it on all branches.
 - The template marked as the owner role is `is_locked`: it cannot be deleted and always holds every school permission.
 - Every role, permission and assignment change is written to `audit_log`.
 - Permission checks run on the server, in route middleware and again in services for data scope. The UI hides buttons a user cannot use, but hiding is never the protection.
@@ -39,7 +39,7 @@ Copied into each school at sign-up. Schools change them freely after that, excep
 | Template | Scope | Holds |
 | --- | --- | --- |
 | Owner (locked) | All branches | Every school permission |
-| Branch manager | One branch | Everything in their branch except roles, billing, Daraja credentials and audit log |
+| Branch manager | One branch | Everything in their branch except creating, editing and deleting roles, billing, Daraja credentials, school settings and the audit log. Keeps `roles.view` and `roles.assign`, so they can give staff in their branch the roles they themselves could grant |
 | Accounts clerk | One branch | Learners view, payments (except refund and reverse), M-Pesa matching, receipts, balances and cash reports |
 | Instructor | One branch | `dashboard.view_own`, `lessons.view_own`, `lessons.complete_own`, `lessons.note_own`, `learners.view_contact` for their own learners |
 | Viewer | All branches | Read-only access to dashboards and reports, no personal ID numbers |

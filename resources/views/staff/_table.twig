@@ -1,0 +1,14 @@
+{% embed 'components/table.twig' with {url: 'staff.index', params: {school: school.slug}, empty_title: 'No staff found.'} %}
+  {% block head %}
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Name', column: 'name', url: 'staff.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2">Phone</th><th class="px-4 py-2">Roles</th>
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Last login', column: 'login', url: 'staff.index', params: {school: school.slug}} %}</th>
+  {% endblock %}
+  {% block row %}
+    <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('staff.show', {school: school.slug, id: item.id}) }}">{{ item|person_name }}</a>
+      {% if item.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}{% elseif not item.is_active %}{% include 'components/badge.twig' with {label: 'Switched off'} only %}{% endif %}</td>
+    <td class="px-4 py-2">{{ item.phone|phone }}</td>
+    <td class="px-4 py-2">{{ item.role_names ?? 'No role' }}</td>
+    <td class="px-4 py-2">{{ item.last_login_at ? item.last_login_at|local_datetime : 'Never' }}</td>
+  {% endblock %}
+{% endembed %}

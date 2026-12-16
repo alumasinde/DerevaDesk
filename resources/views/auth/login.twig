@@ -1,0 +1,13 @@
+{% extends 'layouts/auth.twig' %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<h1 class="mb-4 text-xl font-semibold">Log in</h1>
+<form method="post" action="{{ path('login.submit') }}" class="flex flex-col gap-4" hx-target="body">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'identifier', label: 'Email or phone', value: old.identifier ?? '', required: true, autocomplete: 'username', autofocus: true} %}
+  {% include 'components/field.twig' with {name: 'password', label: 'Password', type: 'password', required: true, autocomplete: 'current-password'} %}
+  {% include 'components/button.twig' with {label: 'Log in', full: true} only %}
+</form>
+<p class="mt-4 text-sm text-asphalt-600">Forgot your password? Ask your school owner to set a new one{% if app.support_phone %}, or call {{ app.support_phone }}{% endif %}.</p>
+{% endblock %}

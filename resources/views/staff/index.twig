@@ -1,0 +1,16 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Staff{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Staff'} %}
+  {% block actions %}
+    {% if can('staff.create') %}{% include 'components/button.twig' with {label: 'Add staff', href: path('staff.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+{% set statuses = [{value: 'inactive', label: 'Switched off'}] %}
+{% if can('staff.restore') %}{% set statuses = statuses|merge([{value: 'deleted', label: 'Deleted'}]) %}{% endif %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('staff.index', {school: school.slug}) }}">
+  {% include 'components/search.twig' with {action: path('staff.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Search by name, phone or email'} %}
+  {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Current staff', options: statuses, value: query.status ?? '', hx_get: path('staff.index', {school: school.slug}), hx_target: '#results'} %}
+</form>
+<div id="results">{% include 'staff/_table.twig' %}</div>
+{% endblock %}

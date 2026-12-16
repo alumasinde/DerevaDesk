@@ -1,0 +1,28 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Roles{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Roles', subtitle: 'A role is a set of permissions. Give roles to staff per branch from their staff page.'} %}
+  {% block actions %}
+    {% if can('roles.create') %}{% include 'components/button.twig' with {label: 'New role', href: path('roles.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-4 py-2">Role</th><th class="px-4 py-2 text-right">Permissions</th><th class="px-4 py-2 text-right">Staff</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for role in roles %}
+        <tr class="hover:bg-asphalt-50">
+          <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('roles.edit', {school: school.slug, id: role.id}) }}">{{ role.name }}</a>
+            {% if role.is_locked %}{% include 'components/badge.twig' with {label: 'Locked', tone: 'lane'} only %}{% endif %}
+            {% if role.description %}<span class="block text-asphalt-600">{{ role.description }}</span>{% endif %}</td>
+          <td class="num px-4 py-2 text-right">{{ role.permission_count }}</td>
+          <td class="num px-4 py-2 text-right">{{ role.user_count }}</td>
+          <td class="px-4 py-2 text-right">
+            {% if can('roles.create') %}{% include 'components/confirm.twig' with {action: path('roles.duplicate', {school: school.slug, id: role.id}), label: 'Copy', style: 'secondary', message: 'Make a copy of ' ~ role.name ~ '?'} %}{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

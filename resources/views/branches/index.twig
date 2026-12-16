@@ -1,0 +1,16 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Branches{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Branches'} %}
+  {% block actions %}
+    {% if can('branches.create') %}{% include 'components/button.twig' with {label: 'Add branch', href: path('branches.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('branches.index', {school: school.slug}) }}">
+  {% include 'components/search.twig' with {action: path('branches.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Search branches'} %}
+  {% if can('branches.restore') %}
+    {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Live branches', options: [{value: 'deleted', label: 'Deleted branches'}], value: query.status ?? '', hx_get: path('branches.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+</form>
+<div id="results">{% include 'branches/_table.twig' %}</div>
+{% endblock %}

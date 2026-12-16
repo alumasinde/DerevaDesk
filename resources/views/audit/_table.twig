@@ -1,0 +1,9 @@
+{% embed 'components/table.twig' with {url: 'audit.index', params: {school: school.slug}, empty_title: 'Nothing recorded yet.'} %}
+  {% block head %}<th class="px-4 py-2">When</th><th class="px-4 py-2">Who</th><th class="px-4 py-2">What</th><th class="px-4 py-2">Details</th>{% endblock %}
+  {% block row %}
+    <td class="px-4 py-2 whitespace-nowrap">{{ item.at|local_datetime }}</td>
+    <td class="px-4 py-2">{{ item.first_name ? item|person_name : 'System' }}</td>
+    <td class="px-4 py-2">{{ item.action_name }} {{ item.subject_type|replace({'_': ' '}) }}{% if item.subject_id %} #{{ item.subject_id }}{% endif %}</td>
+    <td class="max-w-md truncate px-4 py-2 font-mono text-xs text-asphalt-600" title="{{ item.details ?? '' }}">{{ item.details ?? '' }}</td>
+  {% endblock %}
+{% endembed %}

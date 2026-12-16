@@ -2,11 +2,100 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AccountController;
+use App\Controllers\AuditController;
+use App\Controllers\AuthController;
+use App\Controllers\BranchController;
+use App\Controllers\CourseController;
+use App\Controllers\DashboardController;
+use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
+use App\Controllers\LearnerController;
+use App\Controllers\PaymentController;
+use App\Controllers\RoleController;
+use App\Controllers\SettingsController;
+use App\Controllers\StaffController;
 use App\Core\Router;
 
 // Every state-changing route is POST and gets the CSRF check from the kernel.
 // `can:a|b` passes when the user holds any of the codes; services check branch scope again.
 return static function (Router $r): void {
+    $r->get('/', [AuthController::class, 'home'], 'home');
     $r->get('/health', [HealthController::class, 'show'], 'health');
+    $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
+    $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
+    $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
+
+    // The staff app of a school. The public school page will live at /s/{school}.
+    $r->group('/s/{school}/app', ['auth', 'tenant'], static function (Router $r): void {
+        $r->get('', [DashboardController::class, 'show'], 'school.dashboard', ['can:dashboard.view|dashboard.view_all_branches|dashboard.view_own']);
+
+        $r->get('/account/password', [AccountController::class, 'editPassword'], 'account.password');
+        $r->post('/account/password', [AccountController::class, 'updatePassword'], 'account.password.update', ['throttle:password,10,300']);
+
+        $r->get('/branches', [BranchController::class, 'index'], 'branches.index', ['can:branches.view']);
+        $r->get('/branches/new', [BranchController::class, 'create'], 'branches.create', ['can:branches.create']);
+        $r->post('/branches', [BranchController::class, 'store'], 'branches.store', ['can:branches.create']);
+        $r->get('/branches/{id}/edit', [BranchController::class, 'edit'], 'branches.edit', ['can:branches.update']);
+        $r->post('/branches/{id}', [BranchController::class, 'update'], 'branches.update', ['can:branches.update']);
+        $r->post('/branches/{id}/delete', [BranchController::class, 'delete'], 'branches.delete', ['can:branches.delete']);
+        $r->post('/branches/{id}/restore', [BranchController::class, 'restore'], 'branches.restore', ['can:branches.restore']);
+
+        $r->get('/staff', [StaffController::class, 'index'], 'staff.index', ['can:staff.view']);
+        $r->get('/staff/new', [StaffController::class, 'create'], 'staff.create', ['can:staff.create']);
+        $r->post('/staff', [StaffController::class, 'store'], 'staff.store', ['can:staff.create']);
+        $r->get('/staff/{id}', [StaffController::class, 'show'], 'staff.show', ['can:staff.view']);
+        $r->get('/staff/{id}/edit', [StaffController::class, 'edit'], 'staff.edit', ['can:staff.update']);
+        $r->post('/staff/{id}', [StaffController::class, 'update'], 'staff.update', ['can:staff.update']);
+        $r->post('/staff/{id}/active', [StaffController::class, 'setActive'], 'staff.active', ['can:staff.deactivate']);
+        $r->post('/staff/{id}/delete', [StaffController::class, 'delete'], 'staff.delete', ['can:staff.delete']);
+        $r->post('/staff/{id}/restore', [StaffController::class, 'restore'], 'staff.restore', ['can:staff.restore']);
+        $r->get('/staff/{id}/password', [StaffController::class, 'editPassword'], 'staff.password', ['can:staff.reset_password']);
+        $r->post('/staff/{id}/password', [StaffController::class, 'resetPassword'], 'staff.password.update', ['can:staff.reset_password']);
+        $r->post('/staff/{id}/roles', [StaffController::class, 'assignRole'], 'staff.roles.assign', ['can:roles.assign']);
+        $r->post('/staff/{id}/roles/{assignmentId}/revoke', [StaffController::class, 'revokeRole'], 'staff.roles.revoke', ['can:roles.assign']);
+
+        $r->get('/roles', [RoleController::class, 'index'], 'roles.index', ['can:roles.view']);
+        $r->get('/roles/new', [RoleController::class, 'create'], 'roles.create', ['can:roles.create']);
+        $r->post('/roles', [RoleController::class, 'store'], 'roles.store', ['can:roles.create']);
+        $r->get('/roles/{id}', [RoleController::class, 'edit'], 'roles.edit', ['can:roles.view']);
+        $r->post('/roles/{id}', [RoleController::class, 'update'], 'roles.update', ['can:roles.update']);
+        $r->post('/roles/{id}/delete', [RoleController::class, 'delete'], 'roles.delete', ['can:roles.delete']);
+        $r->post('/roles/{id}/duplicate', [RoleController::class, 'duplicate'], 'roles.duplicate', ['can:roles.create']);
+
+        $r->get('/courses', [CourseController::class, 'index'], 'courses.index', ['can:courses.view']);
+        $r->get('/courses/new', [CourseController::class, 'create'], 'courses.create', ['can:courses.create']);
+        $r->post('/courses', [CourseController::class, 'store'], 'courses.store', ['can:courses.create']);
+        $r->get('/courses/{id}/edit', [CourseController::class, 'edit'], 'courses.edit', ['can:courses.update']);
+        $r->post('/courses/{id}', [CourseController::class, 'update'], 'courses.update', ['can:courses.update']);
+        $r->post('/courses/{id}/delete', [CourseController::class, 'delete'], 'courses.delete', ['can:courses.delete']);
+        $r->post('/courses/{id}/restore', [CourseController::class, 'restore'], 'courses.restore', ['can:courses.restore']);
+
+        $r->get('/learners', [LearnerController::class, 'index'], 'learners.index', ['can:learners.view']);
+        $r->get('/learners/new', [LearnerController::class, 'create'], 'learners.create', ['can:learners.create']);
+        $r->post('/learners', [LearnerController::class, 'store'], 'learners.store', ['can:learners.create']);
+        $r->get('/learners/{id}', [LearnerController::class, 'show'], 'learners.show', ['can:learners.view']);
+        $r->get('/learners/{id}/edit', [LearnerController::class, 'edit'], 'learners.edit', ['can:learners.update']);
+        $r->post('/learners/{id}', [LearnerController::class, 'update'], 'learners.update', ['can:learners.update']);
+        $r->post('/learners/{id}/delete', [LearnerController::class, 'delete'], 'learners.delete', ['can:learners.delete']);
+        $r->post('/learners/{id}/restore', [LearnerController::class, 'restore'], 'learners.restore', ['can:learners.restore']);
+
+        $r->get('/learners/{learnerId}/enrol', [EnrolmentController::class, 'create'], 'enrolments.create', ['can:enrolments.create']);
+        $r->post('/learners/{learnerId}/enrol', [EnrolmentController::class, 'store'], 'enrolments.store', ['can:enrolments.create']);
+        $r->get('/enrolments/{id}/edit', [EnrolmentController::class, 'edit'], 'enrolments.edit', ['can:enrolments.update']);
+        $r->post('/enrolments/{id}', [EnrolmentController::class, 'update'], 'enrolments.update', ['can:enrolments.update']);
+        $r->post('/enrolments/{id}/delete', [EnrolmentController::class, 'delete'], 'enrolments.delete', ['can:enrolments.delete']);
+
+        $r->get('/payments', [PaymentController::class, 'index'], 'payments.index', ['can:payments.view']);
+        $r->get('/enrolments/{enrolmentId}/pay', [PaymentController::class, 'create'], 'payments.create', ['can:payments.record']);
+        $r->post('/enrolments/{enrolmentId}/pay', [PaymentController::class, 'store'], 'payments.store', ['can:payments.record']);
+        $r->get('/payments/{id}', [PaymentController::class, 'show'], 'payments.show', ['can:payments.view']);
+        $r->post('/payments/{id}/reverse', [PaymentController::class, 'reverse'], 'payments.reverse', ['can:payments.reverse']);
+        $r->post('/payments/{id}/reference', [PaymentController::class, 'updateReference'], 'payments.reference', ['can:payments.edit_reference']);
+
+        $r->get('/settings', [SettingsController::class, 'edit'], 'settings.edit', ['can:settings.view']);
+        $r->post('/settings', [SettingsController::class, 'update'], 'settings.update', ['can:settings.manage']);
+
+        $r->get('/audit', [AuditController::class, 'index'], 'audit.index', ['can:audit.view']);
+    });
 };
