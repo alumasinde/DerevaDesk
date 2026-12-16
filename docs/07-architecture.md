@@ -116,10 +116,22 @@ SUPPORT_HOURS="Mon to Sat, 8am to 6pm"
 MAIL_FROM_NAME="${APP_NAME}"
 MAIL_FROM_ADDRESS="no-reply@example.co.ke"
 
-# SMS
+# SMS (log only writes to the log; africastalking really sends)
 SMS_PROVIDER=africastalking
 SMS_SENDER_ID="DEREVADESK"
 SMS_SIGNATURE="${APP_NAME}"
+AT_USERNAME=
+AT_API_KEY=
+AT_ENVIRONMENT=production
+REMINDER_SEND_FROM_HOUR=8
+REMINDER_SEND_TO_HOUR=19
+
+# M-Pesa (each school's own Daraja keys are entered in Settings, not here)
+MPESA_SANDBOX_URL="https://sandbox.safaricom.co.ke"
+MPESA_PRODUCTION_URL="https://api.safaricom.co.ke"
+MPESA_CALLBACK_BASE_URL=
+MPESA_ALLOWED_IPS=
+MPESA_HTTP_TIMEOUT=20
 
 # Branding
 BRAND_LOGO_PATH="/assets/brand/logo.svg"
@@ -167,9 +179,29 @@ Rules for this path:
 - Recording a payment and updating `enrolments.balance` happen in one database transaction.
 - A payment that cannot be matched is never guessed. It waits in the review list until a clerk assigns it, and the assignment is written to `audit_log` with `matched_by` set to the clerk.
 
+### How it is built
+
+- **Credentials.** Each school enters its own Daraja app keys (consumer key, consumer secret, and the passkey for STK push) under Settings > M-Pesa. They are stored in `mpesa_credentials`, encrypted with libsodium using a key derived from `APP_KEY` (`App\Core\Encrypter`). Pages only ever show the last four characters. A blank field on save keeps the stored value. Changing `APP_KEY` means every school re-enters its keys.
+- **Callback URLs.** Saving credentials creates a 40-character random token per school, stored encrypted and as an HMAC hash for lookup. The URLs are `/hooks/{token}/stk`, `/hooks/{token}/c2b/confirm` and `/hooks/{token}/c2b/validate` on `MPESA_CALLBACK_BASE_URL` (or `APP_URL`). They avoid the words "mpesa" and "safaricom", which Daraja refuses in URLs, and must be HTTPS before "Register URLs" will send them to Daraja. `MPESA_ALLOWED_IPS` can limit who may post.
+- **Callbacks** (`MpesaHookController`, `MpesaCallbackService`) need no session or CSRF token; the school comes from the token. They check the shape, save the raw payload with the fields parsed out (`App\Mpesa\CallbackParser`), and answer `{"ResultCode":0}`. Validation callbacks are saved and always accepted; the school sorts out any odd payment afterwards.
+- **Matching** (`MpesaMatcher`, run by `MpesaMatcherJob` every minute): an STK result goes to the enrolment that asked for it. A Paybill payment matches by account number (the learner number, with or without the school prefix and zero padding). A Till payment, or a Paybill payment with an unknown account, matches by phone only when exactly one learner has that phone. Daraja often masks the phone, in which case it goes to review. The money goes to the learner's oldest open enrolment that still owes; with none owing, to their single active enrolment as credit. A receipt already recorded marks the callback as a duplicate. A shortcode that isn't the school's goes to review. Failures are retried up to five times.
+- **Review list** (`/mpesa`): match to an enrolment, dismiss with a note (money that isn't fees), or undo a match from the payment page. Each is written to `audit_log`. Undoing reverses the payment and frees the receipt so it can be matched again.
+- **STK push** (`/enrolments/{id}/stk`): whole shillings only, never more than the balance, rate limited. The page polls every five seconds until the result arrives. Requests still waiting after 15 minutes are marked not paid.
+- **Daraja client** (`App\Mpesa\DarajaClient`) talks to `MPESA_SANDBOX_URL` or `MPESA_PRODUCTION_URL` through the `HttpClient` interface (cURL in production, a scripted fake in tests). The OAuth token is cached until it expires.
+
+## Refunds
+
+A refund gives money back against one payment (`payment_refunds`): amount, how it went back (cash, M-Pesa, bank), reference and reason. Partial refunds add up to at most the payment; a payment refunded in full moves to the `refunded` status. The balance goes up by the refund. A payment with refunds can't be reversed. Refunds need `payments.refund` and are audited. Sending money back through M-Pesa (B2C) is not built: the school sends it from its own M-Pesa and records it here.
+
 ## SMS
 
 A provider such as Africa's Talking sits behind one `SmsSender` interface, with every message logged in `sms_log` and costed per school. Swapping providers means one new class. Messages are queued and sent by the job runner, so a slow provider never slows a page.
+
+- `SMS_PROVIDER=log` (the default, used in development and tests) only writes messages to the log. `SMS_PROVIDER=africastalking` sends through Africa's Talking with `AT_USERNAME`, `AT_API_KEY` and `AT_ENVIRONMENT`. The sender ID (`SMS_SENDER_ID`) is only sent in production, where it must be approved.
+- Receipts are queued when a payment is recorded (by hand or from M-Pesa), once per payment, when the school has them switched on. Staff with `payments.resend_receipt` can send one again.
+- Reminders come from each enrolment's payment plan: one "due" SMS from `reminder_days_before` days before each instalment, and one "overdue" SMS `reminder_days_after` days after, only while that instalment is unpaid and only for a week after. A dedupe key per enrolment, instalment and stage means each goes once. They are queued between `REMINDER_SEND_FROM_HOUR` and `REMINDER_SEND_TO_HOUR`.
+- The SMS settings page sets the name messages start with, and switches receipts and reminders on or off. The SMS log page shows each message, its status and cost, and the month's totals.
+- Failed sends that may work later are retried up to three times.
 
 ## Background jobs
 
@@ -181,7 +213,9 @@ Cron runs reminders, expiry alerts and M-Pesa reconciliation every few minutes. 
 | Reminders | Sends balance due and overdue SMS, once per instalment per stage |
 | ExpiryAlerts | Raises alerts 30 and 7 days before insurance, inspection, instructor or school licence expiry, and when a branch drops below two active instructors |
 | SmsQueue | Sends queued SMS and records status and cost |
-| BalanceCheck | Nightly: recomputes balances from payments and logs any difference |
+| BalanceCheck | Nightly: recomputes balances from payments and refunds and logs any difference |
+
+`bin/cron` runs the jobs that are due (`bin/cron sms_queue` runs one by name), records each run in `job_runs`, and holds `storage/cron.lock` so runs never overlap. In Docker the `cron` service calls it every minute; on a plain server, one crontab line does: `* * * * * php /path/to/bin/cron`. ExpiryAlerts comes with Phase 3 and 4.
 
 ## Security
 

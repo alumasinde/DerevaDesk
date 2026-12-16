@@ -20,7 +20,7 @@ DerevaDesk uses Docker for local development and CI, so every developer and ever
 | `mysql` | `mysql:8.0` (Compose profile `mysql`) | Second database for portability checks, named volume `mysql-data` |
 | `mailpit` | `axllent/mailpit` | Catches outgoing mail locally, web UI on port 8025 |
 | `tailwind` | Small image with the pinned Tailwind standalone CLI | Rebuilds `public/assets/app.css` on change |
-| `cron` (Phase 2) | Same image as `app` | Runs `bin/cron` every minute; added with the first scheduled job |
+| `cron` | Same image as `app` | Runs `bin/cron` every minute (M-Pesa matching, SMS queue, reminders, balance checks) |
 
 SMS and M-Pesa use sandbox settings in `.env` locally: Africa's Talking sandbox and the Daraja sandbox. Daraja callbacks need a public URL, so use a tunnel during M-Pesa work.
 

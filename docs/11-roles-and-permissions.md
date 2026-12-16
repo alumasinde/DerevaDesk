@@ -63,7 +63,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Enrolments | `enrolments.view`, `enrolments.create`, `enrolments.update`, `enrolments.change_status`, `enrolments.apply_discount`, `enrolments.transfer_branch`, `enrolments.record_test_result`, `enrolments.delete` |
 | Payment plans | `payment_plans.view`, `payment_plans.create`, `payment_plans.update` |
 | Payments | `payments.view`, `payments.record`, `payments.edit_reference`, `payments.reverse`, `payments.refund`, `payments.resend_receipt`, `payments.export` |
-| M-Pesa | `mpesa.stk_push`, `mpesa.callbacks_view`, `mpesa.match`, `mpesa.unmatch`, `mpesa.credentials_manage` |
+| M-Pesa | `mpesa.stk_push`, `mpesa.callbacks_view`, `mpesa.match`, `mpesa.unmatch`, `mpesa.dismiss`, `mpesa.credentials_manage` |
 | Lessons | `lessons.view`, `lessons.view_own`, `lessons.book`, `lessons.update`, `lessons.reschedule`, `lessons.cancel`, `lessons.complete`, `lessons.complete_own`, `lessons.note_own`, `lessons.mark_missed`, `lessons.override_clash` |
 | Diary | `diary.view_branch`, `diary.view_all_branches` |
 | Instructors | `instructors.view`, `instructors.create`, `instructors.update`, `instructors.deactivate`, `instructors.delete`, `instructors.restore` |

@@ -37,8 +37,12 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | `payment_plan_types` | `payment_plans.payment_plan_type_id` | instalments, pay_as_you_go, full |
 | `payment_methods` | `payments.payment_method_id` | mpesa_stk, mpesa_paybill, mpesa_till, cash, bank |
 | `payment_statuses` | `payments.payment_status_id` | recorded, reversed, refunded |
-| `match_methods` | `payments.match_method_id` | account_number, phone, manual |
+| `match_methods` | `payments.match_method_id` | account_number, phone, manual, stk |
 | `mpesa_callback_types` | `mpesa_callbacks.mpesa_callback_type_id` | stk, c2b_validation, c2b_confirmation |
+| `mpesa_environments` | `mpesa_credentials.mpesa_environment_id` | sandbox, production |
+| `mpesa_shortcode_types` | `mpesa_credentials.mpesa_shortcode_type_id` | paybill, till |
+| `mpesa_stk_statuses` | `mpesa_stk_requests.mpesa_stk_status_id` | pending, paid, failed |
+| `refund_methods` | `payment_refunds.refund_method_id` | cash, mpesa, bank |
 | `lesson_types` | `lessons.lesson_type_id` | practical, theory, mock_test |
 | `lesson_statuses` | `lessons.lesson_status_id` | booked, done, missed, cancelled |
 | `test_results` | `enrolments.test_result_id` | pending, passed, failed, absent |
@@ -65,10 +69,14 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | enrolments | learner_id, course_id, start date, NTSA test date, status, balance |
 | payment_plans | enrolment_id, plan type, deposit, instalment amount, count, due day |
 | payments | enrolment_id, amount, method, M-Pesa receipt, paid_at, matched_by |
-| mpesa_callbacks | raw payload, receipt, amount, account ref, matched, processed_at |
+| mpesa_credentials | school_id, sandbox or live, Paybill or Till, encrypted Daraja keys and passkey, callback token |
+| mpesa_stk_requests | enrolment_id, phone, amount, checkout request id, status, payment_id |
+| mpesa_callbacks | raw payload, receipt, amount, account ref, matched, needs review, duplicate, processed_at |
+| payment_refunds | payment_id, amount, method, reference, reason, refunded_at, refunded_by |
 | lessons | enrolment_id, instructor_id, vehicle_id, starts_at, ends_at, status, note |
 | alerts | school_id, type, subject_id, due_on, sent_at |
-| sms_log | school_id, phone, message, provider id, status, cost |
+| sms_log | school_id, phone, message, provider id, status, cost, dedupe key |
+| job_runs | job name, last started and finished, last summary or error (one row per job) |
 | audit_log | school_id, user_id, action, subject, at |
 
 ## Column draft (Proposed)
@@ -89,10 +97,14 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | enrolments | `id`, `school_id`, `branch_id`, `learner_id`, `course_id`, `enrolment_status_id`, `starts_on`, `test_date`, `test_result_id`, `price` DECIMAL(12,2), `discount` DECIMAL(12,2), `balance` DECIMAL(12,2) |
 | payment_plans | `id`, `school_id`, `enrolment_id`, `payment_plan_type_id`, `deposit`, `instalment_amount`, `instalment_count`, `due_day` |
 | payments | `id`, `school_id`, `branch_id`, `enrolment_id`, `amount` DECIMAL(12,2), `payment_method_id`, `payment_status_id`, `mpesa_receipt` (unique when set), `reference`, `paid_at`, `match_method_id`, `matched_by_user_id` NULL (NULL when matched automatically), `mpesa_callback_id` NULL, `recorded_by_user_id` |
-| mpesa_callbacks | `id`, `school_id`, `mpesa_callback_type_id`, `payload` LONGTEXT, `receipt`, `amount`, `account_ref`, `phone`, `is_matched` TINYINT(1), `processed_at`, `error` |
+| mpesa_credentials | `id`, `school_id` (unique), `mpesa_environment_id`, `mpesa_shortcode_type_id`, `shortcode`, `till_number` NULL, `consumer_key_enc`, `consumer_secret_enc`, `passkey_enc` NULL, `callback_token_enc`, `callback_token_hash` (unique), `is_active`, `urls_registered_at`, `last_checked_at`, `last_check_ok` |
+| mpesa_stk_requests | `id`, `school_id`, `branch_id`, `enrolment_id`, `phone`, `amount`, `account_ref`, `mpesa_stk_status_id`, `merchant_request_id`, `checkout_request_id`, `result_code`, `result_desc`, `mpesa_callback_id`, `payment_id`, `requested_by_user_id`, `completed_at` |
+| mpesa_callbacks | `id`, `school_id`, `mpesa_callback_type_id`, `payload` LONGTEXT, `receipt`, `amount`, `account_ref`, `phone`, `payer_name`, `shortcode`, `transaction_at`, `checkout_request_id`, `ip_address`, `is_matched`, `needs_review`, `is_duplicate`, `payment_id`, `processed_at`, `attempts`, `error`, `reviewed_by_user_id`, `reviewed_at`, `review_note` |
+| payment_refunds | `id`, `school_id`, `branch_id`, `payment_id`, `enrolment_id`, `amount` DECIMAL(12,2), `refund_method_id`, `reference`, `reason`, `refunded_at`, `refunded_by_user_id` |
 | lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id`, `lesson_type_id`, `lesson_status_id`, `starts_at`, `ends_at`, `note` |
 | alerts | `id`, `school_id`, `branch_id` NULL, `alert_type_id`, `subject_type`, `subject_id`, `due_on`, `sent_at`, `resolved_at` |
-| sms_log | `id`, `school_id`, `sms_type_id`, `sms_status_id`, `phone`, `message`, `provider_id`, `cost` DECIMAL(10,2), `sent_at` |
+| sms_log | `id`, `school_id`, `branch_id`, `sms_type_id`, `sms_status_id`, `phone`, `message`, `sender_id`, `provider`, `provider_id`, `cost` DECIMAL(10,4), `segments`, `subject_type`, `subject_id`, `dedupe_key` (unique per school), `attempts`, `error`, `queued_by_user_id`, `sent_at` |
+| job_runs | `id`, `job` (unique), `last_started_at`, `last_finished_at`, `last_ok`, `last_summary`, `last_error`, `runs` (platform table, no `school_id`) |
 | audit_log | `id`, `school_id`, `user_id`, `audit_action_id`, `subject_type`, `subject_id`, `details` TEXT, `ip_address`, `at` |
 | settings | `id`, `school_id`, `key`, `value` TEXT (school settings such as SMS sender name, reminder days, receipt footer) |
 
@@ -103,6 +115,8 @@ Notes on the draft:
 - `school_id` is added to child tables such as `payments` and `lessons` even though it could be reached through a join. That keeps tenant scoping a simple `WHERE school_id = ?` in every repository and lets indexes start with `school_id`.
 - `enrolments.balance` is a stored figure updated in the same transaction as each payment, so lists of balances do not need to sum payments. A nightly check recomputes it from payments and logs any difference.
 - `payments.mpesa_receipt` is unique, so a callback delivered twice cannot record the same payment twice.
+- `enrolments.balance` = price − discount − payments (recorded or refunded) + refunds. A refunded payment keeps its row; `payment_refunds` holds what went back.
+- `sms_log.cost` keeps four decimals because providers charge fractions of a shilling (for example KES 0.8000).
 - Full names are built in one place (a `PersonName` helper and a Twig filter), so the order and spacing are the same on screens, receipts and SMS. Search matches any of the three parts.
 
 ## Indexes (Proposed)
@@ -114,7 +128,7 @@ Notes on the draft:
 - `alerts (due_on, sent_at)` for the alert job.
 - `learners (school_id, last_name, first_name)` for name search and sorting.
 - A unique index on `code` in every lookup table.
-- `mpesa_callbacks (matched, processed_at)` for the matching job and the review list.
+- `mpesa_callbacks (is_matched, processed_at)` for the matching job and the review list; `mpesa_callbacks (school_id, receipt)` for duplicates.
 
 ## MariaDB 10.11 and MySQL 8 portability
 
