@@ -16,6 +16,7 @@ The lead days and the minimum instructors are in `.env`, so they can change with
 ```dotenv
 ALERT_DAYS_AHEAD="30,7"
 MIN_INSTRUCTORS_PER_BRANCH=2
+EXPORT_MAX_ROWS=50000
 ```
 
 ## Two-instructors-per-branch check
@@ -51,25 +52,27 @@ The same blocks, limited to the branches the manager's `dashboard.view` covers. 
 
 ## Reports
 
-All reports are under `/s/{slug}/app/reports`, limited to the user's branches, with a branch filter and a CSV download for staff with `reports.export`.
+All reports are under `/s/{slug}/app/reports` (`/reports/cash`, `/reports/balances`, `/reports/lessons`), limited to the user's branches, with a branch filter and a **Download CSV** button (`?format=csv`) for staff with `reports.export`. A CSV covers only the branches where the user holds both the report's permission and `reports.export`. A branch filter outside the user's branches is ignored.
 
 | Report | Permission | Shows |
 | --- | --- | --- |
 | Daily cash | `reports.cash_daily` | For one day: money in by method (cash, bank, M-Pesa STK, Paybill, Till) and by branch, each payment, refunds paid out, and the net. Prints on one page |
 | Balances owed | `reports.balances` | Each enrolment with a balance: learner, course, branch, balance, the overdue part, and the last payment date. Filter to overdue only |
-| Lessons per instructor | `reports.lessons_per_instructor` | For a date range: per instructor, lessons booked, done, missed and cancelled, and hours done |
+| Lessons per instructor | `reports.lessons_per_instructor` | For a date range (this month by default, up to 366 days): per instructor, lessons booked, done, missed and cancelled, and hours done |
 
 ## CSV exports
 
 | Export | Permission | Notes |
 | --- | --- | --- |
-| Learners | `learners.export` | The learners list with its current filters. Phone only with `learners.view_contact`; ID numbers only with `learners.view_id_number` |
-| Payments | `payments.export` | The payments list with its current filters |
-| Reports | `reports.export` | Each report's rows as shown |
+| Learners | `learners.export` and `learners.view` | The learners list with its current filters (`/learners/export`). Phone and email only with `learners.view_contact`; ID type, ID number and date of birth only with `learners.view_id_number`; balance only with `payments.view` |
+| Payments | `payments.export` and `payments.view` | The payments list with its current filters (`/payments/export`) |
+| Reports | `reports.export` and the report's permission | Each report's rows as shown. The daily cash file lists payments and refunds (refunds as negative amounts) and ends with a Net row |
 
-- Files are UTF-8 with a byte-order mark so Excel opens them correctly, dates in Africa/Nairobi time, money as plain numbers with two decimals.
+- Files are UTF-8 with a byte-order mark so Excel opens them correctly, dates in the school's time zone (`APP_TIMEZONE`), money as plain numbers with two decimals, and phone numbers written as `0712 345 678` so Excel keeps them as text. The file name is the school's slug, what was exported and the date, for example `demo-driving-school-payments-2026-12-16.csv`.
+- Each file holds at most `EXPORT_MAX_ROWS` rows (default 50,000). The audit row notes when a file hit the cap.
+- An export covers only the branches where the user holds both the list's view permission and its export permission.
 - A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is prefixed with `'` so a spreadsheet doesn't run it as a formula.
-- Every export writes an `export` row to the audit log with what was exported and how many rows.
+- Every export writes an `export` row to the audit log with what was exported (`learners`, `payments`, `report_cash`, `report_balances`, `report_balances_overdue`, `report_lessons`), how many rows, and whether contact or ID columns were included.
 
 ## Plan limits
 
@@ -83,6 +86,7 @@ All reports are under `/s/{slug}/app/reports`, limited to the user's branches, w
 | `alert_sms_enabled` | School settings | 1 | Send compliance alert SMS to staff |
 | `ALERT_DAYS_AHEAD` | `.env` | `30,7` | Days before an expiry when notices go out; the first opens the alert |
 | `MIN_INSTRUCTORS_PER_BRANCH` | `.env` | 2 | Qualified instructors each branch needs |
+| `EXPORT_MAX_ROWS` | `.env` | 50000 | Most rows in one CSV file |
 
 ## Permissions added
 

@@ -129,6 +129,7 @@ REMINDER_SEND_TO_HOUR=19
 # and the qualified instructors each branch needs
 ALERT_DAYS_AHEAD="30,7"
 MIN_INSTRUCTORS_PER_BRANCH=2
+EXPORT_MAX_ROWS=50000
 
 # M-Pesa (each school's own Daraja keys are entered in Settings, not here)
 MPESA_SANDBOX_URL="https://sandbox.safaricom.co.ke"
