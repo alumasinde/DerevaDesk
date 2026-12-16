@@ -118,7 +118,13 @@ final class Router
     {
         $regex = preg_replace_callback('/\{(\w+)\}/', static function (array $m): string {
             $isNumeric = $m[1] === 'id' || str_ends_with($m[1], 'Id');
-            return '(?P<' . $m[1] . '>' . ($isNumeric ? '[1-9][0-9]{0,9}' : '[a-z0-9][a-z0-9-]{0,62}') . ')';
+            // {token}: a long secret in a URL (hooks, learner links); everything else is a slug.
+            $pattern = match (true) {
+                $isNumeric => '[1-9][0-9]{0,9}',
+                $m[1] === 'token' => '[A-Za-z0-9_-]{16,128}',
+                default => '[a-z0-9][a-z0-9-]{0,62}',
+            };
+            return '(?P<' . $m[1] . '>' . $pattern . ')';
         }, str_replace('/', '\/', $pattern));
         return '/^' . $regex . '$/';
     }

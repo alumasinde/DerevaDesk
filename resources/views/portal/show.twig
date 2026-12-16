@@ -1,0 +1,60 @@
+{# The learner's own page. Before the code: ask for one and enter it. After: their enrolments. #}
+{% extends 'layouts/base.twig' %}
+{% block title %}{{ school.name }}{% endblock %}
+{% block body %}
+<header class="bg-asphalt-900 text-white">
+  <div class="mx-auto flex max-w-xl items-center gap-2 px-4 py-3">
+    <img src="{{ asset(app.icon_path) }}" alt="" class="h-7 w-7">
+    <p class="font-semibold">{{ school.name }}</p>
+  </div>
+</header>
+<main id="main" class="mx-auto flex max-w-xl flex-col gap-4 px-4 py-6">
+  {% if not open %}
+    <section class="rounded-card border border-asphalt-200 bg-white p-5">
+      <h1 class="text-xl font-semibold">Your balance and lessons</h1>
+      <p class="mt-1 text-sm text-asphalt-600">To keep this page private, we send a 6-digit code by SMS to your phone number ending in {{ link.phone|slice(-3) }}.</p>
+      {% include 'components/form_errors.twig' %}
+      {% if codeSent or errors.code is defined %}
+        <form method="post" action="{{ path('learner.verify', {school: school.slug, token: token}) }}" class="mt-4 flex flex-col gap-3">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          {% include 'components/field.twig' with {name: 'code', label: 'Code from the SMS', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6, autofocus: true} %}
+          {% include 'components/button.twig' with {label: 'Open my page', full: true} only %}
+        </form>
+      {% endif %}
+      <form method="post" action="{{ path('learner.code', {school: school.slug, token: token}) }}" class="mt-3">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/button.twig' with {label: codeSent ? 'Send a new code' : 'Send me a code', style: codeSent ? 'secondary' : 'primary', full: true} only %}
+      </form>
+    </section>
+  {% else %}
+    <h1 class="text-xl font-semibold">Hi {{ link.first_name }}</h1>
+    {% for e in enrolments %}
+      <section class="rounded-card border border-asphalt-200 bg-white">
+        <div class="border-b border-asphalt-200 px-4 py-3">
+          <h2 class="font-semibold">{{ e.course_name }} {% include 'components/badge.twig' with {label: e.class_code, tone: 'brand'} only %}</h2>
+          <p class="text-sm text-asphalt-600">{{ e.status_name }} · learner number {{ e.learner_no }}</p>
+        </div>
+        <dl class="grid grid-cols-2 gap-3 px-4 py-3 text-sm">
+          <div><dt class="text-asphalt-600">Balance</dt><dd class="text-lg font-semibold">{% include 'components/money.twig' with {amount: e.balance, paid: true} only %}</dd></div>
+          <div><dt class="text-asphalt-600">Lessons</dt><dd class="text-lg font-semibold">{{ e.lessons_done }} done{% if e.lessons_left is not null %}, {{ e.lessons_left }} left{% endif %}</dd></div>
+          <div class="col-span-2"><dt class="text-asphalt-600">Next lesson</dt><dd>{% if e.next_lesson %}{{ e.next_lesson.starts_at|local_day }}, {{ e.next_lesson.starts_at|local_time }}–{{ e.next_lesson.ends_at|local_time }} with {{ e.next_lesson.instructor }}{% if e.next_lesson.plate %} in {{ e.next_lesson.plate }}{% endif %}{% else %}None booked yet. The school will book it with you.{% endif %}</dd></div>
+          <div class="col-span-2"><dt class="text-asphalt-600">NTSA test</dt><dd>{{ e.test_date ? e.test_date|date('l j F Y') : 'Not booked yet' }}{% if e.test_result_name %}, {{ e.test_result_name }}{% endif %}</dd></div>
+        </dl>
+        {% if canPay and e.balance > 0 %}
+          {% set mine = (payFor ?? 0) == e.id %}
+          <form method="post" action="{{ path('learner.pay', {school: school.slug, token: token, enrolmentId: e.id}) }}" class="flex flex-col gap-3 border-t border-asphalt-200 px-4 py-3">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            {% include 'components/form_errors.twig' with {errors: mine ? errors : {}} only %}
+            {% include 'components/field.twig' with {name: 'amount', label: 'Amount to pay', prefix: 'KES', value: mine ? (old.amount ?? '') : e.balance|number_format(0, '.', ''), required: true, inputmode: 'numeric', errors: mine ? errors : {}} only %}
+            {% include 'components/button.twig' with {label: 'Pay with M-Pesa', full: true} only %}
+            <p class="text-xs text-asphalt-500">We send the M-Pesa prompt to your phone ending in {{ link.phone|slice(-3) }}. Enter your PIN there to pay.</p>
+          </form>
+        {% endif %}
+      </section>
+    {% else %}
+      {% include 'components/empty.twig' with {title: 'No courses yet.', text: 'Ask the school if you expected to see one here.', action_label: '', action_href: null} only %}
+    {% endfor %}
+    <p class="text-xs text-asphalt-500">This page closes itself after {{ constant('App\\Services\\LearnerLinkService::SESSION_MINUTES') }} minutes. Open your link again to come back.</p>
+  {% endif %}
+</main>
+{% endblock %}

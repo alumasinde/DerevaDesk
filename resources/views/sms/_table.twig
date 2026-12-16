@@ -3,7 +3,7 @@
   {% block row %}
     <td class="px-4 py-2 whitespace-nowrap">{{ (item.sent_at ?? item.created_at)|local_datetime }}</td>
     <td class="px-4 py-2 whitespace-nowrap">{{ item.phone|phone }}</td>
-    <td class="px-4 py-2 text-sm">{{ item.message }}{% if item.error %}<span class="block text-danger-700">{{ item.error }}</span>{% endif %}</td>
+    <td class="px-4 py-2 text-sm">{{ item.type_code == 'one_time_code' ? 'One-time sign-in code (hidden).' : item.message }}{% if item.error %}<span class="block text-danger-700">{{ item.error }}</span>{% endif %}</td>
     <td class="px-4 py-2">{{ item.type_name }}</td>
     <td class="px-4 py-2">{% include 'components/badge.twig' with {label: item.status_name, tone: {sent: 'success', delivered: 'success', failed: 'danger', queued: 'info'}[item.status_code] ?? 'neutral'} only %}</td>
     <td class="num px-4 py-2 text-right">{{ item.cost|number_format(2) }}</td>

@@ -20,6 +20,7 @@ final class Kernel
         'auth' => \App\Middleware\Authenticate::class,
         'guest' => \App\Middleware\RedirectIfAuthenticated::class,
         'tenant' => \App\Middleware\ResolveTenant::class,
+        'learner_tenant' => \App\Middleware\ResolveLearnerTenant::class,
         'can' => \App\Middleware\RequirePermission::class,
         'throttle' => \App\Middleware\RateLimit::class,
         'csrf' => \App\Middleware\VerifyCsrfToken::class,

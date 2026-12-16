@@ -13,6 +13,7 @@ use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InstructorController;
 use App\Controllers\LearnerController;
+use App\Controllers\LearnerPortalController;
 use App\Controllers\LessonController;
 use App\Controllers\MpesaController;
 use App\Controllers\MpesaHookController;
@@ -35,6 +36,12 @@ return static function (Router $r): void {
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
+
+    // The learner's own link: no account, the token and a one-time SMS code are the access.
+    $r->get('/s/{school}/l/{token}', [LearnerPortalController::class, 'show'], 'learner.link', ['throttle:learner_link,60,60', 'learner_tenant']);
+    $r->post('/s/{school}/l/{token}/code', [LearnerPortalController::class, 'sendCode'], 'learner.code', ['throttle:learner_code,5,900', 'learner_tenant']);
+    $r->post('/s/{school}/l/{token}/verify', [LearnerPortalController::class, 'verify'], 'learner.verify', ['throttle:learner_verify,20,900', 'learner_tenant']);
+    $r->post('/s/{school}/l/{token}/pay/{enrolmentId}', [LearnerPortalController::class, 'pay'], 'learner.pay', ['throttle:learner_pay,10,900', 'learner_tenant']);
 
     // Daraja callbacks. The paths avoid the words "mpesa" and "safaricom", which Daraja refuses in URLs.
     $hook = ['nocsrf', 'throttle:hooks,1200,60'];
@@ -105,6 +112,7 @@ return static function (Router $r): void {
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
 
+        $r->post('/learners/{id}/link', [LearnerController::class, 'sendLink'], 'learners.link', ['can:learners.send_link', 'throttle:send_link,30,300']);
         $r->get('/today', [TodayController::class, 'show'], 'today', ['can:lessons.view_own']);
         $r->get('/diary', [DiaryController::class, 'show'], 'diary.show', ['can:diary.view_branch|diary.view_all_branches']);
         $r->get('/lessons/new', [LessonController::class, 'create'], 'lessons.create', ['can:lessons.book']);

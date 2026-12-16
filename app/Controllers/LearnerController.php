@@ -15,6 +15,7 @@ use App\Repositories\LearnerRepository;
 use App\Repositories\LessonRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\PaymentRepository;
+use App\Services\LearnerLinkService;
 use App\Services\LearnerService;
 use App\Services\LessonService;
 use App\Support\PersonName;
@@ -33,6 +34,7 @@ final class LearnerController
         private readonly LearnerService $service,
         private readonly LessonRepository $lessonRows,
         private readonly LessonService $lessons,
+        private readonly LearnerLinkService $links,
     ) {
     }
 
@@ -108,7 +110,21 @@ final class LearnerController
                     + ['recent' => $this->lessonRows->forEnrolment((int) $enrolment['id'], 5)];
             }
         }
-        return $this->page->render('learners/show.twig', ['learner' => $learner, 'enrolments' => $enrolments, 'payments' => $payments, 'lessons' => $lessons, 'nav' => 'learners']);
+        return $this->page->render('learners/show.twig', ['learner' => $learner, 'enrolments' => $enrolments, 'payments' => $payments, 'lessons' => $lessons,
+            'link' => $this->auth->canInBranch('learners.send_link', (int) $learner['branch_id']) ? $this->links->current((int) $learner['id']) : null,
+            'nav' => 'learners']);
+    }
+
+    /** Sends the learner their own link by SMS; any older link stops working. */
+    public function sendLink(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->links->send($id);
+        } catch (ValidationException $e) {
+            return $this->page->redirect($request, 'learners.show', ['id' => $id], $e->getMessage(), 'error');
+        }
+        return $this->page->redirect($request, 'learners.show', ['id' => $id], 'Link sent by SMS. It works for ' . LearnerLinkService::LINK_DAYS . ' days.');
     }
 
     public function edit(Request $request): Response

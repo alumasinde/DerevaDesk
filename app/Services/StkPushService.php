@@ -46,16 +46,35 @@ final class StkPushService
         return $this->settings->credentials() !== null;
     }
 
-    /** @param array<string, mixed> $input */
+    /** Staff sending the prompt to any phone they type. @param array<string, mixed> $input */
     public function push(int $enrolmentId, array $input): int
     {
         $enrolment = $this->enrolment($enrolmentId);
-        $credentials = $this->settings->credentials()
-            ?? throw new ValidationException(['_form' => 'M-Pesa is not set up for this school yet. Add the Daraja credentials in M-Pesa settings.']);
-        $urls = $this->settings->callbackUrls() ?? throw new ValidationException(['_form' => 'M-Pesa is not set up for this school yet.']);
-
         $v = new Validator($input);
         $phone = $v->phone('phone');
+        $amount = $this->amount($v, $enrolment);
+        $v->throwIfFailed();
+        return $this->send($enrolment, (string) Phone::normalise((string) $phone), (int) $amount, $this->auth->id());
+    }
+
+    /**
+     * A learner paying from their own link: always to the phone on file, up to the
+     * balance. The caller has already checked the link and that the enrolment is theirs.
+     *
+     * @param array<string, mixed> $enrolment
+     * @param array<string, mixed> $input amount
+     */
+    public function pushForLearner(array $enrolment, string $phone, array $input): int
+    {
+        $v = new Validator($input);
+        $amount = $this->amount($v, $enrolment);
+        $v->throwIfFailed();
+        return $this->send($enrolment, $phone, (int) $amount, null, ['by' => 'learner_link']);
+    }
+
+    /** @param array<string, mixed> $enrolment */
+    private function amount(Validator $v, array $enrolment): ?int
+    {
         $amount = $v->money('amount', 'an amount', true, 100, 15_000_000);
         if ($amount !== null && $amount % 100 !== 0) {
             $v->error('amount', 'M-Pesa takes whole shillings only.');
@@ -64,26 +83,36 @@ final class StkPushService
         if ($amount !== null && $amount > max($balance, 0)) {
             $v->error('amount', $balance <= 0 ? 'This enrolment is fully paid.' : 'That is more than the balance of ' . Money::format($enrolment['balance']) . '.');
         }
-        $v->throwIfFailed();
-        $phone = (string) Phone::normalise((string) $phone);
+        return $amount;
+    }
 
+    /**
+     * @param array<string, mixed> $enrolment
+     * @param array<string, mixed> $auditExtra
+     */
+    private function send(array $enrolment, string $phone, int $amount, ?int $userId, array $auditExtra = []): int
+    {
+        $credentials = $this->settings->credentials()
+            ?? throw new ValidationException(['_form' => 'M-Pesa is not set up for this school yet. Add the Daraja credentials in M-Pesa settings.']);
+        $urls = $this->settings->callbackUrls() ?? throw new ValidationException(['_form' => 'M-Pesa is not set up for this school yet.']);
+        $enrolmentId = (int) $enrolment['id'];
         $values = [
             'branch_id' => (int) $enrolment['branch_id'],
             'enrolment_id' => $enrolmentId,
             'phone' => $phone,
-            'amount' => Money::toDecimal((int) $amount),
+            'amount' => Money::toDecimal($amount),
             'account_ref' => (string) $enrolment['learner_no'],
-            'requested_by_user_id' => $this->auth->id(),
+            'requested_by_user_id' => $userId,
         ];
         try {
-            $response = $this->daraja->stkPush($credentials, $phone, intdiv((int) $amount, 100), (string) $enrolment['learner_no'], 'Course fees', $urls['stk']);
+            $response = $this->daraja->stkPush($credentials, $phone, intdiv($amount, 100), (string) $enrolment['learner_no'], 'Course fees', $urls['stk']);
         } catch (DarajaException $e) {
             $id = $this->requests->create($values + [
                 'mpesa_stk_status_id' => $this->lookups->idFor('mpesa_stk_statuses', 'failed'),
                 'result_desc' => mb_substr($e->getMessage(), 0, 255),
                 'completed_at' => gmdate('Y-m-d H:i:s'),
             ]);
-            $this->audit->record('stk_push', 'enrolment', $enrolmentId, ['stk_request_id' => $id, 'amount' => $values['amount'], 'ok' => false]);
+            $this->audit->record('stk_push', 'enrolment', $enrolmentId, ['stk_request_id' => $id, 'amount' => $values['amount'], 'ok' => false] + $auditExtra);
             throw new ValidationException(['_form' => $e->getMessage()]);
         }
         $id = $this->requests->create($values + [
@@ -91,7 +120,7 @@ final class StkPushService
             'merchant_request_id' => mb_substr($response['merchant_request_id'], 0, 64),
             'checkout_request_id' => mb_substr($response['checkout_request_id'], 0, 64),
         ]);
-        $this->audit->record('stk_push', 'enrolment', $enrolmentId, ['stk_request_id' => $id, 'amount' => $values['amount'], 'phone' => $phone, 'ok' => true]);
+        $this->audit->record('stk_push', 'enrolment', $enrolmentId, ['stk_request_id' => $id, 'amount' => $values['amount'], 'phone' => $phone, 'ok' => true] + $auditExtra);
         return $id;
     }
 

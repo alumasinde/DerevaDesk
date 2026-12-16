@@ -28,6 +28,12 @@
         <dt class="text-asphalt-600">Provisional</dt><dd>{{ learner.provisional_licence_no ?? 'Not given' }}{% if learner.provisional_expires_on %}, expires {{ learner.provisional_expires_on|date('j M Y') }}{% endif %}</dd>
         <dt class="text-asphalt-600">Added</dt><dd>{{ learner.created_at|local_date }}</dd>
       </dl>
+      {% if can('learners.send_link') and not learner.deleted_at and enrolments is not empty %}
+        <div class="mt-4 border-t border-asphalt-200 pt-3 text-sm">
+          <p class="text-asphalt-600">{% if link %}Own link sent {{ link.created_at|local_date }}, works until {{ link.expires_at|local_date }}{% if link.last_used_at %}, last opened {{ link.last_used_at|local_datetime }}{% endif %}.{% else %}The learner can see their balance and lessons, and pay, from their own link.{% endif %}</p>
+          <div class="mt-2">{% include 'components/confirm.twig' with {action: path('learners.link', {school: school.slug, id: learner.id}), label: link ? 'Send a new link' : 'Send their link by SMS', style: 'secondary', message: link ? 'Send a new link? The old one stops working.' : 'Send the learner their own link by SMS?'} %}</div>
+        </div>
+      {% endif %}
     {% endblock %}
   {% endembed %}
   <div class="flex flex-col gap-4 lg:col-span-2">
