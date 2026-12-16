@@ -30,7 +30,7 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | --- | --- | --- |
 | `school_statuses` | `schools.school_status_id` | trial, active, suspended, cancelled |
 | `plans` | `schools.plan_id` | starter, standard, multi_branch (with price per branch, car limit and features; see below) |
-| `licence_classes` | `courses`, `vehicles`, `instructor_licence_classes` | NTSA licence classes A to G and their sub-classes; confirm the current NTSA list before seeding |
+| `licence_classes` | `courses`, `vehicles`, `instructor_licence_classes` | NTSA licence categories AM to G from the Third Schedule of the Traffic (Driving Schools, Driving Instructors and Driving Licences) Rules, Cap. 403 |
 | `genders` | `learners.gender_id` (optional) | female, male, prefer_not_to_say |
 | `id_document_types` | `learners.id_document_type_id` | national_id, passport, alien_id, birth_certificate |
 | `enrolment_statuses` | `enrolments.enrolment_status_id` | active, completed, withdrawn, on_hold |

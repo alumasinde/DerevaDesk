@@ -25,6 +25,15 @@ final class SchemaTest extends IntegrationTestCase
         self::assertSame($templates, (int) $this->db->value('SELECT COUNT(*) FROM roles WHERE school_id IS NULL'));
     }
 
+    public function testLicenceClassesMatchTheThirdSchedule(): void
+    {
+        $codes = array_column($this->db->all('SELECT code FROM licence_classes WHERE deleted_at IS NULL ORDER BY sort_order'), 'code');
+        $expected = ['AM', 'A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C', 'CE', 'CD', 'D1', 'D2', 'D3', 'D4', 'DE', 'E', 'F', 'G'];
+        self::assertEqualsCanonicalizing($expected, $codes);
+        self::assertSame('A1 Light motorcycle', $this->db->value("SELECT name FROM licence_classes WHERE code = 'A1'"));
+        self::assertSame('A3 Three-wheeler', $this->db->value("SELECT name FROM licence_classes WHERE code = 'A3'"));
+    }
+
     public function testNoEnumColumnsAndNamesAreSplit(): void
     {
         $schema = (string) $this->db->value('SELECT DATABASE()');
