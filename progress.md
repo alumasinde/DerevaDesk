@@ -123,6 +123,12 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 - [x] Database backups encrypted with AES-256; bin/decrypt-backup restores them
 - [ ] Fill in the legal placeholders in .env and set the first versions (owner's decision; see docs/15-privacy-and-consent.md)
 
+## Production audit (16 December 2026)
+
+- [x] Security and bug review of the whole codebase; findings and fixes in docs/AUDIT-2026-12-16.md
+- [ ] Set TRUSTED_PROXIES and MPESA_ALLOWED_IPS on the server, then run bin/preflight
+- [ ] Daraja sandbox run end to end, a browser look-through, and a lawyer's read of the legal texts
+
 ## Later features
 
 - [ ] Online theory tests in English and Swahili
