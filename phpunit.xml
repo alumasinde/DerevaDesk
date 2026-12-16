@@ -24,6 +24,9 @@
         <env name="APP_DEBUG" value="false" force="true"/>
         <env name="APP_NAME" value="DerevaDesk"/>
         <env name="APP_URL" value="http://localhost"/>
+        <env name="APP_KEY" value="base64:dGVzdC1vbmx5LWtleS1ub3QtYS1zZWNyZXQtMDEyMzQ1Njc4OQ=="/>
+        <env name="SMS_PROVIDER" value="log" force="true"/>
+        <env name="MPESA_CALLBACK_BASE_URL" value="https://school.example.test"/>
         <env name="DB_HOST" value="127.0.0.1"/>
         <env name="DB_PORT" value="3306"/>
         <env name="DB_DATABASE" value="derevadesk_test"/>

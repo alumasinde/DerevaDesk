@@ -26,6 +26,7 @@ final class Request
         public readonly array $body = [],
         private readonly array $headers = [],
         public readonly array $server = [],
+        public readonly string $rawBody = '',
     ) {
     }
 
@@ -50,7 +51,12 @@ final class Request
             $body = $parsed;
         }
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
-        return new self($method, self::normalisePath($path), $_GET, $body, $headers, array_map('strval', array_filter($_SERVER, 'is_scalar')));
+        // JSON bodies (Daraja callbacks) are kept raw, capped at 64 KB.
+        $raw = '';
+        if ($method === 'POST' && str_contains(strtolower($headers['content-type'] ?? ''), 'json')) {
+            $raw = (string) file_get_contents('php://input', false, null, 0, 65536);
+        }
+        return new self($method, self::normalisePath($path), $_GET, $body, $headers, array_map('strval', array_filter($_SERVER, 'is_scalar')), $raw);
     }
 
     public static function normalisePath(string $path): string

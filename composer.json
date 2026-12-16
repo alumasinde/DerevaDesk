@@ -5,10 +5,12 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.2",
+        "ext-curl": "*",
         "ext-intl": "*",
         "ext-mbstring": "*",
         "ext-pdo": "*",
         "ext-pdo_mysql": "*",
+        "ext-sodium": "*",
         "monolog/monolog": "^3.9",
         "twig/twig": "^3.21",
         "vlucas/phpdotenv": "^5.6"

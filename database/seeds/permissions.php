@@ -84,6 +84,7 @@ return [
         'mpesa.callbacks_view' => ['View M-Pesa callbacks', 0],
         'mpesa.match' => ['Match M-Pesa payments by hand', 0],
         'mpesa.unmatch' => ['Undo M-Pesa matches', 1],
+        'mpesa.dismiss' => ['Mark M-Pesa payments as not school fees', 1],
         'mpesa.credentials_manage' => ['Manage Daraja credentials', 1],
     ]],
     'lessons' => ['Lessons', 0, [

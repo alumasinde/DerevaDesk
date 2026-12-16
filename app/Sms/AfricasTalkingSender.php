@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Sms;
+
+use App\Core\Config;
+use App\Support\HttpClient;
+
+/**
+ * Africa's Talking bulk SMS (SMS_PROVIDER=africastalking). AT_ENVIRONMENT=sandbox
+ * sends to the AT simulator only; production sends real messages and costs money.
+ */
+final class AfricasTalkingSender implements SmsSender
+{
+    private const URLS = [
+        'sandbox' => 'https://api.sandbox.africastalking.com/version1/messaging',
+        'production' => 'https://api.africastalking.com/version1/messaging',
+    ];
+
+    /** AT recipient status codes that mean the message was accepted. */
+    private const ACCEPTED = [100, 101, 102];
+
+    public function __construct(private readonly HttpClient $http, private readonly Config $config)
+    {
+    }
+
+    public function name(): string
+    {
+        return 'africastalking';
+    }
+
+    public function send(string $phone, string $message, ?string $senderId): SmsResult
+    {
+        $username = $this->config->string('AT_USERNAME');
+        $apiKey = $this->config->string('AT_API_KEY');
+        if ($username === '' || $apiKey === '') {
+            return new SmsResult(false, null, '0.0000', 'AT_USERNAME and AT_API_KEY are not set.', true);
+        }
+        $environment = $this->config->string('AT_ENVIRONMENT', 'sandbox') === 'production' ? 'production' : 'sandbox';
+        $params = ['username' => $username, 'to' => '+' . $phone, 'message' => $message];
+        if ($senderId !== null && $senderId !== '' && $environment === 'production') {
+            $params['from'] = $senderId;
+        }
+        $response = $this->http->request('POST', self::URLS[$environment], [
+            'Accept' => 'application/json',
+            'Content-Type' => 'application/x-www-form-urlencoded',
+            'apiKey' => $apiKey,
+        ], http_build_query($params), 20);
+
+        if ($response->error !== null) {
+            return new SmsResult(false, null, '0.0000', 'Network: ' . $response->error, true);
+        }
+        $recipient = $response->json()['SMSMessageData']['Recipients'][0] ?? null;
+        if (!is_array($recipient)) {
+            $text = trim(strip_tags($response->body));
+            return new SmsResult(false, null, '0.0000', 'HTTP ' . $response->status . ': ' . mb_substr($text, 0, 150), $response->status >= 500 || $response->status === 429);
+        }
+        $cost = self::cost((string) ($recipient['cost'] ?? '0'));
+        if (in_array((int) ($recipient['statusCode'] ?? 0), self::ACCEPTED, true)) {
+            return new SmsResult(true, (string) ($recipient['messageId'] ?? ''), $cost);
+        }
+        return new SmsResult(false, ($recipient['messageId'] ?? 'None') === 'None' ? null : (string) $recipient['messageId'], $cost, mb_substr((string) ($recipient['status'] ?? 'Rejected'), 0, 150));
+    }
+
+    /** "KES 0.8000" to "0.8000". */
+    public static function cost(string $text): string
+    {
+        if (preg_match('/(\d+(?:\.\d+)?)/', $text, $m) !== 1) {
+            return '0.0000';
+        }
+        return number_format((float) $m[1], 4, '.', '');
+    }
+}

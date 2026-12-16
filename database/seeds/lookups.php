@@ -75,6 +75,7 @@ return [
         ['account_number', 'Account number'],
         ['phone', 'Phone'],
         ['manual', 'Manual'],
+        ['stk', 'STK push request'],
     ],
     'test_results' => [
         ['pending', 'Pending'],
@@ -98,5 +99,45 @@ return [
         ['role_revoke', 'Role removed'],
         ['password_reset', 'Password reset'],
         ['password_change', 'Password changed'],
+        ['refund', 'Refunded'],
+        ['unmatch', 'Match undone'],
+        ['dismiss', 'Dismissed'],
+        ['stk_push', 'M-Pesa request sent'],
+    ],
+    'mpesa_environments' => [
+        ['sandbox', 'Sandbox (testing)', 'Daraja sandbox. No real money moves.'],
+        ['production', 'Live', 'Real M-Pesa payments.'],
+    ],
+    'mpesa_shortcode_types' => [
+        ['paybill', 'Paybill', 'Learners pay to a Paybill number with their learner number as the account.'],
+        ['till', 'Till (Buy Goods)', 'Learners pay to a Till number; payments are matched by phone.'],
+    ],
+    'mpesa_callback_types' => [
+        ['stk', 'STK push result'],
+        ['c2b_validation', 'Paybill or Till validation'],
+        ['c2b_confirmation', 'Paybill or Till payment'],
+    ],
+    'mpesa_stk_statuses' => [
+        ['pending', 'Waiting for the PIN'],
+        ['paid', 'Paid'],
+        ['failed', 'Not paid'],
+    ],
+    'refund_methods' => [
+        ['cash', 'Cash'],
+        ['mpesa', 'M-Pesa'],
+        ['bank', 'Bank'],
+    ],
+    'sms_statuses' => [
+        ['queued', 'Queued'],
+        ['sent', 'Sent'],
+        ['delivered', 'Delivered'],
+        ['failed', 'Failed'],
+    ],
+    'sms_types' => [
+        ['receipt', 'Receipt'],
+        ['reminder', 'Reminder'],
+        ['alert', 'Alert'],
+        ['one_time_code', 'One-time code'],
+        ['other', 'Other'],
     ],
 ];

@@ -25,6 +25,9 @@ final class Kernel
         'csrf' => \App\Middleware\VerifyCsrfToken::class,
     ];
 
+    /** @var array<string, object> services replaced in tests (HTTP client, SMS sender) */
+    private array $overrides = [];
+
     public function __construct(
         public readonly string $basePath,
         public readonly Config $config,
@@ -67,7 +70,26 @@ final class Kernel
         $c->set(Session::class, $session);
         $c->set(Container::class, $c);
         $c->set(\App\Support\LocalTime::class, new \App\Support\LocalTime($this->config->identity()['timezone']));
+        $c->factory(Encrypter::class, fn (): Encrypter => Encrypter::fromConfig($this->config));
+        $c->factory(\App\Support\HttpClient::class, static fn (): \App\Support\HttpClient => new \App\Support\CurlHttpClient());
+        $c->factory(\App\Sms\SmsSender::class, fn (Container $c): \App\Sms\SmsSender => match ($this->config->string('SMS_PROVIDER', 'log')) {
+            'africastalking' => $c->get(\App\Sms\AfricasTalkingSender::class),
+            default => $c->get(\App\Sms\LogSmsSender::class),
+        });
+        foreach ($this->overrides as $id => $instance) {
+            $c->set($id, $instance);
+        }
         return $c;
+    }
+
+    /** Replaces a service in every container this kernel builds (tests only); null removes it. */
+    public function override(string $id, ?object $instance): void
+    {
+        if ($instance === null) {
+            unset($this->overrides[$id]);
+            return;
+        }
+        $this->overrides[$id] = $instance;
     }
 
     public function handle(Request $request, Session $session): Response
@@ -96,8 +118,12 @@ final class Kernel
         $request->withRouteParams($match['params']);
         $request->withAttribute('route_name', $match['route']['name']);
 
+        // Only the M-Pesa callback routes opt out of CSRF (marker `nocsrf`); they
+        // check their own per-school token, IP allow list and payload shape instead.
         $middleware = $match['route']['middleware'];
-        if (!$request->isGet()) {
+        $skipCsrf = in_array('nocsrf', $middleware, true);
+        $middleware = array_values(array_diff($middleware, ['nocsrf']));
+        if (!$request->isGet() && !$skipCsrf) {
             array_unshift($middleware, 'csrf');
         }
         [$class, $method] = $match['route']['handler'];
