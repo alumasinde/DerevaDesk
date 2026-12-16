@@ -10,7 +10,7 @@ These docs turn the DerevaDesk product spec (16 December 2026) into the referenc
 6. [Data model](06-data-model.md): tables, fields and database portability.
 7. [Architecture and conventions](07-architecture.md): how the code is laid out and why.
 8. [Build plan](08-build-plan.md): the order of work, phase by phase.
-9. [Contributing and CI](09-contributing-and-ci.md): how to set up, write and ship code.
+9. [Contributing and CI](09-contributing-and-ci.md): Docker setup, coding rules, CI and releases.
 10. [Risks and open questions](10-risks-and-open-questions.md): what could go wrong and what is still undecided.
 11. [Roles and permissions](11-roles-and-permissions.md): dynamic roles and the permission catalogue.
 

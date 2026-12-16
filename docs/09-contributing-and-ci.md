@@ -7,21 +7,53 @@
 - A change to scope, data or architecture updates the matching doc in `docs/` in the same commit.
 - `main` must stay green: CI runs on every push.
 
-## Local setup (Proposed, once code exists)
+## Docker
 
-Requirements: PHP 8.2 with `pdo_mysql`, `mbstring`, `intl` and `openssl`; Composer; MariaDB 10.11 or MySQL 8; the Tailwind standalone CLI.
+DerevaDesk uses Docker for local development and CI, so every developer and every CI run uses the same PHP version, extensions and databases. The files are added in Phase 1, before any feature code.
+
+### Services (Proposed)
+
+| Service | Image | Purpose |
+| --- | --- | --- |
+| `app` | Built from `Dockerfile`: `php:8.2-apache` with `pdo_mysql`, `intl`, `mbstring`, `opcache`, Composer; document root `public/` | Runs the app on http://localhost:8080 |
+| `mariadb` | `mariadb:10.11` | Default database, named volume `mariadb-data` |
+| `mysql` | `mysql:8.0` (Compose profile `mysql`) | Second database for portability checks, named volume `mysql-data` |
+| `mailpit` | `axllent/mailpit` | Catches outgoing mail locally, web UI on port 8025 |
+| `tailwind` | Small image with the pinned Tailwind standalone CLI | Rebuilds `public/assets/app.css` on change |
+| `cron` | Same image as `app` | Runs `bin/cron` every minute |
+
+SMS and M-Pesa use sandbox settings in `.env` locally: Africa's Talking sandbox and the Daraja sandbox. Daraja callbacks need a public URL, so use a tunnel during M-Pesa work.
+
+### Local setup
 
 ```bash
 git clone https://github.com/alumasinde/DerevaDesk.git
 cd DerevaDesk
+cp .env.example .env               # DB_HOST=mariadb for Docker
+docker compose up -d               # app, mariadb, mailpit, tailwind, cron
+docker compose exec app composer install
+docker compose exec app php bin/migrate
+docker compose exec app php bin/seed
+# open http://localhost:8080
+
+# run tests against MySQL 8 as well
+docker compose --profile mysql up -d mysql
+docker compose exec -e DB_HOST=mysql app vendor/bin/phpunit
+```
+
+Shortcuts (`make up`, `make test`, `make migrate`, `make shell`) wrap these commands.
+
+### Without Docker
+
+Requirements: PHP 8.2 with `pdo_mysql`, `mbstring`, `intl` and `openssl`; Composer; MariaDB 10.11 or MySQL 8; the Tailwind standalone CLI.
+
+```bash
 composer install
 cp .env.example .env          # set DB_* and APP_KEY
-php bin/migrate               # create tables and seed roles
+php bin/migrate && php bin/seed
 ./tailwindcss -i resources/css/app.css -o public/assets/app.css --watch
 php -S localhost:8000 -t public
 ```
-
-The Tailwind standalone CLI avoids needing Node.js on servers and in CI.
 
 ## Coding rules
 
@@ -48,7 +80,7 @@ The Tailwind standalone CLI avoids needing Node.js on servers and in CI.
 
 ## CI (GitHub Actions)
 
-CI runs lint, migrations and tests on MariaDB and MySQL 8, and builds Tailwind. A proposed workflow shape:
+CI runs lint, migrations and tests on MariaDB and MySQL 8, builds Tailwind, and checks the Docker image builds. A proposed workflow shape:
 
 ```yaml
 name: CI
@@ -92,10 +124,21 @@ jobs:
       - run: ./tailwindcss -i resources/css/app.css -o public/assets/app.css --minify
 ```
 
+A third job checks that the Docker image still builds:
+
+```yaml
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target production -t derevadesk:ci .
+```
+
 The workflow file is added in Phase 1 with the first code. Pin the Tailwind CLI version once one is chosen, rather than downloading `latest`.
 
 ## Releases (Proposed)
 
-- Deploy from `main` to the VPS with a script that pulls, runs `composer install --no-dev`, runs migrations, builds CSS and clears the Twig cache.
-- Back up the database before each migration in production.
+- Build the production image (multi-stage `Dockerfile`: Composer install with `--no-dev`, Tailwind build, then a slim PHP 8.2 Apache image with only `app`, `public`, `vendor` and `resources/views`).
+- Deploy from `main` to the VPS: pull the new image, back up the database, run migrations in a one-off container, then restart `app` and `cron` with Docker Compose.
 - Maintenance mode (503 page) during migrations that lock large tables.
+- `storage/logs` and uploaded files live on named volumes so a new image never loses them.

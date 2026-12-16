@@ -1,6 +1,6 @@
 # Build plan
 
-Each phase ends with something a real school can use, so pilots can start after Phase 2. CI, tests and migrations follow the ticket254 setup from the start.
+Each phase ends with something a real school can use, so pilots can start after Phase 2. Docker, CI, tests and migrations are in place from the first commit of code, following the ticket254 setup. Progress is tracked in [progress.md](../progress.md).
 
 | Phase | Name | Delivers |
 | --- | --- | --- |
@@ -23,12 +23,13 @@ Exit: two signed pilots and notes from five owners. If owners will not pay month
 
 Work list (Proposed order):
 
-1. Project skeleton: front controller, router, PDO, `.env` with configurable names, Twig with the `app` global, Tailwind build with the brand tokens, error pages, Monolog, CI on MariaDB and MySQL 8.
-2. Migrations runner and the first tables: lookup tables and their seeds, schools, branches, users (split names), RBAC tables with the permission catalogue and role templates, settings, audit_log.
-3. Login, sessions, CSRF, rate limits, tenant middleware, permission middleware, and the owner's role editor (create roles, tick permissions, assign by branch).
-4. Component library: button, search, table, form fields, feedback.
-5. Courses, learners, enrolments and payment plans.
-6. Manual payments (cash, bank) with receipts and balances.
+1. Docker Compose dev setup (app, MariaDB 10.11, MySQL 8, Mailpit, Tailwind watcher) and the GitHub Actions workflow, before any feature code.
+2. Project skeleton: front controller, router, PDO, `.env` with configurable names, Twig with the `app` global, Tailwind build with the brand tokens, error pages, Monolog, CI on MariaDB and MySQL 8.
+3. Migrations runner and the first tables: lookup tables and their seeds, schools, branches, users (split names), RBAC tables with the permission catalogue and role templates, settings, audit_log.
+4. Login, sessions, CSRF, rate limits, tenant middleware, permission middleware, and the owner's role editor (create roles, tick permissions, assign by branch).
+5. Component library: button, search, table, form fields, feedback.
+6. Courses, learners, enrolments and payment plans.
+7. Manual payments (cash, bank) with receipts and balances.
 
 Exit: a pilot school can enrol learners and record cash payments.
 

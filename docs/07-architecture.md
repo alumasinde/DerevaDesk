@@ -12,7 +12,8 @@ The stack is vanilla PHP 8.2 with Twig views, Tailwind CSS, and MariaDB or MySQL
 | No page reloads | HTMX: forms, search, filters and paging swap only the part that changed |
 | Database | MariaDB 10.11 and MySQL 8, one schema that runs on both |
 | Composer | Twig, phpdotenv, Monolog, PHPUnit, an SMS client; nothing heavier |
-| CI | GitHub Actions: lint, migrate and test on MariaDB and MySQL 8, Tailwind build |
+| Docker | Docker Compose for development; one app image (PHP 8.2 with Apache) used in CI and production |
+| CI | GitHub Actions: lint, migrate and test on MariaDB and MySQL 8, Tailwind build, Docker image build |
 
 No framework. Adding a Composer package beyond this list needs a reason written in the commit message.
 
@@ -204,7 +205,7 @@ Speed targets: under 200 ms server time on main pages, no query without an index
 
 ## Hosting
 
-One VPS to start, with daily database backups off the server. Front end is server-rendered pages that work on a cheap Android phone; there is no app to install.
+One VPS to start, running the app image with Docker Compose, with daily database backups off the server. The database can run in a container with a named volume or as a managed MariaDB or MySQL 8 server; the app only needs the `DB_*` values in `.env`. Front end is server-rendered pages that work on a cheap Android phone; there is no app to install.
 
 ## Logging and errors
 

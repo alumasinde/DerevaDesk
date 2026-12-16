@@ -25,7 +25,8 @@ Most of Kenya's 1,391 driving schools are small. They track learners in exercise
 | No page reloads | HTMX swaps only the part of the page that changed |
 | Database | MariaDB 10.11 and MySQL 8, one schema that runs on both |
 | Composer | Twig, phpdotenv, Monolog, PHPUnit, an SMS client; nothing heavier |
-| CI | GitHub Actions: lint, migrate and test on MariaDB and MySQL 8, Tailwind build |
+| Docker | Docker Compose for local development (PHP 8.2 with Apache, MariaDB 10.11, MySQL 8, Mailpit); same image for production |
+| CI | GitHub Actions: lint, migrate and test on MariaDB and MySQL 8, Tailwind build, Docker image build |
 
 Code follows Repository → Service → Controller layers, with SQL only in repositories, CSRF on every state-changing route, and soft deletes everywhere. Other house rules:
 
@@ -46,13 +47,18 @@ Code follows Repository → Service → Controller layers, with SQL only in repo
 | [Data model](docs/06-data-model.md) | Tables, lookup tables, key fields, MariaDB and MySQL 8 portability rules |
 | [Architecture and conventions](docs/07-architecture.md) | Layers, routing, multi-tenancy, M-Pesa flow, jobs, security, speed |
 | [Build plan](docs/08-build-plan.md) | Phases 0 to 5 and what each delivers |
-| [Contributing and CI](docs/09-contributing-and-ci.md) | Local setup, coding rules, commits, GitHub Actions |
+| [Contributing and CI](docs/09-contributing-and-ci.md) | Docker setup, coding rules, commits, GitHub Actions, releases |
 | [Risks and open questions](docs/10-risks-and-open-questions.md) | Risks with fallbacks, open questions, sources |
 | [Roles and permissions](docs/11-roles-and-permissions.md) | Dynamic roles, scopes, and the full permission catalogue |
 
 The [docs index](docs/README.md) lists the same files with a reading order.
 
+## Progress
+
+See [progress.md](progress.md) for every phase and feature as a checklist.
+
 ## Repository rules
 
 - Work lands on `main` directly. There are no feature branches for now.
 - Docs come first: a change to scope, data or architecture updates the matching doc in the same commit.
+- A finished feature is ticked in `progress.md` in the same commit.
