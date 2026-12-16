@@ -14,6 +14,17 @@ services:
     depends_on:
       mariadb: { condition: service_healthy }
 
+  # Background jobs (M-Pesa matching, SMS, reminders). bin/cron takes a lock, so runs never overlap.
+  cron:
+    image: derevadesk:latest
+    restart: unless-stopped
+    env_file: [.env]
+    volumes: ["app-logs:/var/www/html/storage/logs"]
+    entrypoint: ["sh", "-c", "while true; do php /var/www/html/bin/cron; sleep 60; done"]
+    depends_on:
+      app: { condition: service_started }
+      mariadb: { condition: service_healthy }
+
   mariadb:
     image: mariadb:10.11
     restart: unless-stopped

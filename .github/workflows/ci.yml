@@ -48,7 +48,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
-          extensions: pdo_mysql, intl, mbstring
+          extensions: pdo_mysql, intl, mbstring, curl, sodium
           coverage: none
           tools: composer:v2
       - name: Validate composer.json
@@ -65,6 +65,11 @@ jobs:
         run: php bin/migrate && php bin/migrate
       - name: Seed (twice) and add the demo school
         run: php bin/seed && php bin/seed && php bin/seed --demo
+      - name: Background jobs run once (log SMS only)
+        run: php bin/cron
+        env:
+          APP_KEY: ci-only-key-not-a-secret-0123456789abcdef
+          SMS_PROVIDER: log
       - name: Tests
         run: vendor/bin/phpunit
 

@@ -14,6 +14,17 @@ services:
     depends_on:
       mariadb: { condition: service_healthy }
 
+  # Background jobs: M-Pesa matching, SMS queue, reminders, balance checks. Runs bin/cron every minute.
+  cron:
+    build: { context: ., target: dev }
+    volumes: [".:/var/www/html"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DB_HOST: ${DB_HOST:-mariadb}
+    entrypoint: ["sh", "-c", "while true; do php /var/www/html/bin/cron; sleep 60; done"]
+    depends_on:
+      mariadb: { condition: service_healthy }
+
   mariadb:
     image: mariadb:10.11
     environment:
