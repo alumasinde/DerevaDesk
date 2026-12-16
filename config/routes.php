@@ -23,7 +23,9 @@ use App\Controllers\MpesaSettingsController;
 use App\Controllers\PaymentController;
 use App\Controllers\PlatformBillingController;
 use App\Controllers\PlatformController;
+use App\Controllers\PlatformLookupController;
 use App\Controllers\PlatformSchoolController;
+use App\Controllers\PlatformStaffController;
 use App\Controllers\PlatformStatusController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
@@ -81,6 +83,8 @@ return static function (Router $r): void {
         $r->post('/support/end', [PlatformController::class, 'endSupport'], 'platform.support.end');
 
         $r->get('/schools', [PlatformSchoolController::class, 'index'], 'platform.schools', ['can:platform.schools.view']);
+        $r->get('/schools/new', [PlatformSchoolController::class, 'create'], 'platform.schools.create', ['can:platform.schools.create']);
+        $r->post('/schools', [PlatformSchoolController::class, 'store'], 'platform.schools.store', ['can:platform.schools.create']);
         $r->get('/schools/{id}', [PlatformSchoolController::class, 'show'], 'platform.schools.show', ['can:platform.schools.view']);
         $r->get('/schools/{id}/edit', [PlatformSchoolController::class, 'edit'], 'platform.schools.edit', ['can:platform.schools.update']);
         $r->post('/schools/{id}', [PlatformSchoolController::class, 'update'], 'platform.schools.update', ['can:platform.schools.update']);
@@ -92,6 +96,9 @@ return static function (Router $r): void {
         $r->post('/schools/{id}/credit', [PlatformSchoolController::class, 'adjustCredit'], 'platform.schools.credit', ['can:platform.sms_credit.adjust']);
         $r->post('/schools/{id}/notes', [PlatformSchoolController::class, 'addNote'], 'platform.schools.notes', ['can:platform.support.notes_manage']);
         $r->post('/notes/{id}/delete', [PlatformSchoolController::class, 'deleteNote'], 'platform.notes.delete', ['can:platform.support.notes_manage']);
+        $r->get('/schools/{id}/delete', [PlatformSchoolController::class, 'confirmDelete'], 'platform.schools.delete', ['can:platform.schools.delete']);
+        $r->post('/schools/{id}/delete', [PlatformSchoolController::class, 'delete'], 'platform.schools.destroy', ['can:platform.schools.delete']);
+        $r->post('/schools/{id}/restore', [PlatformSchoolController::class, 'restore'], 'platform.schools.restore', ['can:platform.schools.restore']);
         $r->post('/schools/{id}/support', [PlatformSchoolController::class, 'support'], 'platform.schools.support', ['can:platform.schools.impersonate']);
 
         $r->get('/plans', [PlatformBillingController::class, 'plans'], 'platform.plans', ['can:platform.plans.view']);
@@ -104,6 +111,31 @@ return static function (Router $r): void {
         $r->get('/payments', [PlatformBillingController::class, 'payments'], 'platform.payments', ['can:platform.invoices.view|platform.payments.match']);
         $r->post('/payments/{id}/match', [PlatformBillingController::class, 'match'], 'platform.payments.match', ['can:platform.payments.match']);
         $r->post('/payments/{id}/dismiss', [PlatformBillingController::class, 'dismiss'], 'platform.payments.dismiss', ['can:platform.payments.match']);
+
+        $r->get('/staff', [PlatformStaffController::class, 'index'], 'platform.staff', ['can:platform.staff.view']);
+        $r->get('/staff/new', [PlatformStaffController::class, 'create'], 'platform.staff.create', ['can:platform.staff.create']);
+        $r->post('/staff', [PlatformStaffController::class, 'store'], 'platform.staff.store', ['can:platform.staff.create']);
+        $r->get('/staff/{id}', [PlatformStaffController::class, 'show'], 'platform.staff.show', ['can:platform.staff.view']);
+        $r->get('/staff/{id}/edit', [PlatformStaffController::class, 'edit'], 'platform.staff.edit', ['can:platform.staff.update']);
+        $r->post('/staff/{id}', [PlatformStaffController::class, 'update'], 'platform.staff.update', ['can:platform.staff.update']);
+        $r->post('/staff/{id}/active', [PlatformStaffController::class, 'setActive'], 'platform.staff.active', ['can:platform.staff.deactivate']);
+        $r->get('/staff/{id}/password', [PlatformStaffController::class, 'editPassword'], 'platform.staff.password', ['can:platform.staff.reset_password']);
+        $r->post('/staff/{id}/password', [PlatformStaffController::class, 'resetPassword'], 'platform.staff.password.update', ['can:platform.staff.reset_password']);
+        $r->post('/staff/{id}/roles', [PlatformStaffController::class, 'assignRole'], 'platform.staff.roles.assign', ['can:platform.staff.assign_roles']);
+        $r->post('/staff/{id}/roles/{assignmentId}/revoke', [PlatformStaffController::class, 'revokeRole'], 'platform.staff.roles.revoke', ['can:platform.staff.assign_roles']);
+
+        $r->get('/roles', [PlatformStaffController::class, 'roles'], 'platform.roles', ['can:platform.roles.view']);
+        $r->get('/roles/new', [PlatformStaffController::class, 'createRole'], 'platform.roles.create', ['can:platform.roles.create']);
+        $r->post('/roles', [PlatformStaffController::class, 'storeRole'], 'platform.roles.store', ['can:platform.roles.create']);
+        $r->get('/roles/{id}', [PlatformStaffController::class, 'editRole'], 'platform.roles.edit', ['can:platform.roles.view']);
+        $r->post('/roles/{id}', [PlatformStaffController::class, 'updateRole'], 'platform.roles.update', ['can:platform.roles.update']);
+        $r->post('/roles/{id}/delete', [PlatformStaffController::class, 'deleteRole'], 'platform.roles.delete', ['can:platform.roles.delete']);
+
+        $r->get('/lookups', [PlatformLookupController::class, 'index'], 'platform.lookups', ['can:platform.lookups.view']);
+        $r->get('/lookups/{table}', [PlatformLookupController::class, 'show'], 'platform.lookups.show', ['can:platform.lookups.view']);
+        $r->post('/lookups/{table}', [PlatformLookupController::class, 'store'], 'platform.lookups.store', ['can:platform.lookups.create']);
+        $r->get('/lookups/{table}/{id}/edit', [PlatformLookupController::class, 'edit'], 'platform.lookups.edit', ['can:platform.lookups.update']);
+        $r->post('/lookups/{table}/{id}', [PlatformLookupController::class, 'update'], 'platform.lookups.update', ['can:platform.lookups.update']);
 
         $r->get('/health', [PlatformController::class, 'health'], 'platform.health', ['can:platform.health.view']);
         $r->post('/maintenance', [PlatformController::class, 'maintenance'], 'platform.maintenance', ['can:platform.maintenance.toggle']);

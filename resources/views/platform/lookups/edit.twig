@@ -1,0 +1,17 @@
+{% extends 'layouts/platform.twig' %}
+{% set f = old ?: value %}
+{% block title %}Edit {{ value.name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Edit ' ~ value.name, subtitle: list.name ~ ' · code ' ~ value.code, back_href: path('platform.lookups.show', {table: list.key}), back_label: list.name} %}{% endembed %}
+<form method="post" action="{{ path('platform.lookups.update', {table: list.key, id: value.id}) }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'name', label: 'Name', value: f.name ?? '', required: true, maxlength: 100, hint: 'Every school sees the new name straight away.'} %}
+  {% include 'components/field.twig' with {name: 'description', label: 'Description', value: f.description ?? '', maxlength: 255} %}
+  {% include 'components/field.twig' with {name: 'sort_order', label: 'Position', type: 'number', value: f.sort_order ?? 0, required: true, hint: 'Lower numbers come first.'} %}
+  {% if list.open %}
+    {% include 'components/checkbox.twig' with {name: 'is_active', value: '1', label: 'Switched on', hint: 'A value switched off is no longer offered. Records that already use it keep it.', checked: (f.is_active ?? 1) in [1, '1']} only %}
+  {% endif %}
+  <div>{% include 'components/button.twig' with {label: 'Save'} only %}</div>
+</form>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% embed 'components/table.twig' with {page: members, url: 'platform.staff', params: {}, empty_title: 'No platform staff match.'} %}
+  {% block head %}<th class="px-4 py-2">Name</th><th class="px-4 py-2">Phone</th><th class="px-4 py-2">Roles</th><th class="px-4 py-2">Last login</th>{% endblock %}
+  {% block row %}
+    <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('platform.staff.show', {id: item.id}) }}">{{ item|person_name }}</a>
+      {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Switched off'} only %}{% endif %}
+      {% if item.email %}<br><span class="text-asphalt-500">{{ item.email }}</span>{% endif %}</td>
+    <td class="px-4 py-2">{{ item.phone|phone }}</td>
+    <td class="px-4 py-2">{{ item.role_names ?? 'No role' }}</td>
+    <td class="px-4 py-2">{{ item.last_login_at ? item.last_login_at|local_datetime : 'Never' }}</td>
+  {% endblock %}
+{% endembed %}

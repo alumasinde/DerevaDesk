@@ -11,6 +11,7 @@
         {% include 'components/button.twig' with {label: 'Open as support (read-only)', style: 'secondary'} only %}
       </form>
     {% endif %}
+    {% if can('platform.schools.delete') %}{% include 'components/button.twig' with {label: 'Delete school', style: 'danger', href: path('platform.schools.delete', {id: account.id})} only %}{% endif %}
   {% endblock %}
 {% endembed %}
 {% include 'components/form_errors.twig' %}

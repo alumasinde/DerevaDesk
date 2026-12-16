@@ -14,11 +14,34 @@ final class PermissionRepository extends Repository
      */
     public function schoolCatalogue(): array
     {
+        return $this->catalogue(false);
+    }
+
+    /**
+     * Platform permissions grouped by module, for the platform role editor.
+     *
+     * @return list<array{module: array<string, mixed>, permissions: list<array<string, mixed>>}>
+     */
+    public function platformCatalogue(): array
+    {
+        return $this->catalogue(true);
+    }
+
+    /** @return list<int> */
+    public function platformPermissionIds(): array
+    {
+        return array_map('intval', array_column($this->db->all('SELECT id FROM permissions WHERE is_platform = 1 AND deleted_at IS NULL'), 'id'));
+    }
+
+    /** @return list<array{module: array<string, mixed>, permissions: list<array<string, mixed>>}> */
+    private function catalogue(bool $platform): array
+    {
         $rows = $this->db->all(
             'SELECT p.id, p.code, p.name, p.is_sensitive, m.id AS module_id, m.code AS module_code, m.name AS module_name
                FROM permissions p JOIN permission_modules m ON m.id = p.permission_module_id
-              WHERE p.is_platform = 0 AND p.deleted_at IS NULL
+              WHERE p.is_platform = ? AND p.deleted_at IS NULL
               ORDER BY m.sort_order, p.sort_order',
+            [$platform ? 1 : 0],
         );
         $groups = [];
         foreach ($rows as $row) {

@@ -26,6 +26,12 @@ final class SchoolRepository extends Repository
         return $this->db->one(self::SELECT . ' WHERE s.slug = ? AND s.deleted_at IS NULL', [$slug]);
     }
 
+    /** A deleted school, for bringing it back. @return array<string, mixed>|null */
+    public function findDeletedAcrossSchoolsForPlatform(int $id): ?array
+    {
+        return $this->db->one(self::SELECT . ' WHERE s.id = ? AND s.deleted_at IS NOT NULL', [$id]);
+    }
+
     /** @return array<string, mixed>|null */
     public function findByIdAcrossSchoolsForPlatform(int $id): ?array
     {
@@ -64,8 +70,12 @@ final class SchoolRepository extends Repository
     /** @param array{q?: string, status?: string, plan?: string} $filters */
     public function listAcrossSchoolsForPlatform(array $filters, int $page): \App\Support\Paginator
     {
-        $where = ' WHERE s.deleted_at IS NULL';
+        $deleted = ($filters['status'] ?? '') === 'deleted';
+        $where = $deleted ? ' WHERE s.deleted_at IS NOT NULL' : ' WHERE s.deleted_at IS NULL';
         $params = [];
+        if ($deleted) {
+            $filters['status'] = '';
+        }
         if (($filters['q'] ?? '') !== '') {
             $where .= ' AND (s.name LIKE ? OR s.slug LIKE ? OR s.phone LIKE ?)';
             array_push($params, self::like($filters['q']), self::like($filters['q']), self::like($filters['q']));

@@ -1,0 +1,41 @@
+{% extends 'layouts/platform.twig' %}
+{% set f = old ?? {} %}
+{% block title %}Add a school{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Add a school', subtitle: 'It opens on a ' ~ trialDays ~ '-day free trial, the same as signing up on the website.', back_href: path('platform.schools'), back_label: 'Schools'} %}{% endembed %}
+<form method="post" action="{{ path('platform.schools.store') }}" class="flex max-w-2xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4">
+    <legend class="px-1 text-sm font-semibold">School</legend>
+    {% include 'components/field.twig' with {name: 'name', label: 'School name', value: f.name ?? '', required: true, maxlength: 150, autocomplete: 'off'} %}
+    {% include 'components/field.twig' with {name: 'slug', label: 'Web address', value: f.slug ?? '', maxlength: 63, autocomplete: 'off', hint: 'Lowercase letters, numbers and dashes. Left empty, it is made from the name. It can\'t change later.'} %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/phone.twig' with {name: 'phone', label: 'School phone', value: f.phone ?? ''} %}
+      {% include 'components/field.twig' with {name: 'email', label: 'School email', type: 'email', value: f.email ?? '', autocomplete: 'off'} %}
+    </div>
+    {% include 'components/select.twig' with {name: 'plan', label: 'Plan', options: planOptions, value: f.plan ?? '', required: true, placeholder: 'Choose a plan'} %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/field.twig' with {name: 'branch', label: 'First branch name', value: f.branch ?? '', required: true, maxlength: 100, autocomplete: 'off'} %}
+      {% include 'components/field.twig' with {name: 'town', label: 'Town', value: f.town ?? '', maxlength: 100, autocomplete: 'off'} %}
+    </div>
+  </fieldset>
+  <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4">
+    <legend class="px-1 text-sm font-semibold">Owner</legend>
+    <div class="grid gap-4 sm:grid-cols-3">
+      {% include 'components/field.twig' with {name: 'owner_first_name', label: 'First name', value: f.owner_first_name ?? '', required: true, autocomplete: 'off'} %}
+      {% include 'components/field.twig' with {name: 'owner_middle_name', label: 'Middle name', value: f.owner_middle_name ?? '', autocomplete: 'off'} %}
+      {% include 'components/field.twig' with {name: 'owner_last_name', label: 'Last name', value: f.owner_last_name ?? '', required: true, autocomplete: 'off'} %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/phone.twig' with {name: 'owner_phone', label: 'Owner phone', value: f.owner_phone ?? '', required: true, hint: 'They log in with this phone.'} %}
+      {% include 'components/field.twig' with {name: 'owner_email', label: 'Owner email', type: 'email', value: f.owner_email ?? '', autocomplete: 'off'} %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/field.twig' with {name: 'owner_password', label: 'Temporary password', type: 'password', required: true, autocomplete: 'new-password', hint: 'At least 10 characters. They choose their own when they first log in.'} %}
+      {% include 'components/field.twig' with {name: 'owner_password_confirmation', label: 'Temporary password again', type: 'password', required: true, autocomplete: 'new-password'} %}
+    </div>
+  </fieldset>
+  <div>{% include 'components/button.twig' with {label: 'Open the school'} only %}</div>
+</form>
+{% endblock %}

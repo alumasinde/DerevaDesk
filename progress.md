@@ -2,7 +2,7 @@
 
 Tracks every phase and feature from the [build plan](docs/08-build-plan.md). Tick an item only when it works end to end on `main` with tests passing in CI, and update this file in the same commit as the code.
 
-**Status (16 Dec 2026):** Docker, CI, Phase 1 (core), Phase 2 (M-Pesa, SMS, refunds), Phase 3 (cars, instructors, lessons, diary, instructor view, learner link) and Phase 4 (compliance alerts, dashboards, reports, CSV exports) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. `bin/seed --demo` adds a demo school with fake people, DEMO plates and lessons, and three fake platform staff. Phase 5 (self-serve) is built too: plan limits and features, public sign-up with an SMS code and a set-up checklist, 30-day trials, subscription invoices paid by M-Pesa to the platform's own shortcode (from `.env`), suspension when unpaid, the platform admin portal and a public status page. Going live with billing also needs the platform's Daraja keys. Next: Phase 0 visits and a Daraja sandbox run with real sandbox keys.
+**Status (16 Dec 2026):** Docker, CI, Phase 1 (core), Phase 2 (M-Pesa, SMS, refunds), Phase 3 (cars, instructors, lessons, diary, instructor view, learner link) and Phase 4 (compliance alerts, dashboards, reports, CSV exports) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. `bin/seed --demo` adds a demo school with fake people, DEMO plates and lessons, and three fake platform staff. Phase 5 (self-serve) is built too: plan limits and features, public sign-up with an SMS code and a set-up checklist, 30-day trials, subscription invoices paid by M-Pesa to the platform's own shortcode (from `.env`), suspension when unpaid, the platform admin portal (with platform staff, platform roles, lookup lists, and adding, deleting and restoring schools) and a public status page. Going live with billing also needs the platform's Daraja keys. Next: Phase 0 visits and a Daraja sandbox run with real sandbox keys.
 
 Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while it is being built.
 
@@ -104,6 +104,9 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 - [x] Public sign-up with SMS confirmation and guided 15-minute set-up
 - [x] Plans, 30-day trials, billing by M-Pesa, suspension when unpaid (see docs/14-self-serve-and-billing.md)
 - [x] Platform admin portal: schools, plans, trials, SMS credit, support, system health
+- [x] Platform portal: platform staff and platform roles with granular permissions
+- [x] Platform portal: lookup lists (rename, reorder, add and switch off values on open lists)
+- [x] Platform portal: add a school, delete it safely (typed name, reason, soft delete, logged) and restore it
 - [x] Public status page: app, M-Pesa callbacks, SMS sending
 
 ## Later features

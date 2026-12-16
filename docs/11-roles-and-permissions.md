@@ -79,13 +79,18 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 
 | Module | Permissions |
 | --- | --- |
-| Schools | `platform.schools.view`, `platform.schools.create`, `platform.schools.update`, `platform.schools.suspend`, `platform.schools.reactivate`, `platform.schools.delete`, `platform.schools.impersonate` |
+| Schools | `platform.schools.view`, `platform.schools.create`, `platform.schools.update`, `platform.schools.suspend`, `platform.schools.reactivate`, `platform.schools.delete`, `platform.schools.restore`, `platform.schools.impersonate` |
 | Plans and billing | `platform.plans.view`, `platform.plans.manage`, `platform.invoices.view`, `platform.invoices.issue`, `platform.invoices.record_payment`, `platform.invoices.void`, `platform.payments.match`, `platform.schools.change_plan`, `platform.trials.extend` |
 | SMS credit | `platform.sms_credit.view`, `platform.sms_credit.adjust` |
 | Support | `platform.support.view`, `platform.support.notes_manage` |
-| Lookups | `platform.lookups.view`, `platform.lookups.manage` |
-| Platform staff | `platform.staff.view`, `platform.staff.manage`, `platform.roles.manage` |
+| Lookups | `platform.lookups.view`, `platform.lookups.create`, `platform.lookups.update` |
+| Platform staff | `platform.staff.view`, `platform.staff.create`, `platform.staff.update`, `platform.staff.deactivate`, `platform.staff.reset_password`, `platform.staff.assign_roles` |
+| Platform roles | `platform.roles.view`, `platform.roles.create`, `platform.roles.update`, `platform.roles.delete` |
 | System | `platform.health.view`, `platform.status_page.manage`, `platform.maintenance.toggle`, `platform.audit.view` |
+
+Platform roles follow the same rules as school roles: nobody can give or take away a permission they don't hold, nobody can change their own roles, switch off their own account or edit a role they hold, and the locked Platform admin role always has every platform permission and can't be edited or deleted. At least one active platform user must always hold both `platform.staff.assign_roles` and `platform.roles.update`; a change that would leave nobody is refused. The seed sets up the three platform roles once; changes made in the portal survive later seeds.
+
+`platform.schools.delete` is a soft delete: the school stops working at once but nothing is erased, and `platform.schools.restore` brings it back suspended. See [Self-serve and billing](14-self-serve-and-billing.md#platform-portal).
 
 `platform.schools.impersonate` opens a school as a read-only support session by default, shows a banner while active, and writes the start and end to both the platform and the school audit log.
 

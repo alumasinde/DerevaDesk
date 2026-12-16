@@ -54,7 +54,7 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | `audit_actions` | `audit_log.audit_action_id` | create, update, delete, restore, login, logout, match, reverse, export, permission_change |
 | `permission_modules` | `permissions.permission_module_id` | one row per module in the [permission catalogue](11-roles-and-permissions.md) |
 
-These lookups are system-wide (no `school_id`) because the app's logic depends on their codes. Platform admins can rename them and change their order; schools cannot add values. If a school needs its own list later (for example expense categories), that table gets a `school_id` and its own management screen.
+These lookups are system-wide (no `school_id`) because the app's logic depends on their codes. Platform admins can rename them and change their order, and add or switch off values on the open lists (licence classes, genders, ID documents, refund methods); schools cannot add values. If a school needs its own list later (for example expense categories), that table gets a `school_id` and its own management screen.
 
 ## Tables and key fields
 
@@ -98,7 +98,7 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | Table | Columns |
 | --- | --- |
 | plans | lookup shape plus `price_per_branch` DECIMAL(12,2), `max_vehicles` SMALLINT NULL, `max_branches` SMALLINT NULL, `has_compliance` TINYINT(1), `has_reports` TINYINT(1), `has_owner_dashboard` TINYINT(1) |
-| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE, `paid_until` DATE NULL, `suspended_at`, `suspension_reason`, `suspended_by_billing` TINYINT(1), `setup_completed_at` DATETIME NULL (null shows the set-up checklist) |
+| schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE, `paid_until` DATE NULL, `suspended_at`, `suspension_reason`, `suspended_by_billing` TINYINT(1), `setup_completed_at` DATETIME NULL (null shows the set-up checklist), `deleted_at`, `deleted_by_user_id` NULL, `delete_reason` NULL (a deleted school is kept and can be restored) |
 | branches | `id`, `school_id`, `name`, `town`, `phone` |
 | users | `id`, `school_id` (NULL for platform staff), `first_name`, `middle_name` NULL, `last_name`, `phone`, `email`, `password_hash`, `is_active`, `last_login_at` |
 | instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `is_active` |

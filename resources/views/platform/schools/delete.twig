@@ -1,0 +1,39 @@
+{% extends 'layouts/platform.twig' %}
+{% set f = old ?? {} %}
+{% block title %}Delete {{ account.name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Delete ' ~ account.name, subtitle: '/s/' ~ account.slug, back_href: path('platform.schools.show', {id: account.id}), back_label: account.name} %}{% endembed %}
+<div class="max-w-2xl">
+  <div class="mb-6 rounded-lg border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-800">
+    <p class="font-semibold">What deleting does</p>
+    <ul class="mt-1 list-disc pl-5">
+      <li>Nobody at the school can sign in, and its web address stops working.</li>
+      <li>Reminders, SMS and billing jobs stop for it, and it leaves the school lists.</li>
+      <li>Nothing is erased. Learners, payments and records stay, and the web address stays reserved.</li>
+      <li>Platform staff who can restore schools can bring it back from the Deleted list. It comes back suspended.</li>
+    </ul>
+  </div>
+  <div class="mb-6 grid gap-3 sm:grid-cols-2">
+    {% include 'components/stat.twig' with {label: 'Branches · cars', value: usage.branches ~ ' · ' ~ usage.vehicles} only %}
+    {% include 'components/stat.twig' with {label: 'Learners · staff', value: usage.learners ~ ' · ' ~ usage.users} only %}
+  </div>
+  {% if open %}
+    <section class="mb-6">
+      <h2 class="mb-2 font-semibold">Open invoices</h2>
+      <p class="mb-2 text-sm text-asphalt-600">These stay open. Void or settle them first if they shouldn't be owed.</p>
+      <ul class="grid gap-1 text-sm">
+        {% for inv in open %}
+          <li><a class="num text-brand-600 hover:underline" href="{{ path('platform.invoices.show', {id: inv.id}) }}">{{ inv.invoice_no }}</a> · due {{ inv.due_on|local_date }} · {% include 'components/money.twig' with {amount: inv.total} only %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  <form method="post" action="{{ path('platform.schools.destroy', {id: account.id}) }}" class="flex flex-col gap-4">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    {% include 'components/form_errors.twig' %}
+    {% include 'components/field.twig' with {name: 'confirm_name', label: 'Type the school name to confirm', value: '', required: true, autocomplete: 'off', hint: 'Type: ' ~ account.name} %}
+    {% include 'components/textarea.twig' with {name: 'delete_reason', label: 'Why it is being deleted', value: f.delete_reason ?? '', required: true, maxlength: 255, rows: 2, errors: errors|default({})} only %}
+    <div>{% include 'components/button.twig' with {label: 'Delete school', style: 'danger'} only %}</div>
+  </form>
+</div>
+{% endblock %}

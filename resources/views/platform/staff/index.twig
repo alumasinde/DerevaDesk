@@ -1,0 +1,14 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Platform staff{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Platform staff', subtitle: 'The ' ~ app.name ~ ' team. What each person can do follows their platform roles.'} %}
+  {% block actions %}
+    {% if can('platform.staff.create') %}{% include 'components/button.twig' with {label: 'Add staff', href: path('platform.staff.create')} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('platform.staff') }}">
+  {% include 'components/search.twig' with {action: path('platform.staff'), target: '#results', value: query.q ?? '', placeholder: 'Search by name, phone or email'} %}
+  {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Everyone', options: [{value: 'active', label: 'Active'}, {value: 'inactive', label: 'Switched off'}], value: query.status ?? '', hx_get: path('platform.staff'), hx_target: '#results'} %}
+</form>
+<div id="results">{% include 'platform/staff/_table.twig' %}</div>
+{% endblock %}

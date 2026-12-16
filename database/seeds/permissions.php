@@ -164,6 +164,7 @@ return [
         'platform.schools.suspend' => ['Suspend schools', 1],
         'platform.schools.reactivate' => ['Reactivate schools', 0],
         'platform.schools.delete' => ['Delete schools', 1],
+        'platform.schools.restore' => ['Bring back deleted schools', 1],
         'platform.schools.impersonate' => ['Open a school as support', 1],
     ]],
     'platform.billing' => ['Plans and billing', 1, [
@@ -187,12 +188,20 @@ return [
     ]],
     'platform.lookups' => ['Lookups', 1, [
         'platform.lookups.view' => ['View lookup lists', 0],
-        'platform.lookups.manage' => ['Edit lookup lists', 1],
+        'platform.lookups.update' => ['Rename, reorder and switch lookup values on and off', 1],
+        'platform.lookups.create' => ['Add lookup values', 0],
     ]],
     'platform.staff' => ['Platform staff', 1, [
         'platform.staff.view' => ['View platform staff', 0],
-        'platform.staff.manage' => ['Manage platform staff', 1],
-        'platform.roles.manage' => ['Manage platform roles', 1],
+        'platform.staff.create' => ['Add platform staff', 1],
+        'platform.staff.update' => ['Edit platform staff details', 0],
+        'platform.staff.deactivate' => ['Switch platform staff off and on', 1],
+        'platform.staff.reset_password' => ['Reset a platform staff password', 1],
+        'platform.staff.assign_roles' => ['Give and take away platform roles', 1],
+        'platform.roles.view' => ['View platform roles', 0],
+        'platform.roles.create' => ['Create platform roles', 1],
+        'platform.roles.update' => ['Edit platform roles', 1],
+        'platform.roles.delete' => ['Delete platform roles', 1],
     ]],
     'platform.system' => ['System', 1, [
         'platform.health.view' => ['View system health', 0],

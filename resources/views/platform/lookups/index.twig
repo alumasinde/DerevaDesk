@@ -1,0 +1,20 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Lookup lists{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Lookup lists', subtitle: 'The lists behind the app\'s dropdowns and labels. Every school sees the same lists.'} %}{% endembed %}
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-4 py-2">List</th><th class="px-4 py-2">Kind</th><th class="px-4 py-2 text-right">Values</th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for l in lists %}
+        <tr class="hover:bg-asphalt-50">
+          <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('platform.lookups.show', {table: l.key}) }}">{{ l.name }}</a><span class="block text-asphalt-600">{{ l.about }}</span></td>
+          <td class="px-4 py-2">{% if l.open %}{% include 'components/badge.twig' with {label: 'Open', tone: 'success'} only %}{% else %}{% include 'components/badge.twig' with {label: 'Fixed'} only %}{% endif %}</td>
+          <td class="num px-4 py-2 text-right">{{ l.count }}{% if l.off %} <span class="text-asphalt-500">({{ l.off }} off)</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="mt-3 text-sm text-asphalt-600">On an open list you can add values and switch them off. On a fixed list the app relies on every value, so you can only rename and reorder them.</p>
+{% endblock %}

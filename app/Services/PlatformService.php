@@ -33,6 +33,7 @@ final class PlatformService
         private readonly UserRepository $users,
         private readonly LookupRepository $lookups,
         private readonly BillingService $billing,
+        private readonly SchoolService $schoolService,
         private readonly AuditService $audit,
         private readonly Auth $auth,
         private readonly Session $session,
@@ -63,6 +64,109 @@ final class PlatformService
         if ($changes !== []) {
             $this->record('update', $schoolId, $changes);
         }
+    }
+
+    /**
+     * Opens a school for an owner from the platform portal: like public sign-up, but the owner
+     * gets a temporary password from staff (changed at first sign-in) and no SMS code.
+     *
+     * @param array<string, mixed> $input name, slug, phone, email, plan, branch, town, owner_*, password, password_confirmation
+     * @return array{school_id: int, slug: string}
+     */
+    public function createSchool(array $input): array
+    {
+        $this->auth->require('platform.schools.create');
+        $v = new Validator($input);
+        $name = $v->text('name', 'the school name', true, 150);
+        $slug = strtolower(trim($v->raw('slug')));
+        $phone = $v->phone('phone', false);
+        $email = $v->email('email');
+        $branch = $v->text('branch', 'the first branch name', false, 100);
+        $town = $v->text('town', 'a town', false, 100);
+        $owner = [
+            'first_name' => $v->name('owner_first_name', 'the owner\'s first name'),
+            'middle_name' => $v->name('owner_middle_name', 'a middle name', false),
+            'last_name' => $v->name('owner_last_name', 'the owner\'s last name'),
+            'phone' => $v->raw('owner_phone'),
+            'email' => $v->email('owner_email'),
+            'password' => $v->raw('owner_password'),
+            'temporary' => true,
+        ];
+        $plan = $v->raw('plan');
+        $plans = array_column(array_filter($this->lookups->all('plans'), static fn (array $p): bool => (int) $p['is_active'] === 1), 'code');
+        if (!in_array($plan, $plans, true)) {
+            $v->error('plan', 'Choose a plan.');
+        }
+        if ($owner['phone'] === '') {
+            $v->error('owner_phone', 'Enter the owner\'s phone.');
+        }
+        foreach (AuthService::passwordErrors($owner['password'], $v->raw('owner_password_confirmation'), 'owner_password') as $field => $message) {
+            $v->error($field, $message);
+        }
+        $v->throwIfFailed();
+        try {
+            $created = $this->schoolService->create([
+                'name' => (string) $name,
+                'slug' => $slug === '' ? SchoolService::slugify((string) $name) : $slug,
+                'phone' => $phone,
+                'email' => $email,
+                'plan' => $plan,
+                'branch' => $branch ?? 'Main branch',
+                'town' => $town,
+                'setup_done' => false,
+                'owner' => $owner,
+            ]);
+        } catch (ValidationException $e) {
+            // The address is only typed when the name's own one is taken, so point at the name too.
+            throw new ValidationException($e->errors + (isset($e->errors['slug']) && $slug === '' ? ['name' => 'A school with this address exists. Type another web address below.'] : []));
+        }
+        $this->record('create', $created['school_id'], ['name' => $name, 'plan' => $plan, 'slug' => $created['slug']]);
+        return ['school_id' => $created['school_id'], 'slug' => $created['slug']];
+    }
+
+    /**
+     * Deletes a school, softly: it stops working at once (its people can't sign in, its jobs and
+     * SMS stop, it leaves every list), but nothing is erased, so it can be brought back.
+     * Staff type the school's name to confirm, and give a reason.
+     *
+     * @param array<string, mixed> $input confirm_name, delete_reason
+     */
+    public function deleteSchool(int $schoolId, array $input): void
+    {
+        $this->auth->require('platform.schools.delete');
+        $school = $this->school($schoolId);
+        $v = new Validator($input);
+        $typed = trim($v->raw('confirm_name'));
+        if (mb_strtolower($typed) !== mb_strtolower(trim((string) $school['name']))) {
+            $v->error('confirm_name', 'Type the school\'s name exactly as shown to confirm.');
+        }
+        $reason = $v->text('delete_reason', 'a reason', true, 255);
+        $v->throwIfFailed();
+        $this->schools->updateAcrossSchoolsForPlatform($schoolId, [
+            'deleted_at' => gmdate('Y-m-d H:i:s'),
+            'deleted_by_user_id' => $this->auth->id(),
+            'delete_reason' => $reason,
+            'school_status_id' => $this->lookups->idFor('school_statuses', 'cancelled'),
+        ]);
+        $this->record('delete', $schoolId, ['name' => $school['name'], 'status' => $school['status_code'], 'reason' => $reason]);
+    }
+
+    /** Brings a deleted school back, suspended, so staff reopen it on purpose. @return string the school name */
+    public function restoreSchool(int $schoolId): string
+    {
+        $this->auth->require('platform.schools.restore');
+        $school = $this->schools->findDeletedAcrossSchoolsForPlatform($schoolId) ?? throw HttpException::notFound();
+        $this->schools->updateAcrossSchoolsForPlatform($schoolId, [
+            'deleted_at' => null,
+            'deleted_by_user_id' => null,
+            'delete_reason' => null,
+            'school_status_id' => $this->lookups->idFor('school_statuses', 'suspended'),
+            'suspended_at' => gmdate('Y-m-d H:i:s'),
+            'suspension_reason' => 'Brought back after it was deleted. Reopen it when ready.',
+            'suspended_by_billing' => 0,
+        ]);
+        $this->record('restore', $schoolId, ['name' => $school['name']]);
+        return (string) $school['name'];
     }
 
     /** Moves the end of a school's free trial. A school suspended for an unpaid first invoice reopens on trial. @param array<string, mixed> $input trial_ends_on, trial_reason */

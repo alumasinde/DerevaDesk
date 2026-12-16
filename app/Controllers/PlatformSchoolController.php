@@ -17,6 +17,7 @@ use App\Repositories\SchoolRepository;
 use App\Services\BillingService;
 use App\Services\PlanService;
 use App\Services\PlatformService;
+use App\Services\SchoolService;
 
 /** Schools in the platform portal: the list, one school's page and what staff can do to it. */
 final class PlatformSchoolController
@@ -33,6 +34,7 @@ final class PlatformSchoolController
         private readonly PlatformService $service,
         private readonly BillingService $billing,
         private readonly PlanService $planService,
+        private readonly SchoolService $schoolService,
     ) {
     }
 
@@ -40,6 +42,9 @@ final class PlatformSchoolController
     {
         $filters = ['q' => $request->string('q'), 'status' => $request->string('status'), 'plan' => $request->string('plan')];
         $statuses = array_map(static fn (array $r): array => ['value' => $r['code'], 'label' => $r['name']], $this->lookups->all('school_statuses'));
+        if ($this->auth->canAny('platform.schools.delete', 'platform.schools.restore')) {
+            $statuses[] = ['value' => 'deleted', 'label' => 'Deleted'];
+        }
         $plans = array_map(static fn (array $p): array => ['value' => $p['code'], 'label' => $p['name']], $this->plans->all(false));
         return $this->page->render('platform/schools/index.twig', [
             'schools' => $this->schools->listAcrossSchoolsForPlatform($filters, $request->int('page', 1)),
@@ -47,6 +52,43 @@ final class PlatformSchoolController
             'planOptions' => $plans,
             'nav' => 'schools',
         ], ['results' => 'platform/schools/_table.twig']);
+    }
+
+    public function create(Request $request): Response
+    {
+        return $this->page->render('platform/schools/create.twig', $this->createData());
+    }
+
+    public function store(Request $request): Response
+    {
+        try {
+            $created = $this->service->createSchool($request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'platform/schools/create.twig', $this->createData(), $e);
+        }
+        return $this->page->redirect($request, 'platform.schools.show', ['id' => $created['school_id']], 'School opened on a free trial. Give the owner their temporary password; they choose their own when they first log in.');
+    }
+
+    public function confirmDelete(Request $request): Response
+    {
+        return $this->page->render('platform/schools/delete.twig', $this->deleteData($request->routeInt('id')));
+    }
+
+    public function delete(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->service->deleteSchool($id, $request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'platform/schools/delete.twig', $this->deleteData($id), $e);
+        }
+        return $this->page->redirect($request, 'platform.schools', ['status' => 'deleted'], 'School deleted. Its people can no longer sign in. You can bring it back from this list.');
+    }
+
+    public function restore(Request $request): Response
+    {
+        $name = $this->service->restoreSchool($request->routeInt('id'));
+        return $this->page->redirect($request, 'platform.schools.show', ['id' => $request->routeInt('id')], $name . ' is back, suspended. Reopen it when ready.');
     }
 
     public function show(Request $request): Response
@@ -128,6 +170,27 @@ final class PlatformSchoolController
     {
         $slug = $this->service->startSupportView($request->routeInt('id'));
         return Response::hardRedirect($this->router->url('school.dashboard', ['school' => $slug]), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function createData(): array
+    {
+        return [
+            'planOptions' => array_map(static fn (array $p): array => ['value' => $p['code'], 'label' => $p['name']], $this->plans->all()),
+            'trialDays' => $this->schoolService->trialDays(),
+            'nav' => 'schools',
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function deleteData(int $id): array
+    {
+        return [
+            'account' => $this->service->school($id),
+            'usage' => $this->schools->usageAcrossSchools($id),
+            'open' => $this->invoices->openForSchoolAcrossSchools($id),
+            'nav' => 'schools',
+        ];
     }
 
     /** Runs one action on the school, then back to its page with a toast, or the page again with the errors. */

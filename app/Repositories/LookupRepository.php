@@ -64,6 +64,40 @@ final class LookupRepository extends Repository
         return false;
     }
 
+    /** @return array<string, mixed>|null one value of a lookup table */
+    public function find(string $table, int $id): ?array
+    {
+        foreach ($this->all($table) as $row) {
+            if ((int) $row['id'] === $id) {
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    public function codeTaken(string $table, string $code): bool
+    {
+        $this->all($table);
+        return $this->db->value("SELECT 1 FROM {$table} WHERE code = ?", [$code]) !== null;
+    }
+
+    /** Adds a value at the end of the list (platform portal). @param array<string, mixed> $values */
+    public function add(string $table, array $values): int
+    {
+        $this->all($table);
+        $order = (int) $this->db->value("SELECT COALESCE(MAX(sort_order), 0) FROM {$table}") + 10;
+        unset($this->cache[$table]);
+        return $this->insert($table, $values + ['sort_order' => $order, 'is_active' => 1]);
+    }
+
+    /** Renames, reorders or switches a value on or off (platform portal). @param array<string, mixed> $values */
+    public function change(string $table, int $id, array $values): void
+    {
+        $this->all($table);
+        unset($this->cache[$table]);
+        $this->updateWhere($table, $values, ['id' => $id]);
+    }
+
     /** @return list<array{value: int, label: string}> active values for a select */
     public function options(string $table): array
     {

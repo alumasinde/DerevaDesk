@@ -103,6 +103,9 @@ final class Seeder
                     [$code, $template['name'], $template['description'], (int) $template['all_branches'], $template['platform'] ? 0 : 1, (int) $template['locked'], (int) $template['platform'], $this->db->now(), $this->db->now()],
                 );
                 $roleId = $this->db->lastInsertId();
+            } elseif ($template['platform']) {
+                // Platform roles are edited in the platform portal; the seed only sets them up once.
+                continue;
             }
             $wanted = $this->resolve($template['permissions']);
             $this->db->run('DELETE FROM role_permissions WHERE role_id = ?', [(int) $roleId]);

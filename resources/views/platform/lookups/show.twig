@@ -1,0 +1,35 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}{{ list.name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: list.name, subtitle: list.about, back_href: path('platform.lookups'), back_label: 'Lookup lists'} %}{% endembed %}
+{% if not list.open %}<p class="mb-4 rounded-lg bg-lane-400/20 px-4 py-3 text-sm">This is a fixed list: the app relies on every value, so you can rename and reorder them, but not add or switch them off.</p>{% endif %}
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-4 py-2">Name</th><th class="px-4 py-2">Code</th><th class="px-4 py-2 text-right">Position</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for v in values %}
+        <tr class="hover:bg-asphalt-50 {{ v.is_active ? '' : 'text-asphalt-500' }}">
+          <td class="px-4 py-2"><span class="font-medium">{{ v.name }}</span>{% if not v.is_active %} {% include 'components/badge.twig' with {label: 'Switched off'} only %}{% endif %}
+            {% if v.description %}<span class="block text-asphalt-600">{{ v.description }}</span>{% endif %}</td>
+          <td class="px-4 py-2 font-mono text-xs">{{ v.code }}</td>
+          <td class="num px-4 py-2 text-right">{{ v.sort_order }}</td>
+          <td class="px-4 py-2 text-right">{% if can('platform.lookups.update') %}<a class="text-brand-600 hover:underline" href="{{ path('platform.lookups.edit', {table: list.key, id: v.id}) }}">Edit</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if list.open and can('platform.lookups.create') %}
+  <form method="post" action="{{ path('platform.lookups.store', {table: list.key}) }}" class="mt-6 flex max-w-2xl flex-col gap-4 rounded-card border border-asphalt-200 bg-white p-4">
+    <h2 class="font-semibold">Add a value</h2>
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    {% include 'components/form_errors.twig' %}
+    <div class="grid gap-4 sm:grid-cols-[10rem_1fr]">
+      {% include 'components/field.twig' with {name: 'code', label: 'Code', value: old.code ?? '', required: true, maxlength: 50, hint: 'Never changes. Letters, digits, underscores.'} %}
+      {% include 'components/field.twig' with {name: 'name', label: 'Name', value: old.name ?? '', required: true, maxlength: 100} %}
+    </div>
+    {% include 'components/field.twig' with {name: 'description', label: 'Description', value: old.description ?? '', maxlength: 255} %}
+    <div>{% include 'components/button.twig' with {label: 'Add value'} only %}</div>
+  </form>
+{% endif %}
+{% endblock %}
