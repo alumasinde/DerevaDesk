@@ -1,0 +1,20 @@
+# DerevaDesk docs
+
+These docs turn the DerevaDesk product spec (16 December 2026) into the reference for building the app. Read them in order the first time; later, jump to the one you need.
+
+1. [Product overview](01-product-overview.md): what DerevaDesk is, who pays for it, and why now.
+2. [Users, roles and portals](02-users-roles-portals.md): who uses which part of the app.
+3. [Features](03-features.md): what is in the MVP and what waits.
+4. [UX and dashboard](04-ux-and-dashboard.md): how screens should behave, and the owner dashboard.
+5. [UI components](05-ui-components.md): the Twig component library and HTMX patterns.
+6. [Data model](06-data-model.md): tables, fields and database portability.
+7. [Architecture and conventions](07-architecture.md): how the code is laid out and why.
+8. [Build plan](08-build-plan.md): the order of work, phase by phase.
+9. [Contributing and CI](09-contributing-and-ci.md): how to set up, write and ship code.
+10. [Risks and open questions](10-risks-and-open-questions.md): what could go wrong and what is still undecided.
+
+## How to keep these docs true
+
+- A doc describes what the code does or is about to do. When the code and a doc disagree, fix one of them in the same commit.
+- Items marked **Proposed** are suggestions made while writing these docs, not decisions from the spec. Confirm or change them before building on them.
+- Figures about the market and NTSA rules come from news reports dated late 2026. Check them again before using them in a pitch.
