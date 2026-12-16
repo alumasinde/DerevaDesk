@@ -80,7 +80,7 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 
 ## Phase 3: Lessons and fleet
 
-- [ ] Vehicles with plate, class, insurance and inspection expiry
+- [x] Vehicles with plate, class, insurance and inspection expiry
 - [ ] Instructors with licence number, expiry and classes taught
 - [ ] Lesson booking with clash checks on instructor and car, and travel buffers
 - [ ] Diary by instructor and by car, with drag and drop

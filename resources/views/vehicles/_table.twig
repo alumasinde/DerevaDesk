@@ -1,0 +1,36 @@
+{% embed 'components/table.twig' with {url: 'vehicles.index', params: {school: school.slug}, empty_title: 'No cars here.', empty_text: 'Add each training car with its plate, class and insurance and inspection dates.'} %}
+  {% block head %}
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Plate', column: 'plate', url: 'vehicles.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Class', column: 'class', url: 'vehicles.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2">Branch</th>
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Insurance', column: 'insurance', url: 'vehicles.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Inspection', column: 'inspection', url: 'vehicles.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2"><span class="sr-only">Actions</span></th>
+  {% endblock %}
+  {% block row %}
+    <td class="px-4 py-2">
+      <span class="num font-semibold">{{ item.plate }}</span>
+      {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Off the road', tone: 'warning'} only %}{% endif %}
+      {% if item.make_model %}<span class="block text-asphalt-500">{{ item.make_model }}</span>{% endif %}
+    </td>
+    <td class="px-4 py-2">{% include 'components/badge.twig' with {label: item.class_code, tone: 'brand'} only %}</td>
+    <td class="px-4 py-2">{{ item.branch_name }}</td>
+    <td class="px-4 py-2">{% include 'components/expiry.twig' with {date: item.insurance_expires_on} only %}</td>
+    <td class="px-4 py-2">{% include 'components/expiry.twig' with {date: item.inspection_expires_on} only %}</td>
+    <td class="px-4 py-2 text-right whitespace-nowrap">
+      {% if item.deleted_at %}
+        {% if can('vehicles.restore') %}{% include 'components/confirm.twig' with {action: path('vehicles.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item.plate ~ '?'} %}{% endif %}
+      {% else %}
+        {% if can('vehicles.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('vehicles.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
+        {% if can('vehicles.set_off_road') %}
+          <form method="post" action="{{ path('vehicles.road', {school: school.slug, id: item.id}) }}" class="inline">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            <input type="hidden" name="on_road" value="{{ item.is_active ? '0' : '1' }}">
+            {% include 'components/button.twig' with {label: item.is_active ? 'Off road' : 'On road', style: 'secondary', size: 'sm'} only %}
+          </form>
+        {% endif %}
+        {% if can('vehicles.delete') %}{% include 'components/confirm.twig' with {action: path('vehicles.delete', {school: school.slug, id: item.id}), label: 'Delete', message: 'Delete ' ~ item.plate ~ '?'} %}{% endif %}
+      {% endif %}
+    </td>
+  {% endblock %}
+{% endembed %}

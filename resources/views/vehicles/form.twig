@@ -1,0 +1,20 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: (vehicle ?? {}) %}
+{% block title %}{{ vehicle ? 'Edit car' : 'Add car' }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: vehicle ? 'Edit ' ~ vehicle.plate : 'Add a car', back_href: path('vehicles.index', {school: school.slug}), back_label: 'Cars'} %}{% endembed %}
+<form method="post" action="{{ vehicle ? path('vehicles.update', {school: school.slug, id: vehicle.id}) : path('vehicles.store', {school: school.slug}) }}" class="flex max-w-lg flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'plate', label: 'Number plate', value: f.plate ?? '', required: true, maxlength: 20, autocomplete: 'off', hint: 'Like KDA 123A. Saved in capitals.'} %}
+  {% include 'components/select.twig' with {name: 'branch_id', label: 'Branch', options: branchOptions, value: f.branch_id ?? (branchOptions|length == 1 ? branchOptions[0].value : ''), required: true, placeholder: 'Choose a branch'} %}
+  {% include 'components/select.twig' with {name: 'licence_class_id', label: 'Licence class taught in it', options: classOptions, value: f.licence_class_id ?? '', required: true, placeholder: 'Choose a class'} %}
+  {% include 'components/field.twig' with {name: 'make_model', label: 'Make and model', value: f.make_model ?? '', maxlength: 100, hint: 'For example "Toyota Vitz, manual".'} %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    {% include 'components/date.twig' with {name: 'insurance_expires_on', label: 'Insurance expires', value: f.insurance_expires_on ?? ''} %}
+    {% include 'components/date.twig' with {name: 'inspection_expires_on', label: 'Inspection expires', value: f.inspection_expires_on ?? ''} %}
+  </div>
+  <p class="text-sm text-asphalt-600">A car can't be booked once its insurance or inspection has run out.</p>
+  <div>{% include 'components/button.twig' with {label: vehicle ? 'Save car' : 'Add car'} only %}</div>
+</form>
+{% endblock %}

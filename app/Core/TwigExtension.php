@@ -32,6 +32,7 @@ final class TwigExtension extends AbstractExtension
             new TwigFunction('path', [$this->router, 'url']),
             new TwigFunction('asset', [$this, 'asset']),
             new TwigFunction('can', static fn (array $context, string $permission): bool => isset($context['auth']) && $context['auth']->canAny(...explode('|', $permission)), ['needs_context' => true]),
+            new TwigFunction('expiry_tone', [$this, 'expiryTone']),
             new TwigFunction('query_with', static function (array $query, array $changes): array {
                 return array_filter(array_merge($query, $changes), static fn ($v): bool => $v !== null && $v !== '');
             }),
@@ -47,6 +48,8 @@ final class TwigExtension extends AbstractExtension
             new TwigFilter('phone', [Phone::class, 'format']),
             new TwigFilter('local_date', fn ($value): string => $this->local($value, 'j M Y')),
             new TwigFilter('local_datetime', fn ($value): string => $this->local($value, 'j M Y, H:i')),
+            new TwigFilter('local_time', fn ($value): string => $this->local($value, 'H:i')),
+            new TwigFilter('local_day', fn ($value): string => $this->local($value, 'D j M')),
         ];
     }
 
@@ -59,6 +62,20 @@ final class TwigExtension extends AbstractExtension
             $this->assetVersions[$path] = is_file($file) ? substr((string) md5_file($file), 0, 10) : '';
         }
         return $path . ($this->assetVersions[$path] !== '' ? '?v=' . $this->assetVersions[$path] : '');
+    }
+
+    /** Badge tone for an expiry date: danger when past, warning within 30 days, neutral otherwise or when empty. */
+    public function expiryTone(?string $date): string
+    {
+        if ($date === null || $date === '') {
+            return 'neutral';
+        }
+        $today = (new DateTimeImmutable('now', new DateTimeZone($this->timezone)))->format('Y-m-d');
+        if ($date < $today) {
+            return 'danger';
+        }
+        $soon = (new DateTimeImmutable($today))->modify('+30 days')->format('Y-m-d');
+        return $date <= $soon ? 'warning' : 'neutral';
     }
 
     /** UTC DATETIME from the database to Africa/Nairobi; plain dates are shown as they are. */

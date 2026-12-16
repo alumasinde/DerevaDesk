@@ -103,6 +103,13 @@ return [
         ['unmatch', 'Match undone'],
         ['dismiss', 'Dismissed'],
         ['stk_push', 'M-Pesa request sent'],
+        ['book', 'Booked'],
+        ['reschedule', 'Moved'],
+        ['complete', 'Marked done'],
+        ['mark_missed', 'Marked missed'],
+        ['cancel', 'Cancelled'],
+        ['override_clash', 'Booked over a clash'],
+        ['send_link', 'Learner link sent'],
     ],
     'mpesa_environments' => [
         ['sandbox', 'Sandbox (testing)', 'Daraja sandbox. No real money moves.'],
@@ -139,5 +146,16 @@ return [
         ['alert', 'Alert'],
         ['one_time_code', 'One-time code'],
         ['other', 'Other'],
+    ],
+    'lesson_types' => [
+        ['practical', 'Practical', 'Driving lesson in a car of the course class.'],
+        ['theory', 'Theory', 'Classroom lesson; no car.'],
+        ['mock_test', 'Mock test', 'Practice NTSA test in a car.'],
+    ],
+    'lesson_statuses' => [
+        ['booked', 'Booked'],
+        ['done', 'Done'],
+        ['missed', 'Missed'],
+        ['cancelled', 'Cancelled'],
     ],
 ];

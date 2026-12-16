@@ -1,0 +1,5 @@
+{# An expiry date coloured by how close it is. Options: date (Y-m-d or empty), empty_label. #}
+{% if date %}
+  {% set tone = expiry_tone(date) %}
+  {% if tone == 'neutral' %}<span class="num">{{ date|local_date }}</span>{% else %}{% include 'components/badge.twig' with {label: (tone == 'danger' ? 'Expired ' : 'Expires ') ~ date|local_date, tone: tone} only %}{% endif %}
+{% else %}<span class="text-asphalt-500">{{ empty_label|default('Not entered') }}</span>{% endif %}

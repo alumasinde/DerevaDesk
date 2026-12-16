@@ -17,7 +17,7 @@ final class LookupRepository extends Repository
         'payment_plan_types', 'payment_methods', 'payment_statuses', 'match_methods', 'test_results',
         'audit_actions', 'plans', 'permission_modules',
         'mpesa_environments', 'mpesa_shortcode_types', 'mpesa_callback_types', 'mpesa_stk_statuses',
-        'refund_methods', 'sms_statuses', 'sms_types',
+        'refund_methods', 'sms_statuses', 'sms_types', 'lesson_types', 'lesson_statuses',
     ];
 
     /** @var array<string, list<array<string, mixed>>> */

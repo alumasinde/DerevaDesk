@@ -19,6 +19,7 @@ use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
 use App\Controllers\SmsController;
 use App\Controllers\StaffController;
+use App\Controllers\VehicleController;
 use App\Core\Router;
 
 // Every state-changing route is POST and gets the CSRF check from the kernel,
@@ -81,6 +82,15 @@ return static function (Router $r): void {
         $r->post('/courses/{id}', [CourseController::class, 'update'], 'courses.update', ['can:courses.update']);
         $r->post('/courses/{id}/delete', [CourseController::class, 'delete'], 'courses.delete', ['can:courses.delete']);
         $r->post('/courses/{id}/restore', [CourseController::class, 'restore'], 'courses.restore', ['can:courses.restore']);
+
+        $r->get('/cars', [VehicleController::class, 'index'], 'vehicles.index', ['can:vehicles.view']);
+        $r->get('/cars/new', [VehicleController::class, 'create'], 'vehicles.create', ['can:vehicles.create']);
+        $r->post('/cars', [VehicleController::class, 'store'], 'vehicles.store', ['can:vehicles.create']);
+        $r->get('/cars/{id}/edit', [VehicleController::class, 'edit'], 'vehicles.edit', ['can:vehicles.update']);
+        $r->post('/cars/{id}', [VehicleController::class, 'update'], 'vehicles.update', ['can:vehicles.update']);
+        $r->post('/cars/{id}/road', [VehicleController::class, 'setOnRoad'], 'vehicles.road', ['can:vehicles.set_off_road']);
+        $r->post('/cars/{id}/delete', [VehicleController::class, 'delete'], 'vehicles.delete', ['can:vehicles.delete']);
+        $r->post('/cars/{id}/restore', [VehicleController::class, 'restore'], 'vehicles.restore', ['can:vehicles.restore']);
 
         $r->get('/learners', [LearnerController::class, 'index'], 'learners.index', ['can:learners.view']);
         $r->get('/learners/new', [LearnerController::class, 'create'], 'learners.create', ['can:learners.create']);
