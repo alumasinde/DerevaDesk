@@ -11,16 +11,16 @@
 
 DerevaDesk uses Docker for local development and CI, so every developer and every CI run uses the same PHP version, extensions and databases. The files are added in Phase 1, before any feature code.
 
-### Services (Proposed)
+### Services
 
 | Service | Image | Purpose |
 | --- | --- | --- |
-| `app` | Built from `Dockerfile`: `php:8.2-apache` with `pdo_mysql`, `intl`, `mbstring`, `opcache`, Composer; document root `public/` | Runs the app on http://localhost:8080 |
+| `app` | Built from `Dockerfile`: `php:8.2-apache-bookworm` with `pdo_mysql`, `intl`, `mbstring`, `opcache`, Composer; document root `public/` | Runs the app on http://localhost:8080 |
 | `mariadb` | `mariadb:10.11` | Default database, named volume `mariadb-data` |
 | `mysql` | `mysql:8.0` (Compose profile `mysql`) | Second database for portability checks, named volume `mysql-data` |
 | `mailpit` | `axllent/mailpit` | Catches outgoing mail locally, web UI on port 8025 |
 | `tailwind` | Small image with the pinned Tailwind standalone CLI | Rebuilds `public/assets/app.css` on change |
-| `cron` | Same image as `app` | Runs `bin/cron` every minute |
+| `cron` (Phase 2) | Same image as `app` | Runs `bin/cron` every minute; added with the first scheduled job |
 
 SMS and M-Pesa use sandbox settings in `.env` locally: Africa's Talking sandbox and the Daraja sandbox. Daraja callbacks need a public URL, so use a tunnel during M-Pesa work.
 
@@ -30,18 +30,17 @@ SMS and M-Pesa use sandbox settings in `.env` locally: Africa's Talking sandbox 
 git clone https://github.com/alumasinde/DerevaDesk.git
 cd DerevaDesk
 cp .env.example .env               # DB_HOST=mariadb for Docker
-docker compose up -d               # app, mariadb, mailpit, tailwind, cron
+docker compose up -d               # app, mariadb, mailpit, tailwind
 docker compose exec app composer install
 docker compose exec app php bin/migrate
-docker compose exec app php bin/seed
-# open http://localhost:8080
+docker compose exec app php bin/seed --demo   # optional: a demo school with made-up people
+# open http://localhost:8080 and log in with phone 0700000001, password demo-password-123
 
-# run tests against MySQL 8 as well
-docker compose --profile mysql up -d mysql
-docker compose exec -e DB_HOST=mysql app vendor/bin/phpunit
+make test          # PHPUnit on MariaDB, in the derevadesk_test database
+make test-mysql    # the same on MySQL 8
 ```
 
-Shortcuts (`make up`, `make test`, `make migrate`, `make shell`) wrap these commands.
+Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `make shell`) wrap these commands. The demo school uses only invented names and `0700 000 xxx` numbers, and `bin/seed --demo` refuses to run when `APP_ENV=production`.
 
 ### Without Docker
 
@@ -52,7 +51,7 @@ composer install
 cp .env.example .env          # set DB_* and APP_KEY
 php bin/migrate && php bin/seed
 ./tailwindcss -i resources/css/app.css -o public/assets/app.css --watch
-php -S localhost:8000 -t public
+php -S localhost:8000 -t public public/index.php
 ```
 
 ## Coding rules
@@ -80,65 +79,33 @@ php -S localhost:8000 -t public
 
 ## CI (GitHub Actions)
 
-CI runs lint, migrations and tests on MariaDB and MySQL 8, builds Tailwind, and checks the Docker image builds. A proposed workflow shape:
+The workflow is [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on every push to `main` and on pull requests, in three jobs:
 
-```yaml
-name: CI
-on: [push, pull_request]
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        db:
-          - { image: 'mariadb:10.11', name: mariadb }
-          - { image: 'mysql:8.0', name: mysql }
-    services:
-      db:
-        image: ${{ matrix.db.image }}
-        env:
-          MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: derevadesk_test
-          MARIADB_ROOT_PASSWORD: root
-          MARIADB_DATABASE: derevadesk_test
-        ports: ['3306:3306']
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
-          --health-interval=5s --health-retries=20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.2', extensions: 'pdo_mysql, mbstring, intl' }
-      - run: composer validate --strict
-      - run: composer install --no-interaction --prefer-dist
-      - run: find app config bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l
-      - run: php bin/migrate
-        env: { DB_HOST: 127.0.0.1, DB_DATABASE: derevadesk_test, DB_USERNAME: root, DB_PASSWORD: root }
-      - run: vendor/bin/phpunit
-        env: { DB_HOST: 127.0.0.1, DB_DATABASE: derevadesk_test, DB_USERNAME: root, DB_PASSWORD: root }
-  assets:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: curl -sLo tailwindcss https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 && chmod +x tailwindcss
-      - run: ./tailwindcss -i resources/css/app.css -o public/assets/app.css --minify
+| Job | What it checks |
+| --- | --- |
+| Tests (MariaDB 10.11 and MySQL 8.0, side by side) | `composer validate --strict`, PHP syntax, `bin/migrate` twice (migrations are idempotent), `bin/seed` twice plus `bin/seed --demo`, then PHPUnit |
+| Tailwind build | Builds `public/assets/app.css` with the pinned standalone CLI (`v4.1.18`, the same version as the Dockerfile) |
+| Production image | `docker build --target production`, then starts the image without a database: `/login` must answer 200 and `/health` must answer 503 |
+
+Locally, `make test` and `make test-mysql` run the same PHPUnit suite inside Docker against a separate `derevadesk_test` database, which the database containers create on first start (`docker/db-init`). If your database volume is older than that file, create it once with `docker compose exec mariadb mariadb -uroot -proot -e "CREATE DATABASE derevadesk_test; GRANT ALL ON derevadesk_test.* TO 'derevadesk'@'%'"`.
+
+Integration tests migrate and seed the test database once per run, then wrap each test in a transaction that is rolled back, so tests never see each other's rows. HTTP tests drive the real kernel with an array session, so login, CSRF, permissions and HTMX responses are tested end to end.
+
+## Deploying
+
+One VPS runs [`docker-compose.prod.yml`](../docker-compose.prod.yml): the production image and MariaDB 10.11 on a named volume, with the app on `127.0.0.1:${APP_PORT}` behind a TLS reverse proxy such as Caddy or Nginx. To use a managed database instead, remove the `mariadb` service and set `DB_HOST` in `.env`.
+
+- First time: clone the repository to the server (for example `/srv/derevadesk`), copy `.env.example` to `.env`, set `APP_ENV=production`, `APP_DEBUG=false`, a random `APP_KEY`, strong database passwords and `APP_URL`, then run `bin/deploy`.
+- Each deploy: `bin/deploy` pulls `main` (fast-forward only), builds the image, backs up the database, runs `bin/migrate` and `bin/seed` in one-off containers, restarts `app` and waits for `/health`.
+- Open a school: `docker compose -f docker-compose.prod.yml run --rm app php bin/create-school --name="..." --owner-first=... --owner-last=... --owner-phone=...` (the owner's password is asked for on the terminal). Public sign-up comes in Phase 5.
+- Maintenance: create `storage/maintenance` inside the app container to show the 503 page during long migrations; delete it to come back.
+
+## Backups
+
+`bin/backup-db` dumps the database with `--single-transaction`, gzips it into `BACKUP_DIR` (default `storage/backups`, readable only by the owner), keeps `BACKUP_KEEP_DAYS` days of local copies and, when `BACKUP_REMOTE` is set, copies each file off the server with [rclone](https://rclone.org) (for example to Backblaze B2 or S3). Run it daily from cron:
+
+```
+15 0 * * * /srv/derevadesk/bin/backup-db >> /var/log/derevadesk-backup.log 2>&1
 ```
 
-A third job checks that the Docker image still builds:
-
-```yaml
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: docker build --target production -t derevadesk:ci .
-```
-
-The workflow file is added in Phase 1 with the first code. Pin the Tailwind CLI version once one is chosen, rather than downloading `latest`.
-
-## Releases (Proposed)
-
-- Build the production image (multi-stage `Dockerfile`: Composer install with `--no-dev`, Tailwind build, then a slim PHP 8.2 Apache image with only `app`, `public`, `vendor` and `resources/views`).
-- Deploy from `main` to the VPS: pull the new image, back up the database, run migrations in a one-off container, then restart `app` and `cron` with Docker Compose.
-- Maintenance mode (503 page) during migrations that lock large tables.
-- `storage/logs` and uploaded files live on named volumes so a new image never loses them.
+00:15 UTC is 03:15 in Nairobi. `bin/deploy` also takes a backup before every migration. Test a restore every month: `gunzip -c file.sql.gz | mariadb -u root -p derevadesk_restore_check`.

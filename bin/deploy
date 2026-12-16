@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Deploys main on the VPS: pull, build, back up, migrate, restart, check health.
+# Run from the repository checkout on the server: bin/deploy
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+compose() { docker compose -f docker-compose.prod.yml "$@"; }
+
+if [ ! -f .env ]; then
+  echo "No .env here. Copy .env.example to .env and fill it in first." >&2
+  exit 1
+fi
+
+echo "==> Pulling main"
+git pull --ff-only origin main
+
+echo "==> Building the production image"
+compose build app
+
+echo "==> Starting the database"
+compose up -d --wait mariadb
+
+echo "==> Backing up the database"
+bin/backup-db
+
+echo "==> Running migrations and seeds"
+compose run --rm --no-deps app php bin/migrate
+compose run --rm --no-deps app php bin/seed
+
+echo "==> Restarting the app"
+compose up -d --no-deps app
+
+port="$(grep -E '^APP_PORT=' .env | cut -d= -f2 | tr -d '"' || true)"
+for _ in $(seq 1 30); do
+  if curl -fsS -o /dev/null "http://127.0.0.1:${port:-8080}/health"; then
+    echo "==> Deployed $(git rev-parse --short HEAD) and healthy."
+    exit 0
+  fi
+  sleep 2
+done
+echo "The app did not report healthy within a minute. Check: docker compose -f docker-compose.prod.yml logs app" >&2
+exit 1

@@ -1,0 +1,34 @@
+# Production on one VPS. See docs/09-contributing-and-ci.md#deploying.
+#   bin/deploy        pulls main, backs up, migrates, restarts
+#   bin/backup-db     daily database backup, copied off the server
+# Put a TLS reverse proxy (Caddy or Nginx) in front of 127.0.0.1:${APP_PORT}.
+# Using a managed database instead? Remove the mariadb service and set DB_HOST in .env.
+services:
+  app:
+    build: { context: ., target: production }
+    image: derevadesk:latest
+    restart: unless-stopped
+    env_file: [.env]
+    ports: ["127.0.0.1:${APP_PORT:-8080}:80"]
+    volumes: ["app-logs:/var/www/html/storage/logs"]
+    depends_on:
+      mariadb: { condition: service_healthy }
+
+  mariadb:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      MARIADB_DATABASE: ${DB_DATABASE:-derevadesk}
+      MARIADB_USER: ${DB_USERNAME:-derevadesk}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes: ["mariadb-data:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+volumes:
+  app-logs:
+  mariadb-data:

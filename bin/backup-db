@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Daily database backup. Dumps to BACKUP_DIR (gzip), copies the file off the
+# server with rclone when BACKUP_REMOTE is set, and keeps BACKUP_KEEP_DAYS of
+# local copies. Example crontab line (00:15 UTC is 03:15 in Nairobi):
+#   15 0 * * * /srv/derevadesk/bin/backup-db >> /var/log/derevadesk-backup.log 2>&1
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+env_value() { grep -E "^$1=" .env 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+
+db_name="$(env_value DB_DATABASE)"; db_name="${db_name:-derevadesk}"
+dir="$(env_value BACKUP_DIR)"; dir="${dir:-storage/backups}"
+keep="$(env_value BACKUP_KEEP_DAYS)"; keep="${keep:-14}"
+remote="$(env_value BACKUP_REMOTE)"
+
+mkdir -p "$dir"
+chmod 700 "$dir"
+file="$dir/${db_name}-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+
+if docker compose -f docker-compose.prod.yml ps --status running --services 2>/dev/null | grep -qx mariadb; then
+  docker compose -f docker-compose.prod.yml exec -T mariadb sh -c \
+    'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump --single-transaction --routines --triggers --default-character-set=utf8mb4 -uroot "$MARIADB_DATABASE"' \
+    | gzip > "$file.part"
+else
+  # A managed or external database: use the mysqldump client on this server.
+  db_port="$(env_value DB_PORT)"
+  MYSQL_PWD="$(env_value DB_PASSWORD)" mysqldump --single-transaction --routines --triggers --default-character-set=utf8mb4 \
+    -h "$(env_value DB_HOST)" -P "${db_port:-3306}" -u "$(env_value DB_USERNAME)" "$db_name" \
+    | gzip > "$file.part"
+fi
+mv "$file.part" "$file"
+chmod 600 "$file"
+echo "Backup written: $file ($(du -h "$file" | cut -f1))"
+
+if [ -n "$remote" ]; then
+  rclone copy "$file" "$remote"
+  echo "Copied off the server to $remote"
+else
+  echo "Warning: BACKUP_REMOTE is not set, so this backup is only on this server." >&2
+fi
+
+find "$dir" -name '*.sql.gz' -type f -mtime +"$keep" -delete
