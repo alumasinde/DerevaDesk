@@ -194,7 +194,9 @@ final class AccessTest extends IntegrationTestCase
                 $attempt();
                 self::fail('A branch manager could ' . $what . '.');
             } catch (HttpException $e) {
-                self::assertContains($e->status, [403, 404], $what);
+                self::assertSame(404, $e->status, $what);
+            } catch (ValidationException) {
+                $this->addToAssertionCount(1);
             }
         }
 
@@ -210,8 +212,8 @@ final class AccessTest extends IntegrationTestCase
             try {
                 $attempt();
                 self::fail('Helpdesk could ' . $what . ' the owner.');
-            } catch (HttpException $e) {
-                self::assertSame(403, $e->status, $what);
+            } catch (\App\Core\ValidationException) {
+                $this->addToAssertionCount(1);
             }
         }
         self::assertSame($hash, $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$school['owner_id']]));

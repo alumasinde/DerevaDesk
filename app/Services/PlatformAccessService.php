@@ -312,7 +312,7 @@ final class PlatformAccessService
     {
         foreach ($this->permissions->effectiveForUser($userId, null) as $p) {
             if (!$this->auth->can($p['code'])) {
-                throw new HttpException(403, 'This person has access you don\'t have, so only someone with at least their access can change their account.');
+                throw new ValidationException(['_form' => 'This person has access you don\'t have, so only someone with at least their access can change their account.']);
             }
         }
     }

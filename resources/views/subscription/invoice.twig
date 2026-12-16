@@ -3,7 +3,7 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Invoice ' ~ invoice.invoice_no, subtitle: invoice.period_start|local_date ~ ' to ' ~ invoice.period_end|local_date, back_href: path('subscription.show', {school: school.slug}), back_label: 'Subscription'} %}
   {% block actions %}
-    <button type="button" onclick="window.print()" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+    <button type="button" data-action="print" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
   {% endblock %}
 {% endembed %}
 {% include 'components/form_errors.twig' %}

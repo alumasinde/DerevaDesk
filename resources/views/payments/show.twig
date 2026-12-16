@@ -3,7 +3,7 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Receipt ' ~ payment.receipt_no, back_href: path('learners.show', {school: school.slug, id: payment.learner_id}), back_label: payment|person_short} %}
   {% block actions %}
-    <button type="button" onclick="window.print()" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+    <button type="button" data-action="print" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
   {% endblock %}
 {% endembed %}
 {% if payment.status_code == 'reversed' %}

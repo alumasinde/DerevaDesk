@@ -105,7 +105,33 @@ final class Kernel
             $response = $this->renderError($e, $request, $container);
         }
         $response->headers['X-Request-Ref'] = $this->logContext->reference;
+        $this->addSecurityHeaders($response);
         return $response;
+    }
+
+    /**
+     * Headers every response carries, whichever server is in front (Apache in Docker,
+     * php -S locally). A controller that sets one of them keeps its own value.
+     */
+    private function addSecurityHeaders(Response $response): void
+    {
+        $defaults = [
+            // No inline script anywhere: app.js and htmx come from this site. Inline style
+            // attributes are still used by some templates, hence 'unsafe-inline' for styles.
+            'Content-Security-Policy' => "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+            'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'DENY',
+            'Referrer-Policy' => 'same-origin',
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
+        ];
+        if ($this->config->isProduction() && str_starts_with($this->config->string('APP_URL'), 'https://')) {
+            $defaults['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+        }
+        // Signed-in pages hold learners' details: never keep them in a shared cache or the back-button cache.
+        if (str_starts_with($response->headers['Content-Type'] ?? 'text/html', 'text/html')) {
+            $defaults['Cache-Control'] = 'no-store, private';
+        }
+        $response->headers += $defaults;
     }
 
     private function dispatch(Request $request, Container $container): Response

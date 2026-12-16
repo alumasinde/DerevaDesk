@@ -38,6 +38,15 @@
     });
   }
   document.addEventListener('DOMContentLoaded', function () { showFlashes(); });
+
+  // Print and back buttons. No inline onclick: the Content-Security-Policy allows no inline script.
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('[data-action]');
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+    if (action === 'print') { e.preventDefault(); window.print(); }
+    if (action === 'back') { e.preventDefault(); history.back(); }
+  });
   document.addEventListener('htmx:afterSettle', function (e) { showFlashes(e.target); });
 
   // Diary drag and drop: drop a booked lesson on a half-hour slot. The lower half

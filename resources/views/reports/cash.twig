@@ -3,7 +3,7 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Daily cash', subtitle: date|local_date('l j F Y') ~ (branchName ? ' · ' ~ branchName : '')} %}
   {% block actions %}
-    <button type="button" onclick="window.print()" class="no-print inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+    <button type="button" data-action="print" class="no-print inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
   {% endblock %}
 {% endembed %}
 <form class="no-print mb-4 flex flex-wrap items-end gap-2" hx-boost="false" action="{{ path('reports.cash', {school: school.slug}) }}" hx-get="{{ path('reports.cash', {school: school.slug}) }}" hx-target="#report" hx-push-url="true" hx-trigger="change">

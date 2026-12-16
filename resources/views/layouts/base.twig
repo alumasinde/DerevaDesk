@@ -7,7 +7,7 @@
   <title>{% block title %}{% endblock %}{{ block('title') is empty ? '' : ' · ' }}{{ app.name }}</title>
   <meta name="theme-color" content="{{ app.theme_color }}">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyCacheSize":0,"refreshOnHistoryMiss":true,"scrollIntoViewOnBoost":false}'>
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyCacheSize":0,"refreshOnHistoryMiss":true,"scrollIntoViewOnBoost":false,"allowEval":false}'>
   <meta name="robots" content="noindex">
   <link rel="icon" href="{{ asset(app.icon_path) }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ asset('/assets/app.css') }}">

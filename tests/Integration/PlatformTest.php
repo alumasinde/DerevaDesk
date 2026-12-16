@@ -285,8 +285,8 @@ final class PlatformTest extends LessonsTestCase
             try {
                 $attempt();
                 self::fail('A helper could ' . $what . ' the platform admin.');
-            } catch (HttpException $e) {
-                self::assertSame(403, $e->status, $what);
+            } catch (\App\Core\ValidationException) {
+                $this->addToAssertionCount(1);
             }
         }
         self::assertSame($hash, $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$admin]));

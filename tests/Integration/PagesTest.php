@@ -130,4 +130,23 @@ final class PagesTest extends IntegrationTestCase
             'current_password' => self::PASSWORD, 'password' => 'a-brand-new-password', 'password_confirmation' => 'a-brand-new-password',
         ]), 'password');
     }
+
+    public function testEveryPageCarriesSecurityHeadersAndNoInlineScript(): void
+    {
+        $page = $this->get($this->base);
+        $this->assertStatus(200, $page);
+        $csp = $page->headers['Content-Security-Policy'] ?? '';
+        self::assertStringContainsString("script-src 'self'", $csp);
+        self::assertStringContainsString("frame-ancestors 'none'", $csp);
+        self::assertSame('nosniff', $page->headers['X-Content-Type-Options'] ?? null);
+        self::assertSame('no-store, private', $page->headers['Cache-Control'] ?? null);
+        self::assertArrayNotHasKey('Strict-Transport-Security', $page->headers, 'HSTS only in production over https.');
+
+        // A strict script-src blocks inline handlers and inline scripts, so the templates have none.
+        $views = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(self::basePath() . '/resources/views', \FilesystemIterator::SKIP_DOTS));
+        foreach ($views as $file) {
+            $source = (string) file_get_contents((string) $file);
+            self::assertDoesNotMatchRegularExpression('/\son[a-z]+\s*=|<script(?![^>]*\bsrc=)|javascript:/i', $source, (string) $file);
+        }
+    }
 }

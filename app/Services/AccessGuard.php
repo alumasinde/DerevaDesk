@@ -77,11 +77,11 @@ final class AccessGuard
             $allowed = $allowed || ($branchId !== null && $this->auth->canInBranch($action, $branchId));
         }
         if (!$allowed) {
-            throw new HttpException(403, "You can't manage staff outside your branches.");
+            throw new ValidationException(['_form' => "You can't manage staff outside your branches."]);
         }
         foreach ($held as $p) {
             if (!$this->actorHolds($p['code'], $p['branch_id'])) {
-                throw new HttpException(403, 'This person has access you don\'t have, so only someone with at least their access can change their account.');
+                throw new ValidationException(['_form' => 'This person has access you don\'t have, so only someone with at least their access can change their account.']);
             }
         }
     }
