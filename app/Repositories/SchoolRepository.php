@@ -10,21 +10,24 @@ namespace App\Repositories;
  */
 final class SchoolRepository extends Repository
 {
+    /** A school with its status and the plan flags the app checks (PlanFeatures). */
+    private const SELECT = 'SELECT s.*, ss.code AS status_code, ss.name AS status_name,
+               p.code AS plan_code, p.name AS plan_name, p.price_per_branch, p.max_vehicles, p.max_branches,
+               p.has_compliance, p.has_reports, p.has_owner_dashboard
+          FROM schools s
+          JOIN school_statuses ss ON ss.id = s.school_status_id
+          LEFT JOIN plans p ON p.id = s.plan_id';
+
     /** @return array<string, mixed>|null */
     public function findBySlugForTenantResolution(string $slug): ?array
     {
-        return $this->db->one(
-            'SELECT s.*, ss.code AS status_code, ss.name AS status_name
-               FROM schools s JOIN school_statuses ss ON ss.id = s.school_status_id
-              WHERE s.slug = ? AND s.deleted_at IS NULL',
-            [$slug],
-        );
+        return $this->db->one(self::SELECT . ' WHERE s.slug = ? AND s.deleted_at IS NULL', [$slug]);
     }
 
     /** @return array<string, mixed>|null */
     public function findByIdAcrossSchoolsForPlatform(int $id): ?array
     {
-        return $this->db->one('SELECT * FROM schools WHERE id = ? AND deleted_at IS NULL', [$id]);
+        return $this->db->one(self::SELECT . ' WHERE s.id = ? AND s.deleted_at IS NULL', [$id]);
     }
 
     public function slugTaken(string $slug): bool
@@ -47,9 +50,6 @@ final class SchoolRepository extends Repository
     /** @return list<array<string, mixed>> schools in trial or active, for background jobs */
     public function workingAcrossSchoolsForJobs(): array
     {
-        return $this->db->all(
-            "SELECT s.* FROM schools s JOIN school_statuses ss ON ss.id = s.school_status_id
-              WHERE s.deleted_at IS NULL AND ss.code IN ('trial', 'active') ORDER BY s.id",
-        );
+        return $this->db->all(self::SELECT . " WHERE s.deleted_at IS NULL AND ss.code IN ('trial', 'active') ORDER BY s.id");
     }
 }

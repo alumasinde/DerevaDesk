@@ -8,6 +8,7 @@ use App\Core\Config;
 use App\Core\TenantContext;
 use App\Repositories\SchoolRepository;
 use App\Services\ComplianceService;
+use App\Services\PlanFeatures;
 use DateTimeImmutable;
 use DateTimeZone;
 use Monolog\Logger;
@@ -45,6 +46,9 @@ final class ExpiryAlertsJob implements Job
         $totals = ['opened' => 0, 'closed' => 0, 'queued' => 0];
         $errors = 0;
         foreach ($this->schools->workingAcrossSchoolsForJobs() as $school) {
+            if (!PlanFeatures::has($school, 'has_compliance')) {
+                continue;
+            }
             $this->tenant->set($school);
             try {
                 foreach ($this->compliance->sync($notify) as $key => $n) {

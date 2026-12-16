@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Session;
+use App\Core\TenantContext;
 use App\Repositories\PermissionRepository;
 
 /**
@@ -13,8 +14,11 @@ use App\Repositories\PermissionRepository;
  */
 final class PermissionLoader
 {
-    public function __construct(private readonly PermissionRepository $permissions, private readonly Session $session)
-    {
+    public function __construct(
+        private readonly PermissionRepository $permissions,
+        private readonly Session $session,
+        private readonly TenantContext $tenant,
+    ) {
     }
 
     /**
@@ -27,11 +31,13 @@ final class PermissionLoader
         $cache = $this->session->get('_perms');
         $stamp = ['user' => (int) $user['id'], 'school' => $schoolId, 'version' => (int) $user['access_version']];
         if (is_array($cache) && ($cache['stamp'] ?? null) === $stamp) {
-            return $cache['permissions'];
+            $permissions = $cache['permissions'];
+        } else {
+            $permissions = self::merge($this->permissions->effectiveForUser((int) $user['id'], $schoolId));
+            $this->session->set('_perms', ['stamp' => $stamp, 'permissions' => $permissions]);
         }
-        $permissions = self::merge($this->permissions->effectiveForUser((int) $user['id'], $schoolId));
-        $this->session->set('_perms', ['stamp' => $stamp, 'permissions' => $permissions]);
-        return $permissions;
+        // The plan is applied after the cache, so a plan change takes effect on the next request.
+        return $this->tenant->has() ? PlanFeatures::filter($permissions, $this->tenant->school()) : $permissions;
     }
 
     /**

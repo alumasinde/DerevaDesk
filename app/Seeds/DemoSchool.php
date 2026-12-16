@@ -54,6 +54,7 @@ final class DemoSchool
         $created = $this->container->get(SchoolService::class)->create([
             'name' => 'Demo Driving School',
             'slug' => self::SLUG,
+            'plan' => 'multi_branch',
             'branch' => 'Demo Town',
             'town' => 'Demo Town',
             'owner' => [

@@ -85,7 +85,7 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 
 | Table | Columns |
 | --- | --- |
-| plans | lookup shape plus `price_per_branch` DECIMAL(12,2), `max_vehicles` SMALLINT NULL, `has_compliance` TINYINT(1), `has_owner_dashboard` TINYINT(1) |
+| plans | lookup shape plus `price_per_branch` DECIMAL(12,2), `max_vehicles` SMALLINT NULL, `max_branches` SMALLINT NULL, `has_compliance` TINYINT(1), `has_reports` TINYINT(1), `has_owner_dashboard` TINYINT(1) |
 | schools | `id`, `name`, `slug` (unique), `ntsa_licence_no`, `licence_expires_on` DATE, `plan_id`, `school_status_id`, `trial_ends_on` DATE |
 | branches | `id`, `school_id`, `name`, `town`, `phone` |
 | users | `id`, `school_id` (NULL for platform staff), `first_name`, `middle_name` NULL, `last_name`, `phone`, `email`, `password_hash`, `is_active`, `last_login_at` |

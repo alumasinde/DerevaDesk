@@ -77,7 +77,10 @@ All reports are under `/s/{slug}/app/reports` (`/reports/cash`, `/reports/balanc
 ## Plan limits
 
 - A school can't add or restore a car beyond its plan's `max_vehicles` (Starter 2, Standard 5, Multi-branch no limit). The message names the plan and the limit. Cars that are off the road still count; deleted cars don't.
-- The plan flags `has_compliance` and `has_owner_dashboard` are not enforced yet. They will be with plans and billing in phase 5.
+- A school can't add or restore a branch beyond `max_branches` (Starter 1, others no limit).
+- Plan flags switch features off by removing their permissions from every user of the school, whatever their role holds: no `has_compliance` drops `compliance.*` (and the hourly alerts job skips the school), no `has_reports` drops `reports.*` (and so the dashboard trends), no `has_owner_dashboard` drops `dashboard.view_all_branches` and the branch table on the dashboard. Starter has none of the three, Standard has compliance and reports, Multi-branch has all three.
+- A page the plan leaves out answers 403 with a message that names the plan and the feature. Menus hide it like any other missing permission.
+- The flags are read on every request, so a plan change takes effect on the next page load. Roles keep the permissions, so moving up a plan brings the features back without editing roles. An owner can still hand on a role whose plan-gated permissions they can't use themselves.
 
 ## Settings and `.env` added
 

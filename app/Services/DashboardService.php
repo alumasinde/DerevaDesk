@@ -61,7 +61,7 @@ final class DashboardService
         if ($this->auth->canAny('reports.collections_trend', 'reports.pass_rates')) {
             $blocks[] = 'trends';
         }
-        if ($this->scope() === null && count($this->branchOptions()) > 1) {
+        if ($this->auth->can('dashboard.view_all_branches') && $this->scope() === null && count($this->branchOptions()) > 1) {
             $blocks[] = 'branches';
         }
         return $blocks;

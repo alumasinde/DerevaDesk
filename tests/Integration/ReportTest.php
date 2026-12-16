@@ -199,6 +199,8 @@ final class ReportTest extends LessonsTestCase
         $this->pay($here, '1000');
         $this->pay($there, '9000');
         $manager = $this->staff('branch_manager', $this->school['branch_id'], 'Mary');
+        // The branch table is the owner dashboard of the Multi-branch plan.
+        $this->db->run("UPDATE schools SET plan_id = (SELECT id FROM plans WHERE code = 'multi_branch') WHERE id = ?", [$this->school['school_id']]);
 
         $this->signIn($this->school['owner_id']);
         $shell = $this->get($this->base);

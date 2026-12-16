@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Core\Auth;
 use App\Core\HttpException;
+use App\Core\TenantContext;
 use App\Core\ValidationException;
 use App\Repositories\PermissionRepository;
 use App\Repositories\RoleRepository;
@@ -23,6 +24,7 @@ final class AccessGuard
         private readonly Auth $auth,
         private readonly RoleRepository $roles,
         private readonly PermissionRepository $permissions,
+        private readonly TenantContext $tenant,
     ) {
     }
 
@@ -36,6 +38,8 @@ final class AccessGuard
 
     /**
      * The actor must hold every code, in the given branch or (for null) on all branches.
+     * Codes the school's plan leaves out are skipped: they do nothing until the plan changes,
+     * and an owner must still be able to hand on a role that carries them.
      *
      * @param list<string> $codes
      */
@@ -43,6 +47,9 @@ final class AccessGuard
     {
         $missing = [];
         foreach ($codes as $code) {
+            if ($this->tenant->has() && PlanFeatures::blockedFeature($code, $this->tenant->school()) !== null) {
+                continue;
+            }
             $ok = $branchId === null ? $this->auth->coversAllBranches($code) : $this->auth->canInBranch($code, $branchId);
             if (!$ok) {
                 $missing[] = $code;

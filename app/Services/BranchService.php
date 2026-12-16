@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Core\Auth;
 use App\Core\HttpException;
+use App\Core\TenantContext;
 use App\Core\ValidationException;
 use App\Repositories\BranchRepository;
 use App\Support\Validator;
@@ -16,6 +17,7 @@ final class BranchService
         private readonly BranchRepository $branches,
         private readonly Auth $auth,
         private readonly AuditService $audit,
+        private readonly TenantContext $tenant,
     ) {
     }
 
@@ -50,6 +52,7 @@ final class BranchService
     public function create(array $input): int
     {
         $values = $this->clean($input + ['is_active' => '1']);
+        $this->checkPlanLimit();
         $id = $this->branches->create($values);
         $this->audit->record('create', 'branch', $id, ['name' => $values['name']]);
         return $id;
@@ -80,7 +83,18 @@ final class BranchService
     public function restore(int $id): void
     {
         $this->find($id, 'branches.restore', true);
+        $this->checkPlanLimit();
         $this->branches->restore($id);
         $this->audit->record('restore', 'branch', $id);
+    }
+
+    /** Stops a new or restored branch going past the plan's branch limit. */
+    private function checkPlanLimit(): void
+    {
+        $school = $this->tenant->school();
+        $limit = isset($school['max_branches']) ? (int) $school['max_branches'] : null;
+        if ($limit !== null && $this->branches->countLive() >= $limit) {
+            throw new ValidationException(['_form' => "The {$school['plan_name']} plan allows {$limit} " . ($limit === 1 ? 'branch' : 'branches') . '. Move to a bigger plan to add another.']);
+        }
     }
 }
