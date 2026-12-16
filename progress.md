@@ -89,8 +89,10 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 
 ## Phase 4: Compliance and reports
 
-- [ ] Expiry alerts 30 and 7 days ahead (insurance, inspection, instructor and school licences)
-- [ ] Two-instructors-per-branch check
+- [x] Expiry alerts 30 and 7 days ahead (insurance, inspection, instructor and school licences)
+- [x] Two-instructors-per-branch check
+- [x] Plan car limit enforced when adding or restoring a car
+- [x] SMS with a code or link keeps only the masked copy, also when sent later from the queue
 - [ ] Owner dashboard: top numbers, needs action, today, trends, branch table
 - [ ] Branch manager dashboard
 - [ ] Daily cash report, balances owed, lessons per instructor

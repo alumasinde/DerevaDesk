@@ -1,0 +1,32 @@
+{% embed 'components/table.twig' with {url: 'compliance.index', params: {school: school.slug}, empty_title: status == 'resolved' ? 'No closed alerts.' : 'Nothing needs attention.', empty_text: status == 'resolved' ? null : 'Insurance, inspections and licences are all more than ' ~ leadDays[0] ~ ' days away, and every branch has enough instructors.'} %}
+  {% block head %}
+    <th class="px-4 py-2">What</th>
+    <th class="px-4 py-2">Branch</th>
+    <th class="px-4 py-2">Date</th>
+    <th class="px-4 py-2">{{ status == 'resolved' ? 'Closed' : 'SMS' }}</th>
+    <th class="px-4 py-2"><span class="sr-only">Actions</span></th>
+  {% endblock %}
+  {% block row %}
+    <td class="px-4 py-2">
+      <span class="font-semibold">{{ item.type_name }}</span>
+      <span class="block text-asphalt-600">{{ item.subject_label }}</span>
+    </td>
+    <td class="px-4 py-2">{{ item.branch_name ?? 'Whole school' }}</td>
+    <td class="px-4 py-2">{% if item.due_on %}{% include 'components/expiry.twig' with {date: item.due_on} only %}{% else %}{% include 'components/badge.twig' with {label: 'Too few instructors', tone: 'danger'} only %}{% endif %}</td>
+    <td class="px-4 py-2 text-sm text-asphalt-600">
+      {% if status == 'resolved' %}
+        {{ item.resolved_at|local_date }}{% if item.resolution_note %}<span class="block">{{ item.resolution_note }}</span>{% else %}<span class="block">Closed by itself</span>{% endif %}
+      {% elseif item.final_notice_sent_at %}Final notice sent
+      {% elseif item.first_notice_sent_at %}First notice sent
+      {% else %}Not sent yet{% endif %}
+    </td>
+    <td class="px-4 py-2 text-right whitespace-nowrap">
+      {% if status != 'resolved' %}
+        {% if item.subject_type == 'vehicle' and can('vehicles.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('vehicles.edit', {school: school.slug, id: item.subject_id}) }}">Update car</a>{% endif %}
+        {% if item.subject_type == 'instructor' and can('instructors.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('instructors.edit', {school: school.slug, id: item.subject_id}) }}">Update instructor</a>{% endif %}
+        {% if item.subject_type == 'branch' and can('instructors.create') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('instructors.create', {school: school.slug}) }}">Add instructor</a>{% endif %}
+        {% if item.subject_type != 'branch' and can('compliance.alerts_resolve') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('compliance.resolve.form', {school: school.slug, id: item.id}) }}">Close</a>{% endif %}
+      {% endif %}
+    </td>
+  {% endblock %}
+{% endembed %}

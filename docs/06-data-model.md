@@ -46,7 +46,7 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | `lesson_types` | `lessons.lesson_type_id` | practical, theory, mock_test |
 | `lesson_statuses` | `lessons.lesson_status_id` | booked, done, missed, cancelled |
 | `test_results` | `enrolments.test_result_id` | pending, passed, failed, absent |
-| `alert_types` | `alerts.alert_type_id` | insurance_expiry, inspection_expiry, instructor_licence_expiry, school_licence_expiry, provisional_expiry, balance_due, balance_overdue, instructor_count |
+| `alert_types` | `alerts.alert_type_id` | insurance_expiry, inspection_expiry, instructor_licence_expiry, school_licence_expiry, instructor_count |
 | `sms_statuses` | `sms_log.sms_status_id` | queued, sent, delivered, failed |
 | `sms_types` | `sms_log.sms_type_id` | receipt, reminder, alert, one_time_code, other |
 | `audit_actions` | `audit_log.audit_action_id` | create, update, delete, restore, login, logout, match, reverse, export, permission_change |
@@ -103,8 +103,8 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | payment_refunds | `id`, `school_id`, `branch_id`, `payment_id`, `enrolment_id`, `amount` DECIMAL(12,2), `refund_method_id`, `reference`, `reason`, `refunded_at`, `refunded_by_user_id` |
 | lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id` NULL (theory lessons), `lesson_type_id`, `lesson_status_id`, `starts_at`, `ends_at`, `note`, `booked_by_user_id`, `completed_at`, `completed_by_user_id` |
 | learner_links | `id`, `school_id`, `learner_id`, `token_hash` (unique), `expires_at`, `code_hash` NULL, `code_expires_at`, `code_attempts`, `verified_at`, `last_used_at`, `sent_by_user_id`; see [Lessons and fleet](12-lessons-and-fleet.md#learner-link) |
-| alerts | `id`, `school_id`, `branch_id` NULL, `alert_type_id`, `subject_type`, `subject_id`, `due_on`, `sent_at`, `resolved_at` |
-| sms_log | `id`, `school_id`, `branch_id`, `sms_type_id`, `sms_status_id`, `phone`, `message`, `sender_id`, `provider`, `provider_id`, `cost` DECIMAL(10,4), `segments`, `subject_type`, `subject_id`, `dedupe_key` (unique per school), `attempts`, `error`, `queued_by_user_id`, `sent_at` |
+| alerts | `id`, `school_id`, `branch_id` NULL (school licence), `alert_type_id`, `subject_type` (vehicle, instructor, school, branch), `subject_id`, `subject_label`, `due_on` NULL (instructor count), `opened_at`, `first_notice_sent_at`, `final_notice_sent_at`, `resolved_at`, `resolved_by_user_id` NULL (closed by itself), `resolution_note`; see [Compliance and reports](13-compliance-and-reports.md#expiry-alerts) |
+| sms_log | `id`, `school_id`, `branch_id`, `sms_type_id`, `sms_status_id`, `phone`, `message`, `masked_message` NULL (replaces `message` once a message with a code or link has left), `sender_id`, `provider`, `provider_id`, `cost` DECIMAL(10,4), `segments`, `subject_type`, `subject_id`, `dedupe_key` (unique per school), `attempts`, `error`, `queued_by_user_id`, `sent_at` |
 | job_runs | `id`, `job` (unique), `last_started_at`, `last_finished_at`, `last_ok`, `last_summary`, `last_error`, `runs` (platform table, no `school_id`) |
 | audit_log | `id`, `school_id`, `user_id`, `audit_action_id`, `subject_type`, `subject_id`, `details` TEXT, `ip_address`, `at` |
 | settings | `id`, `school_id`, `key`, `value` TEXT (school settings such as SMS sender name, reminder days, receipt footer) |

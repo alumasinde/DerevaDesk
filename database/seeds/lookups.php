@@ -109,6 +109,7 @@ return [
         ['mark_missed', 'Marked missed'],
         ['cancel', 'Cancelled'],
         ['override_clash', 'Booked over a clash'],
+        ['resolve', 'Resolved'],
         ['send_link', 'Learner link sent'],
     ],
     'mpesa_environments' => [
@@ -146,6 +147,13 @@ return [
         ['alert', 'Alert'],
         ['one_time_code', 'One-time code'],
         ['other', 'Other'],
+    ],
+    'alert_types' => [
+        ['insurance_expiry', 'Insurance expiry', 'A car\'s insurance runs out soon or has run out.'],
+        ['inspection_expiry', 'Inspection expiry', 'A car\'s inspection runs out soon or has run out.'],
+        ['instructor_licence_expiry', 'Instructor licence expiry', 'An instructor\'s NTSA licence runs out soon or has run out.'],
+        ['school_licence_expiry', 'School licence expiry', 'The school\'s NTSA licence runs out soon or has run out.'],
+        ['instructor_count', 'Too few instructors', 'A branch has fewer qualified instructors than the minimum.'],
     ],
     'lesson_types' => [
         ['practical', 'Practical', 'Driving lesson in a car of the course class.'],

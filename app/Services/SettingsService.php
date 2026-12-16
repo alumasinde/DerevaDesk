@@ -21,6 +21,7 @@ final class SettingsService
         'reminder_days_before' => '2',
         'reminder_days_after' => '3',
         'lesson_buffer_minutes' => '15',
+        'alert_sms_enabled' => '1',
     ];
 
     public function __construct(
@@ -73,7 +74,7 @@ final class SettingsService
         return max(0, min(120, (int) $this->all()['lesson_buffer_minutes']));
     }
 
-    /** SMS receipts and fee reminders (settings.reminders_manage). @param array<string, mixed> $input */
+    /** SMS receipts, fee reminders and compliance alert SMS (settings.reminders_manage). @param array<string, mixed> $input */
     public function updateSms(array $input): void
     {
         $v = new Validator($input);
@@ -81,6 +82,7 @@ final class SettingsService
             'sms_school_name' => (string) $v->text('sms_school_name', 'the name in SMS', false, 30),
             'sms_receipts_enabled' => $v->boolean('sms_receipts_enabled') ? '1' : '0',
             'reminders_enabled' => $v->boolean('reminders_enabled') ? '1' : '0',
+            'alert_sms_enabled' => $v->boolean('alert_sms_enabled') ? '1' : '0',
             'reminder_days_before' => (string) $v->integer('reminder_days_before', 'days before', 0, 14),
             'reminder_days_after' => (string) $v->integer('reminder_days_after', 'days after', 1, 30),
         ];

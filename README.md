@@ -51,6 +51,7 @@ Code follows Repository → Service → Controller layers, with SQL only in repo
 | [Risks and open questions](docs/10-risks-and-open-questions.md) | Risks with fallbacks, open questions, sources |
 | [Roles and permissions](docs/11-roles-and-permissions.md) | Dynamic roles, scopes, and the full permission catalogue |
 | [Lessons and fleet](docs/12-lessons-and-fleet.md) | Cars, instructors, booking with clash checks and travel buffers, diary, instructor view, learner link |
+| [Compliance and reports](docs/13-compliance-and-reports.md) | Expiry alerts, instructors per branch, dashboards, reports, CSV exports, plan car limit |
 
 The [docs index](docs/README.md) lists the same files with a reading order.
 

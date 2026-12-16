@@ -6,6 +6,7 @@ use App\Controllers\AccountController;
 use App\Controllers\AuditController;
 use App\Controllers\AuthController;
 use App\Controllers\BranchController;
+use App\Controllers\ComplianceController;
 use App\Controllers\CourseController;
 use App\Controllers\DashboardController;
 use App\Controllers\DiaryController;
@@ -111,6 +112,12 @@ return static function (Router $r): void {
         $r->post('/instructors/{id}/active', [InstructorController::class, 'setActive'], 'instructors.active', ['can:instructors.deactivate']);
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
+
+        $r->get('/compliance', [ComplianceController::class, 'index'], 'compliance.index', ['can:compliance.view|compliance.alerts_view']);
+        $r->post('/compliance/check', [ComplianceController::class, 'check'], 'compliance.check', ['can:compliance.alerts_view']);
+        $r->post('/compliance/licence', [ComplianceController::class, 'updateLicence'], 'compliance.licence', ['can:compliance.school_licence_update']);
+        $r->get('/compliance/{id}/resolve', [ComplianceController::class, 'resolveForm'], 'compliance.resolve.form', ['can:compliance.alerts_resolve']);
+        $r->post('/compliance/{id}/resolve', [ComplianceController::class, 'resolve'], 'compliance.resolve', ['can:compliance.alerts_resolve']);
 
         $r->post('/learners/{id}/link', [LearnerController::class, 'sendLink'], 'learners.link', ['can:learners.send_link', 'throttle:send_link,30,300']);
         $r->get('/today', [TodayController::class, 'show'], 'today', ['can:lessons.view_own']);

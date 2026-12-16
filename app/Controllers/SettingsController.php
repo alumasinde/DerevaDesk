@@ -8,11 +8,17 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\TenantContext;
 use App\Core\ValidationException;
+use App\Services\ComplianceService;
 use App\Services\SettingsService;
 
 final class SettingsController
 {
-    public function __construct(private readonly Page $page, private readonly SettingsService $settings, private readonly TenantContext $tenant)
+    public function __construct(
+        private readonly Page $page,
+        private readonly SettingsService $settings,
+        private readonly TenantContext $tenant,
+        private readonly ComplianceService $compliance,
+    )
     {
     }
 
@@ -25,6 +31,7 @@ final class SettingsController
     {
         try {
             $this->settings->update($request->body);
+            $this->compliance->sync();
         } catch (ValidationException $e) {
             return $this->page->invalid($request, 'settings/edit.twig', ['settings' => $this->settings->all(), 'nav' => 'settings'], $e);
         }

@@ -36,8 +36,11 @@ final class SmsService
     ) {
     }
 
-    /** Queues a message; returns its id, or null when the phone is not a mobile number or the dedupe key was used. */
-    public function queue(string $type, string $phone, string $message, ?string $subjectType = null, ?int $subjectId = null, ?string $dedupeKey = null, ?int $branchId = null): ?int
+    /**
+     * Queues a message; returns its id, or null when the phone is not a mobile number or the dedupe key was used.
+     * A message that carries a secret gives $maskedMessage: the log keeps only that once the message has left.
+     */
+    public function queue(string $type, string $phone, string $message, ?string $subjectType = null, ?int $subjectId = null, ?string $dedupeKey = null, ?int $branchId = null, ?string $maskedMessage = null): ?int
     {
         $phone = Phone::normalise($phone);
         if ($phone === null) {
@@ -50,6 +53,7 @@ final class SmsService
             'sms_status_id' => $this->lookups->idFor('sms_statuses', 'queued'),
             'phone' => $phone,
             'message' => $message,
+            'masked_message' => $maskedMessage === null ? null : trim(preg_replace('/\s+/', ' ', $maskedMessage) ?? ''),
             'sender_id' => $this->senderId(),
             'segments' => self::segments($message),
             'subject_type' => $subjectType,
@@ -105,8 +109,10 @@ final class SmsService
         }
         $attempts = (int) $sms['attempts'] + 1;
         $result = $this->sender->send((string) $sms['phone'], (string) $sms['message'], $sms['sender_id'] === null ? null : (string) $sms['sender_id']);
+        // Once the message has left (or failed for good), keep only the masked copy of a secret.
+        $hide = $sms['masked_message'] !== null ? ['message' => $sms['masked_message'], 'masked_message' => null] : [];
         if ($result->ok) {
-            $this->log->update($id, [
+            $this->log->update($id, $hide + [
                 'sms_status_id' => $this->lookups->idFor('sms_statuses', 'sent'),
                 'provider' => $this->sender->name(),
                 'provider_id' => $result->providerId === null ? null : mb_substr($result->providerId, 0, 100),
@@ -118,7 +124,7 @@ final class SmsService
             return 'sent';
         }
         $status = $result->retry && $attempts < self::MAX_ATTEMPTS ? 'queued' : 'failed';
-        $this->log->update($id, [
+        $this->log->update($id, ($status === 'failed' ? $hide : []) + [
             'sms_status_id' => $this->lookups->idFor('sms_statuses', $status),
             'provider' => $this->sender->name(),
             'attempts' => $attempts,

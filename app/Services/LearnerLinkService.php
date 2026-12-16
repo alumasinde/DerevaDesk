@@ -14,7 +14,6 @@ use App\Core\TenantContext;
 use App\Core\ValidationException;
 use App\Repositories\EnrolmentRepository;
 use App\Repositories\LearnerLinkRepository;
-use App\Repositories\SmsLogRepository;
 use App\Support\PersonName;
 
 /**
@@ -37,7 +36,6 @@ final class LearnerLinkService
         private readonly LearnerService $learners,
         private readonly LessonService $lessons,
         private readonly SmsService $sms,
-        private readonly SmsLogRepository $smsLog,
         private readonly StkPushService $stk,
         private readonly AuditService $audit,
         private readonly Auth $auth,
@@ -64,26 +62,16 @@ final class LearnerLinkService
                 'expires_at' => gmdate('Y-m-d H:i:s', time() + self::LINK_DAYS * 86400),
                 'sent_by_user_id' => $this->auth->id(),
             ]);
-            $smsId = $this->sms->queue('other', (string) $learner['phone'], $message, 'learner_link', $id, null, (int) $learner['branch_id']);
+            $smsId = $this->sms->queue('other', (string) $learner['phone'], $message, 'learner_link', $id, null, (int) $learner['branch_id'], str_replace($token, '[link]', $message));
             if ($smsId === null) {
                 throw ValidationException::single('_form', "The learner's phone number can't take SMS. Fix it first.");
             }
             $this->audit->record('send_link', 'learner', (int) $learner['id'], ['link_id' => $id]);
             return [$id, $smsId];
         });
-        $this->deliverAndHide($smsId, $message, $token, '[link]');
+        // Send now rather than wait for the next cron run; the log keeps only the masked copy once it has left.
+        $this->sms->deliver($smsId);
         return $id;
-    }
-
-    /**
-     * Sends a message with a secret now, and once it has left, keeps only a masked
-     * copy in the SMS log. If the provider asks to retry, the cron job sends it.
-     */
-    private function deliverAndHide(int $smsId, string $message, string $secret, string $mask): void
-    {
-        if ($this->sms->deliver($smsId) !== 'queued') {
-            $this->smsLog->update($smsId, ['message' => str_replace($secret, $mask, $message)]);
-        }
     }
 
     /** @return array<string, mixed>|null the learner's live link, for the staff page */
@@ -126,12 +114,12 @@ final class LearnerLinkService
             'code_attempts' => 0,
         ]);
         $message = sprintf('%s: Your code is %s. It works for %d minutes. Do not share it.', $this->sms->schoolName(), $code, self::CODE_MINUTES);
-        $smsId = $this->sms->queue('one_time_code', (string) $link['phone'], $message, 'learner_link', (int) $link['id'], null, (int) $link['branch_id']);
+        $smsId = $this->sms->queue('one_time_code', (string) $link['phone'], $message, 'learner_link', (int) $link['id'], null, (int) $link['branch_id'], str_replace($code, '******', $message));
         if ($smsId === null) {
             throw ValidationException::single('code', 'Your phone number on file cannot take SMS. Ask the school to fix it.');
         }
-        // Send now rather than wait for the next cron run, then hide the code in the SMS log.
-        $this->deliverAndHide($smsId, $message, $code, '******');
+        // Send now rather than wait for the next cron run; the log keeps only the masked copy once it has left.
+        $this->sms->deliver($smsId);
     }
 
     /** Checks the code; the right one opens the link in this browser for 30 minutes. @param array<string, mixed> $link */

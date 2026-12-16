@@ -1,0 +1,64 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Compliance{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Compliance'} %}
+  {% block actions %}
+    {% if can('compliance.alerts_view') %}
+      <form method="post" action="{{ path('compliance.check', {school: school.slug}) }}">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/button.twig' with {label: 'Check now', style: 'secondary'} only %}
+      </form>
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<p class="mb-4 text-sm text-asphalt-600">Alerts open {{ leadDays[0] }} days before an insurance, inspection or licence expires, with an SMS then and again {{ leadDays[1] }} days before. Each branch needs {{ minInstructors }} qualified instructors.</p>
+
+{% if can('compliance.alerts_view') %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('compliance.index', {school: school.slug}) }}">
+  {% if branchOptions|length > 1 %}
+    {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? '', hx_get: path('compliance.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+  {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Open alerts', options: [{value: 'resolved', label: 'Closed alerts'}], value: status, hx_get: path('compliance.index', {school: school.slug}), hx_target: '#results'} %}
+</form>
+<div id="results" class="mb-6">{% include 'compliance/_table.twig' %}</div>
+{% endif %}
+
+<div class="grid gap-4 lg:grid-cols-2">
+  {% embed 'components/card.twig' with {title: 'Qualified instructors per branch'} %}
+    {% block body %}
+      {% if counts is empty %}
+        <p class="text-asphalt-500">No branches yet.</p>
+      {% else %}
+        <ul class="divide-y divide-asphalt-200">
+          {% for row in counts %}
+            <li class="flex items-center justify-between py-2">
+              <span>{{ row.branch_name }}</span>
+              <span class="flex items-center gap-2"><span class="num font-semibold">{{ row.qualified }}</span>
+                {% if row.short %}{% include 'components/badge.twig' with {label: 'Needs ' ~ (minInstructors - row.qualified) ~ ' more', tone: 'danger'} only %}{% else %}{% include 'components/badge.twig' with {label: 'OK', tone: 'success'} only %}{% endif %}
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="mt-2 text-sm text-asphalt-500">Qualified means active, with an instructor licence that has not expired.</p>
+      {% endif %}
+    {% endblock %}
+  {% endembed %}
+
+  {% embed 'components/card.twig' with {title: 'School NTSA licence'} %}
+    {% block body %}
+      {% if can('compliance.school_licence_update') %}
+        <form method="post" action="{{ path('compliance.licence', {school: school.slug}) }}" class="flex flex-col gap-3">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          {% include 'components/form_errors.twig' %}
+          {% include 'components/field.twig' with {name: 'ntsa_licence_no', label: 'Licence number', value: old.ntsa_licence_no ?? school.ntsa_licence_no ?? '', maxlength: 50, errors: errors ?? {}} %}
+          {% include 'components/field.twig' with {name: 'licence_expires_on', label: 'Expires on', type: 'date', value: old.licence_expires_on ?? school.licence_expires_on ?? '', errors: errors ?? {}} %}
+          <div>{% include 'components/button.twig' with {label: 'Save licence'} only %}</div>
+        </form>
+      {% else %}
+        <p>{{ school.ntsa_licence_no ?: 'No licence number entered.' }}</p>
+        <p class="mt-1">{% include 'components/expiry.twig' with {date: school.licence_expires_on ?? null} only %}</p>
+      {% endif %}
+    {% endblock %}
+  {% endembed %}
+</div>
+{% endblock %}

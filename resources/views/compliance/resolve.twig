@@ -1,0 +1,14 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Close alert{% endblock %}
+{% block content %}
+{% include 'components/page_header.twig' with {title: 'Close alert'} %}
+<p class="mb-4">{{ alert.type_name }}: <span class="font-semibold">{{ alert.subject_label }}</span>{% if alert.due_on %}, {{ alert.due_on|local_date }}{% endif %}.</p>
+<p class="mb-4 text-sm text-asphalt-600">Close it once the renewal is in hand. Updating the date on the car, instructor or licence closes it by itself.</p>
+<form method="post" action="{{ path('compliance.resolve', {school: school.slug, id: alert.id}) }}" class="flex max-w-xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/textarea.twig' with {name: 'resolution_note', label: 'What was done', value: old.resolution_note ?? '', required: true, maxlength: 255, errors: errors ?? {}, hint: 'For example: renewal paid, sticker coming.'} %}
+  <div class="flex gap-2">{% include 'components/button.twig' with {label: 'Close alert'} only %}
+    <a class="inline-flex min-h-11 items-center px-3 text-brand-600 hover:underline" href="{{ path('compliance.index', {school: school.slug}) }}">Back</a></div>
+</form>
+{% endblock %}

@@ -13,6 +13,7 @@
     {% include 'components/field.twig' with {name: 'reminder_days_before', label: 'Days before a payment is due', type: 'number', min: 0, max: 14, value: f.reminder_days_before ?? '2', required: true} %}
     {% include 'components/field.twig' with {name: 'reminder_days_after', label: 'Days after, if still unpaid', type: 'number', min: 1, max: 30, value: f.reminder_days_after ?? '3', required: true} %}
   </div>
+  {% include 'components/checkbox.twig' with {name: 'alert_sms_enabled', label: 'Send compliance alerts to staff', checked: (f.alert_sms_enabled ?? '1') == '1', hint: 'Insurance, inspection and licence expiries, and branches short of instructors. Goes to staff allowed to get compliance alerts.'} %}
   <div>{% include 'components/button.twig' with {label: 'Save SMS settings'} only %}</div>
 </form>
 {% endblock %}

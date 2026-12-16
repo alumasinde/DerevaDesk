@@ -55,6 +55,25 @@ final class VehicleRepository extends TenantRepository
         );
     }
 
+    /** The school's plan name and car limit (null limit = no limit). @return array{name: string, max_vehicles: ?int} */
+    public function planLimit(): array
+    {
+        $row = $this->db->one(
+            'SELECT p.name, p.max_vehicles FROM schools s JOIN plans p ON p.id = s.plan_id WHERE s.id = ?',
+            [$this->schoolId()],
+        );
+        return [
+            'name' => (string) ($row['name'] ?? ''),
+            'max_vehicles' => isset($row['max_vehicles']) ? (int) $row['max_vehicles'] : null,
+        ];
+    }
+
+    /** Cars that count toward the plan limit: every car not deleted, on or off the road. */
+    public function countLive(): int
+    {
+        return (int) $this->db->value('SELECT COUNT(*) FROM vehicles WHERE school_id = ? AND deleted_at IS NULL', [$this->schoolId()]);
+    }
+
     public function plateTaken(string $plate, ?int $exceptId = null): bool
     {
         return (bool) $this->db->value(

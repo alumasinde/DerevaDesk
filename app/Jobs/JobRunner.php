@@ -13,7 +13,7 @@ use Throwable;
 final class JobRunner
 {
     /** @var list<class-string<Job>> */
-    public const JOBS = [MpesaMatcherJob::class, SmsQueueJob::class, RemindersJob::class, BalanceCheckJob::class];
+    public const JOBS = [MpesaMatcherJob::class, ExpiryAlertsJob::class, SmsQueueJob::class, RemindersJob::class, BalanceCheckJob::class];
 
     public function __construct(
         private readonly Container $container,

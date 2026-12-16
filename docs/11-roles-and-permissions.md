@@ -68,7 +68,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Diary | `diary.view_branch`, `diary.view_all_branches` |
 | Instructors | `instructors.view`, `instructors.create`, `instructors.update`, `instructors.deactivate`, `instructors.delete`, `instructors.restore` |
 | Vehicles | `vehicles.view`, `vehicles.create`, `vehicles.update`, `vehicles.set_off_road`, `vehicles.delete`, `vehicles.restore` |
-| Compliance | `compliance.view`, `compliance.alerts_view`, `compliance.alerts_resolve`, `compliance.school_licence_update` |
+| Compliance | `compliance.view`, `compliance.alerts_view`, `compliance.alerts_resolve`, `compliance.alerts_receive` (gets alert SMS; Owner and Branch manager templates), `compliance.school_licence_update` |
 | Reports | `reports.cash_daily`, `reports.balances`, `reports.lessons_per_instructor`, `reports.collections_trend`, `reports.pass_rates`, `reports.export` |
 | SMS | `sms.view_log`, `sms.send_manual`, `sms.templates_manage`, `sms.credit_view` |
 | Settings | `settings.view`, `settings.manage`, `settings.branding_manage`, `settings.reminders_manage` |

@@ -24,6 +24,7 @@ final class VehicleService
         private readonly LookupRepository $lookups,
         private readonly Auth $auth,
         private readonly AuditService $audit,
+        private readonly ComplianceService $compliance,
     ) {
     }
 
@@ -71,8 +72,10 @@ final class VehicleService
     {
         $values = $this->clean($input, 'vehicles.create', null);
         $this->auth->requireInBranch('vehicles.create', $values['branch_id']);
+        $this->checkPlanLimit();
         $id = $this->vehicles->create($values + ['is_active' => 1]);
         $this->audit->record('create', 'vehicle', $id, ['plate' => $values['plate']]);
+        $this->compliance->sync();
         return $id;
     }
 
@@ -83,6 +86,7 @@ final class VehicleService
         $values = $this->clean($input, 'vehicles.update', $id);
         $this->vehicles->update($id, $values);
         $this->audit->record('update', 'vehicle', $id, AuditService::diff($vehicle, $values));
+        $this->compliance->sync();
     }
 
     /** On the road (bookable) or off it. */
@@ -102,6 +106,17 @@ final class VehicleService
         }
         $this->vehicles->softDelete($id);
         $this->audit->record('delete', 'vehicle', $id);
+        $this->compliance->sync();
+    }
+
+    /** Stops a new or restored car going past the plan's car limit. Off-road cars count, deleted ones don't. */
+    private function checkPlanLimit(): void
+    {
+        $plan = $this->vehicles->planLimit();
+        if ($plan['max_vehicles'] !== null && $this->vehicles->countLive() >= $plan['max_vehicles']) {
+            $limit = $plan['max_vehicles'];
+            throw new ValidationException(['_form' => "The {$plan['name']} plan allows {$limit} " . ($limit === 1 ? 'car' : 'cars') . '. Delete a car or move to a bigger plan to add another.']);
+        }
     }
 
     public function restore(int $id): void
@@ -110,7 +125,9 @@ final class VehicleService
         if ($this->vehicles->plateTaken((string) $vehicle['plate'], $id)) {
             throw new ValidationException(['_form' => "Another car already has the plate {$vehicle['plate']}."]);
         }
+        $this->checkPlanLimit();
         $this->vehicles->restore($id);
         $this->audit->record('restore', 'vehicle', $id);
+        $this->compliance->sync();
     }
 }

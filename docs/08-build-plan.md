@@ -56,6 +56,7 @@ Exit: pilots go live. Fees come in by M-Pesa and show on balances with an SMS re
 - Two-instructors-per-branch check.
 - Owner dashboard as described in [UX and dashboard](04-ux-and-dashboard.md#owner-dashboard).
 - Daily cash report, balances owed, lessons per instructor, CSV export.
+- Rules: [Compliance and reports](13-compliance-and-reports.md).
 
 ## Phase 5: Self-serve
 

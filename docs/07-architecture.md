@@ -125,6 +125,10 @@ AT_API_KEY=
 AT_ENVIRONMENT=production
 REMINDER_SEND_FROM_HOUR=8
 REMINDER_SEND_TO_HOUR=19
+# Compliance: days before an expiry when SMS notices go out (the first opens the alert),
+# and the qualified instructors each branch needs
+ALERT_DAYS_AHEAD="30,7"
+MIN_INSTRUCTORS_PER_BRANCH=2
 
 # M-Pesa (each school's own Daraja keys are entered in Settings, not here)
 MPESA_SANDBOX_URL="https://sandbox.safaricom.co.ke"

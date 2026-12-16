@@ -25,6 +25,7 @@ final class InstructorService
         private readonly LookupRepository $lookups,
         private readonly Auth $auth,
         private readonly AuditService $audit,
+        private readonly ComplianceService $compliance,
     ) {
     }
 
@@ -84,12 +85,14 @@ final class InstructorService
     {
         [$values, $classIds] = $this->clean($input, 'instructors.create', null);
         $this->auth->requireInBranch('instructors.create', $values['branch_id']);
-        return $this->db->transaction(function () use ($values, $classIds): int {
+        $id = $this->db->transaction(function () use ($values, $classIds): int {
             $id = $this->instructors->create($values + ['is_active' => 1]);
             $this->instructors->setClasses($id, $classIds);
             $this->audit->record('create', 'instructor', $id, ['user_id' => $values['user_id'], 'licence_no' => $values['licence_no'], 'classes' => $classIds]);
             return $id;
         });
+        $this->compliance->sync();
+        return $id;
     }
 
     /** @param array<string, mixed> $input */
@@ -110,6 +113,7 @@ final class InstructorService
             }
             $this->audit->record('update', 'instructor', $id, $changes);
         });
+        $this->compliance->sync();
     }
 
     public function setActive(int $id, bool $active): void
@@ -117,6 +121,7 @@ final class InstructorService
         $this->find($id, 'instructors.deactivate');
         $this->instructors->update($id, ['is_active' => $active ? 1 : 0]);
         $this->audit->record('update', 'instructor', $id, ['is_active' => [$active ? 0 : 1, $active ? 1 : 0]]);
+        $this->compliance->sync();
     }
 
     public function delete(int $id): void
@@ -128,6 +133,7 @@ final class InstructorService
         }
         $this->instructors->softDelete($id);
         $this->audit->record('delete', 'instructor', $id);
+        $this->compliance->sync();
     }
 
     public function restore(int $id): void
@@ -138,5 +144,6 @@ final class InstructorService
         }
         $this->instructors->restore($id);
         $this->audit->record('restore', 'instructor', $id);
+        $this->compliance->sync();
     }
 }

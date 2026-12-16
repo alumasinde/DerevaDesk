@@ -124,6 +124,7 @@ return [
         'compliance.view' => ['View compliance', 0],
         'compliance.alerts_view' => ['View alerts', 0],
         'compliance.alerts_resolve' => ['Resolve alerts', 0],
+        'compliance.alerts_receive' => ['Get compliance alerts by SMS', 0],
         'compliance.school_licence_update' => ['Update the school licence', 0],
     ]],
     'reports' => ['Reports', 0, [
