@@ -20,9 +20,22 @@ if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
     exit(0);
 }
 
-$only = array_values(array_slice($argv, 1));
-$results = $makeContainer()->get(JobRunner::class)->runDue($only);
-foreach ($results as $job => $summary) {
-    echo gmdate('Y-m-d H:i:s') . " {$job}: {$summary}\n";
+// The file lock only covers this machine (or container). A database lock also stops a
+// second server, or a crontab and a cron container, running the jobs at the same time.
+$container = $makeContainer();
+$db = $container->get(\App\Core\Database::class);
+if ((int) $db->value("SELECT GET_LOCK('derevadesk_cron', 0)") !== 1) {
+    echo "Another cron run holds the database lock; skipping.\n";
+    exit(0);
 }
-flock($lock, LOCK_UN);
+
+$only = array_values(array_slice($argv, 1));
+try {
+    $results = $container->get(JobRunner::class)->runDue($only);
+    foreach ($results as $job => $summary) {
+        echo gmdate('Y-m-d H:i:s') . " {$job}: {$summary}\n";
+    }
+} finally {
+    $db->value("SELECT RELEASE_LOCK('derevadesk_cron')");
+    flock($lock, LOCK_UN);
+}

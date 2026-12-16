@@ -17,6 +17,9 @@ git pull --ff-only origin main
 echo "==> Building the production image"
 compose build app
 
+echo "==> Checking the production settings"
+compose run --rm --no-deps app php bin/preflight
+
 echo "==> Starting the database"
 compose up -d --wait mariadb
 
@@ -27,8 +30,9 @@ echo "==> Running migrations and seeds"
 compose run --rm --no-deps app php bin/migrate
 compose run --rm --no-deps app php bin/seed
 
-echo "==> Restarting the app"
-compose up -d --no-deps app
+echo "==> Restarting the app and the background jobs"
+# Both run the new image; leaving cron out would keep jobs on the old code.
+compose up -d --no-deps app cron
 
 port="$(grep -E '^APP_PORT=' .env | cut -d= -f2 | tr -d '"' || true)"
 for _ in $(seq 1 30); do

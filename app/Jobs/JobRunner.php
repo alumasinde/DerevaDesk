@@ -45,6 +45,9 @@ final class JobRunner
                     continue;
                 }
             }
+            // Each job starts with no school selected; one that forgot to set its own
+            // would otherwise read the school the previous job left behind.
+            $this->container->get(\App\Core\TenantContext::class)->clear();
             $this->runs->started($name);
             try {
                 $summary = $job->run();

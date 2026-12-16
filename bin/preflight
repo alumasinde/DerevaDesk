@@ -1,0 +1,81 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Checks the production settings before a deploy goes live. bin/deploy runs it inside
+// the new image; run it by hand with: docker compose -f docker-compose.prod.yml run --rm --no-deps app php bin/preflight
+// Exits 1 when something would make production unsafe; warnings don't stop the deploy.
+
+use App\Core\Config;
+use App\Core\Request;
+
+$basePath = dirname(__DIR__);
+require $basePath . '/vendor/autoload.php';
+
+$config = Config::load($basePath);
+$errors = [];
+$warnings = [];
+
+if (!$config->isProduction()) {
+    $errors[] = 'APP_ENV is not "production".';
+}
+$key = $config->string('APP_KEY');
+$rawKey = str_starts_with($key, 'base64:') ? (string) base64_decode(substr($key, 7), true) : $key;
+if (strlen($rawKey) < 32) {
+    $errors[] = 'APP_KEY is missing or shorter than 32 characters (php bin/key-generate).';
+}
+if (!str_starts_with($config->string('APP_URL'), 'https://')) {
+    $errors[] = 'APP_URL must start with https:// (session cookies and HSTS depend on it).';
+}
+if ($config->bool('APP_DEBUG')) {
+    $warnings[] = 'APP_DEBUG is on. It has no effect in production, but set it to false to avoid confusion.';
+}
+$proxies = array_filter(array_map('trim', explode(',', $config->string('TRUSTED_PROXIES'))));
+if ($proxies === []) {
+    $errors[] = 'TRUSTED_PROXIES is empty. Behind the reverse proxy every visitor would share one address, so rate limits lock everyone out together. With docker-compose.prod.yml use 172.16.0.0/12.';
+}
+foreach ($proxies as $proxy) {
+    if (!Request::ipInRange(explode('/', $proxy)[0], $proxy)) {
+        $errors[] = "TRUSTED_PROXIES has an entry that is not an IP address or CIDR range: {$proxy}";
+    }
+}
+if (trim($config->string('MPESA_ALLOWED_IPS')) === '') {
+    $warnings[] = 'MPESA_ALLOWED_IPS is empty, so M-Pesa callbacks are accepted from any address with the secret link. Set it to Safaricom\'s published callback addresses.';
+}
+if ($config->string('SMS_PROVIDER', 'log') !== 'africastalking') {
+    $warnings[] = 'SMS_PROVIDER is not africastalking: no SMS (sign-up codes, receipts, learner links) will reach anyone.';
+}
+if ($config->string('PLATFORM_MPESA_ENVIRONMENT', 'sandbox') !== 'production' && $config->string('PLATFORM_MPESA_SHORTCODE') !== '') {
+    $warnings[] = 'PLATFORM_MPESA_ENVIRONMENT is still sandbox: subscription payments go to the Daraja sandbox.';
+}
+$token = $config->string('PLATFORM_MPESA_CALLBACK_TOKEN');
+if ($config->string('PLATFORM_MPESA_SHORTCODE') !== '' && strlen($token) < 32) {
+    $errors[] = 'PLATFORM_MPESA_CALLBACK_TOKEN must be at least 32 random characters when the platform shortcode is set.';
+}
+if ($config->string('BACKUP_ENCRYPTION_KEY_FILE') === '' && !$config->bool('BACKUP_ALLOW_UNENCRYPTED')) {
+    $warnings[] = 'BACKUP_ENCRYPTION_KEY_FILE is empty, so bin/backup-db will refuse to run.';
+}
+if ($config->string('BACKUP_REMOTE') === '') {
+    $warnings[] = 'BACKUP_REMOTE is empty: backups stay on this server only.';
+}
+foreach (['LEGAL_TERMS_VERSION', 'LEGAL_PRIVACY_VERSION', 'LEGAL_COMPANY_ADDRESS', 'LEGAL_ODPC_REGISTRATION_NO', 'LEGAL_PRIVACY_EMAIL'] as $name) {
+    if ($config->string($name) === '') {
+        $warnings[] = "{$name} is empty: the terms and privacy pages show a placeholder.";
+    }
+}
+if (in_array($config->string('DB_PASSWORD'), ['', 'derevadesk', 'root', 'secret', 'password'], true)) {
+    $errors[] = 'DB_PASSWORD is empty or the example value. Use a long random password.';
+}
+
+foreach ($warnings as $w) {
+    fwrite(STDOUT, "warning: {$w}\n");
+}
+foreach ($errors as $e) {
+    fwrite(STDERR, "error: {$e}\n");
+}
+if ($errors !== []) {
+    fwrite(STDERR, count($errors) . " problem(s) must be fixed in .env before going live.\n");
+    exit(1);
+}
+fwrite(STDOUT, "Production settings look right" . ($warnings === [] ? '.' : ' (see the warnings above).') . "\n");

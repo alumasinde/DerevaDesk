@@ -25,8 +25,13 @@ final class RateLimitRepository extends Repository
         return $this->db->transaction(function () use ($key, $now, $expires): int {
             $row = $this->db->one('SELECT hits, expires_at FROM rate_limits WHERE rate_key = ? FOR UPDATE', [$key]);
             if ($row === null) {
-                $this->db->run('INSERT INTO rate_limits (rate_key, hits, expires_at, created_at, updated_at) VALUES (?, 1, ?, ?, ?)', [$key, $expires, $now, $now]);
-                return 1;
+                // Two first hits at once: the second one counts on the row the first made.
+                $this->db->run(
+                    'INSERT INTO rate_limits (rate_key, hits, expires_at, created_at, updated_at) VALUES (?, 1, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE hits = hits + 1, updated_at = VALUES(updated_at)',
+                    [$key, $expires, $now, $now],
+                );
+                return (int) $this->db->value('SELECT hits FROM rate_limits WHERE rate_key = ?', [$key]);
             }
             if ((string) $row['expires_at'] <= $now) {
                 $this->db->run('UPDATE rate_limits SET hits = 1, expires_at = ?, updated_at = ? WHERE rate_key = ?', [$expires, $now, $key]);
