@@ -6,7 +6,7 @@
     {% if can('learners.create') %}{% include 'components/button.twig' with {label: 'Add learner', href: path('learners.create', {school: school.slug})} only %}{% endif %}
   {% endblock %}
 {% endembed %}
-<form class="mb-4 flex flex-wrap gap-2" action="{{ path('learners.index', {school: school.slug}) }}">
+<form class="mb-4 flex flex-wrap gap-2" hx-boost="false" action="{{ path('learners.index', {school: school.slug}) }}">
   {% include 'components/search.twig' with {action: path('learners.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Name, learner number, phone or ID'} %}
   {% if branchOptions|length > 1 %}
     {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? '', hx_get: path('learners.index', {school: school.slug}), hx_target: '#results'} %}
@@ -16,6 +16,9 @@
   {% endif %}
   {% if can('learners.restore') %}
     {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Current learners', options: [{value: 'deleted', label: 'Deleted learners'}], value: query.status ?? '', hx_get: path('learners.index', {school: school.slug}), hx_target: '#results'} %}
+  {% endif %}
+  {% if can('learners.export') %}
+    {% include 'components/button.twig' with {label: 'Download CSV', style: 'secondary', attrs: {formaction: path('learners.export', {school: school.slug})}} only %}
   {% endif %}
 </form>
 <div id="results">{% include 'learners/_table.twig' %}</div>

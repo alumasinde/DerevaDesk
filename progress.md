@@ -2,7 +2,7 @@
 
 Tracks every phase and feature from the [build plan](docs/08-build-plan.md). Tick an item only when it works end to end on `main` with tests passing in CI, and update this file in the same commit as the code.
 
-**Status (16 Dec 2026):** Docker, CI, Phase 1 (core), Phase 2 (M-Pesa, SMS, refunds) and Phase 3 (cars, instructors, lessons, diary, instructor view, learner link) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. `bin/seed --demo` adds a demo school with fake people, DEMO plates and lessons. Next: Phase 0 visits, a Daraja sandbox run with real sandbox keys, then Phase 4.
+**Status (16 Dec 2026):** Docker, CI, Phase 1 (core), Phase 2 (M-Pesa, SMS, refunds), Phase 3 (cars, instructors, lessons, diary, instructor view, learner link) and Phase 4 (compliance alerts, dashboards, reports, CSV exports) are built and tested on MariaDB 10.11 and MySQL 8, against a faked Daraja and SMS provider. Going live needs each school's Daraja keys and an SMS provider account. `bin/seed --demo` adds a demo school with fake people, DEMO plates and lessons. Plan flags (`has_compliance`, `has_owner_dashboard`) are enforced with billing in Phase 5. Next: Phase 0 visits, a Daraja sandbox run with real sandbox keys, then Phase 5.
 
 Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while it is being built.
 
@@ -93,10 +93,10 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 - [x] Two-instructors-per-branch check
 - [x] Plan car limit enforced when adding or restoring a car
 - [x] SMS with a code or link keeps only the masked copy, also when sent later from the queue
-- [ ] Owner dashboard: top numbers, needs action, today, trends, branch table
-- [ ] Branch manager dashboard
-- [ ] Daily cash report, balances owed, lessons per instructor
-- [ ] CSV export of learners and payments
+- [x] Owner dashboard: top numbers, needs action, today, trends, branch table
+- [x] Branch manager dashboard
+- [x] Daily cash report, balances owed, lessons per instructor
+- [x] CSV export of learners and payments (and of each report)
 
 ## Phase 5: Self-serve
 

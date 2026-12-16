@@ -1,0 +1,11 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Balances owed{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Balances owed', subtitle: branchName} %}{% endembed %}
+<form class="no-print mb-4 flex flex-wrap items-end gap-2" hx-boost="false" action="{{ path('reports.balances', {school: school.slug}) }}" hx-get="{{ path('reports.balances', {school: school.slug}) }}" hx-target="#report" hx-push-url="true" hx-trigger="change">
+  {% include 'components/select.twig' with {name: 'overdue', label: '', placeholder: 'Everyone who owes', options: [{value: '1', label: 'Overdue only'}], value: overdue ? '1' : ''} %}
+  {% if branchOptions|length > 1 %}{% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? ''} %}{% endif %}
+  {% if can('reports.export') %}{% include 'components/button.twig' with {label: 'Download CSV', style: 'secondary', name: 'format', value: 'csv'} only %}{% endif %}
+</form>
+<div id="report">{% include 'reports/_balances.twig' %}</div>
+{% endblock %}

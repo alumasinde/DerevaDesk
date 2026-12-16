@@ -1,0 +1,12 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Lessons per instructor{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Lessons per instructor', subtitle: branchName} %}{% endembed %}
+<form class="no-print mb-4 flex flex-wrap items-end gap-2" hx-boost="false" action="{{ path('reports.lessons', {school: school.slug}) }}" hx-get="{{ path('reports.lessons', {school: school.slug}) }}" hx-target="#report" hx-push-url="true" hx-trigger="change">
+  <label class="text-sm">From <input type="date" name="from" value="{{ from }}" class="min-h-11 rounded-lg border border-asphalt-300 px-2"></label>
+  <label class="text-sm">To <input type="date" name="to" value="{{ to }}" class="min-h-11 rounded-lg border border-asphalt-300 px-2"></label>
+  {% if branchOptions|length > 1 %}{% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? ''} %}{% endif %}
+  {% if can('reports.export') %}{% include 'components/button.twig' with {label: 'Download CSV', style: 'secondary', name: 'format', value: 'csv'} only %}{% endif %}
+</form>
+<div id="report">{% include 'reports/_lessons.twig' %}</div>
+{% endblock %}

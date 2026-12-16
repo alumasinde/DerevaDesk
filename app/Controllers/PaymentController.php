@@ -15,7 +15,9 @@ use App\Repositories\MpesaCallbackRepository;
 use App\Repositories\PaymentRepository;
 use App\Repositories\RefundRepository;
 use App\Repositories\SmsLogRepository;
+use App\Services\ExportService;
 use App\Services\PaymentService;
+use App\Services\ReportService;
 use App\Services\SettingsService;
 use App\Services\SmsService;
 use App\Support\LocalTime;
@@ -36,30 +38,44 @@ final class PaymentController
         private readonly MpesaCallbackRepository $callbacks,
         private readonly SmsLogRepository $smsLog,
         private readonly SmsService $sms,
+        private readonly ExportService $exports,
     ) {
     }
 
     public function index(Request $request): Response
     {
         $scope = $this->auth->branchScope('payments.view');
+        return $this->page->render('payments/index.twig', [
+            'page' => $this->payments->list($scope, $this->filters($request), $request->int('page', 1)),
+            'methodOptions' => $this->service->methodOptions(),
+            'branchOptions' => $this->branches->options($scope),
+            'nav' => 'payments',
+        ], ['results' => 'payments/_table.twig']);
+    }
+
+    /** Payments matching the list filters, as a CSV file. Needs payments.view and payments.export. */
+    public function export(Request $request): Response
+    {
+        $this->auth->require('payments.view');
+        $scope = ReportService::intersect($this->auth->branchScope('payments.view'), $this->auth->branchScope('payments.export'));
+        return $this->exports->payments($scope, $this->filters($request));
+    }
+
+    /** @return array<string, mixed> */
+    private function filters(Request $request): array
+    {
         $v = new Validator($request->query);
         $from = $v->date('from', 'from', false);
         $to = $v->date('to', 'to', false);
         $method = $request->string('method');
         $branch = $request->string('branch');
-        $filters = [
+        return [
             'q' => $request->string('q'),
             'method' => ctype_digit($method) ? (int) $method : null,
             'branch' => ctype_digit($branch) ? (int) $branch : null,
             'from' => $from === null ? null : $this->time->dayRangeUtc($from, $from)[0],
             'to' => $to === null ? null : $this->time->dayRangeUtc($to, $to)[1],
         ];
-        return $this->page->render('payments/index.twig', [
-            'page' => $this->payments->list($scope, $filters, $request->int('page', 1)),
-            'methodOptions' => $this->service->methodOptions(),
-            'branchOptions' => $this->branches->options($scope),
-            'nav' => 'payments',
-        ], ['results' => 'payments/_table.twig']);
     }
 
     /** @return array<string, mixed> */

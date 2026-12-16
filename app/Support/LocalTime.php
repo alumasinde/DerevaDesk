@@ -69,6 +69,19 @@ final class LocalTime
         return (new DateTimeImmutable($date))->modify(($days >= 0 ? '+' : '') . $days . ' days')->format('Y-m-d');
     }
 
+    /** Seconds the local zone is ahead of UTC now, for grouping UTC times by local day in SQL. */
+    public function offsetSeconds(): int
+    {
+        return (new DateTimeImmutable('now', new DateTimeZone($this->timezone)))->getOffset();
+    }
+
+    /** Monday of the week that holds $date. */
+    public static function weekStart(string $date): string
+    {
+        $d = new DateTimeImmutable($date);
+        return $d->modify('-' . ((int) $d->format('N') - 1) . ' days')->format('Y-m-d');
+    }
+
     public function monthStart(): string
     {
         return substr($this->today(), 0, 8) . '01';

@@ -27,6 +27,35 @@ final class PaymentRepository extends TenantRepository
      */
     public function list(?array $branchIds, array $filters, int $page): Paginator
     {
+        [$where, $params] = $this->where($branchIds, $filters);
+        return $this->paginate(
+            self::SELECT . " WHERE {$where} ORDER BY p.paid_at DESC, p.id DESC",
+            "SELECT COUNT(*) FROM payments p JOIN enrolments e ON e.id = p.enrolment_id JOIN learners l ON l.id = e.learner_id WHERE {$where}",
+            $params,
+            $page,
+        );
+    }
+
+    /**
+     * Every payment the list filters match, for the CSV export.
+     *
+     * @param list<int>|null $branchIds
+     * @param array{q?: string, method?: int|null, from?: string|null, to?: string|null, branch?: int|null} $filters
+     * @return list<array<string, mixed>>
+     */
+    public function export(?array $branchIds, array $filters, int $limit): array
+    {
+        [$where, $params] = $this->where($branchIds, $filters);
+        return $this->db->all(self::SELECT . " WHERE {$where} ORDER BY p.paid_at DESC, p.id DESC LIMIT " . max(1, $limit), $params);
+    }
+
+    /**
+     * @param list<int>|null $branchIds
+     * @param array<string, mixed> $filters
+     * @return array{0: string, 1: list<mixed>}
+     */
+    private function where(?array $branchIds, array $filters): array
+    {
         [$branchSql, $branchParams] = self::branchFilter($branchIds, 'p.branch_id');
         $where = 'p.school_id = ? AND p.deleted_at IS NULL' . $branchSql;
         $params = [$this->schoolId(), ...$branchParams];
@@ -51,12 +80,7 @@ final class PaymentRepository extends TenantRepository
             $where .= ' AND p.paid_at < ?';
             $params[] = $filters['to'];
         }
-        return $this->paginate(
-            self::SELECT . " WHERE {$where} ORDER BY p.paid_at DESC, p.id DESC",
-            "SELECT COUNT(*) FROM payments p JOIN enrolments e ON e.id = p.enrolment_id JOIN learners l ON l.id = e.learner_id WHERE {$where}",
-            $params,
-            $page,
-        );
+        return [$where, $params];
     }
 
     /** @return list<array<string, mixed>> */

@@ -30,6 +30,17 @@ final class Response
         return new self((string) json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), $status, ['Content-Type' => 'application/json']);
     }
 
+    /** A CSV file download, never cached. */
+    public static function csv(string $body, string $filename): self
+    {
+        return new self($body, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . str_replace(['"', "\r", "\n"], '', $filename) . '"',
+            'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     /**
      * Redirect after a successful action. HTMX requests get HX-Location, so the
      * next page loads without a full reload and the URL bar updates.

@@ -1,0 +1,9 @@
+{# Each block loads on its own so a slow one doesn't hold up the page. #}
+{% set branch = branch ?? (query.branch ?? '') %}
+<div class="flex flex-col gap-6">
+  {% for block in blocks %}
+    <div hx-get="{{ path('dashboard.block', {school: school.slug, block: block, branch: branch ?: null}) }}" hx-trigger="load" hx-swap="outerHTML">
+      <div class="rounded-card border border-asphalt-200 bg-white p-4">{% include 'components/skeleton.twig' with {lines: 3} only %}</div>
+    </div>
+  {% endfor %}
+</div>

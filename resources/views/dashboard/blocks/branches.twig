@@ -1,0 +1,30 @@
+{% embed 'components/card.twig' with {title: 'Branches'} %}
+  {% block body %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-asphalt-200 text-asphalt-600">
+          <tr>
+            <th class="py-2 pr-4">Branch</th>
+            {% if data.money %}<th class="py-2 pr-4 text-right">Collected this month</th><th class="py-2 pr-4 text-right">Owed</th>{% endif %}
+            <th class="py-2 pr-4 text-right">Lessons this week</th>
+            <th class="py-2 text-right">Open alerts</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-asphalt-200">
+          {% for row in data.rows %}
+            <tr>
+              <td class="py-2 pr-4"><a class="inline-flex min-h-11 items-center font-medium text-brand-600 hover:underline" href="{{ path('school.dashboard', {school: school.slug, branch: row.id}) }}">{{ row.name }}</a></td>
+              {% if data.money %}
+                <td class="py-2 pr-4 text-right">{% include 'components/money.twig' with {amount: row.collected_month} only %}</td>
+                <td class="py-2 pr-4 text-right">{% include 'components/money.twig' with {amount: row.owed} only %}</td>
+              {% endif %}
+              <td class="num py-2 pr-4 text-right">{{ row.lessons_week }}</td>
+              <td class="py-2 text-right">{% if row.alerts > 0 %}{% include 'components/badge.twig' with {label: row.alerts, tone: 'danger'} only %}{% else %}<span class="num">0</span>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if data.school_alerts > 0 %}<p class="mt-2 text-sm text-asphalt-600">Plus {{ data.school_alerts }} for the whole school.</p>{% endif %}
+  {% endblock %}
+{% endembed %}

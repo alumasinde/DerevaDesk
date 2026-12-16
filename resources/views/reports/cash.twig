@@ -1,0 +1,17 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Daily cash {{ date }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Daily cash', subtitle: date|local_date('l j F Y') ~ (branchName ? ' · ' ~ branchName : '')} %}
+  {% block actions %}
+    <button type="button" onclick="window.print()" class="no-print inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+  {% endblock %}
+{% endembed %}
+<form class="no-print mb-4 flex flex-wrap items-end gap-2" hx-boost="false" action="{{ path('reports.cash', {school: school.slug}) }}" hx-get="{{ path('reports.cash', {school: school.slug}) }}" hx-target="#report" hx-push-url="true" hx-trigger="change">
+  <label class="text-sm">Day <input type="date" name="date" value="{{ date }}" class="min-h-11 rounded-lg border border-asphalt-300 px-2"></label>
+  {% if branchOptions|length > 1 %}{% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? ''} %}{% endif %}
+  <a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('reports.cash', {school: school.slug, date: previous, branch: query.branch ?? null}) }}">Day before</a>
+  {% if next %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('reports.cash', {school: school.slug, date: next, branch: query.branch ?? null}) }}">Day after</a>{% endif %}
+  {% if can('reports.export') %}{% include 'components/button.twig' with {label: 'Download CSV', style: 'secondary', name: 'format', value: 'csv'} only %}{% endif %}
+</form>
+<div id="report">{% include 'reports/_cash.twig' %}</div>
+{% endblock %}

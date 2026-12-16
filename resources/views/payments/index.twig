@@ -2,12 +2,15 @@
 {% block title %}Payments{% endblock %}
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Payments', subtitle: 'To record a payment, open the learner and choose Record payment.'} %}{% endembed %}
-<form class="mb-4 flex flex-wrap items-end gap-2" action="{{ path('payments.index', {school: school.slug}) }}" hx-get="{{ path('payments.index', {school: school.slug}) }}" hx-target="#results" hx-push-url="true" hx-trigger="change">
+<form class="mb-4 flex flex-wrap items-end gap-2" hx-boost="false" action="{{ path('payments.index', {school: school.slug}) }}" hx-get="{{ path('payments.index', {school: school.slug}) }}" hx-target="#results" hx-push-url="true" hx-trigger="change">
   {% include 'components/search.twig' with {action: path('payments.index', {school: school.slug}), target: '#results', value: query.q ?? '', placeholder: 'Receipt, reference or learner'} %}
   {% include 'components/select.twig' with {name: 'method', label: '', placeholder: 'Any method', options: methodOptions, value: query.method ?? ''} %}
   {% if branchOptions|length > 1 %}{% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? ''} %}{% endif %}
   <label class="text-sm">From <input type="date" name="from" value="{{ query.from ?? '' }}" class="min-h-11 rounded-lg border border-asphalt-300 px-2"></label>
   <label class="text-sm">To <input type="date" name="to" value="{{ query.to ?? '' }}" class="min-h-11 rounded-lg border border-asphalt-300 px-2"></label>
+  {% if can('payments.export') %}
+    {% include 'components/button.twig' with {label: 'Download CSV', style: 'secondary', attrs: {formaction: path('payments.export', {school: school.slug})}} only %}
+  {% endif %}
 </form>
 <div id="results">{% include 'payments/_table.twig' %}</div>
 {% endblock %}

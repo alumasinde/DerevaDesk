@@ -1,0 +1,36 @@
+{% embed 'components/card.twig' with {title: 'Needs action'} %}
+  {% block body %}
+    {% set items = 0 %}
+    <ul class="divide-y divide-asphalt-200">
+      {% if data.overdue is not null and data.overdue.count > 0 %}
+        {% set items = items + 1 %}
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span><span class="font-semibold">{{ data.overdue.count }} overdue {{ data.overdue.count == 1 ? 'balance' : 'balances' }}</span>, {% include 'components/money.twig' with {amount: data.overdue.total, overdue: true} only %} due by today</span>
+          {% if can('reports.balances') %}<a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('reports.balances', {school: school.slug, overdue: 1, branch: branch ?: null}) }}">See who</a>{% endif %}
+        </li>
+      {% endif %}
+      {% if data.unmatched %}
+        {% set items = items + 1 %}
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span><span class="font-semibold">{{ data.unmatched }} M-Pesa {{ data.unmatched == 1 ? 'payment' : 'payments' }}</span> not matched to a learner</span>
+          <a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('mpesa.index', {school: school.slug}) }}">Match</a>
+        </li>
+      {% endif %}
+      {% for alert in data.alerts %}
+        {% set items = items + 1 %}
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span><span class="font-semibold">{{ alert.type_name }}</span>: {{ alert.subject_label }}{% if alert.branch_name and branch == '' %} <span class="text-asphalt-500">({{ alert.branch_name }})</span>{% endif %}</span>
+          <span class="flex items-center gap-2">
+            {% if alert.due_on %}{% include 'components/expiry.twig' with {date: alert.due_on} only %}{% else %}{% include 'components/badge.twig' with {label: 'Too few instructors', tone: 'danger'} only %}{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if data.alert_count > data.alerts|length %}
+      <p class="mt-2"><a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('compliance.index', {school: school.slug, branch: branch ?: null}) }}">All {{ data.alert_count }} alerts</a></p>
+    {% elseif data.alerts is not empty %}
+      <p class="mt-2"><a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('compliance.index', {school: school.slug, branch: branch ?: null}) }}">Open compliance</a></p>
+    {% endif %}
+    {% if items == 0 %}<p class="text-asphalt-600">Nothing needs you right now.</p>{% endif %}
+  {% endblock %}
+{% endembed %}

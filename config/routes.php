@@ -20,6 +20,7 @@ use App\Controllers\MpesaController;
 use App\Controllers\MpesaHookController;
 use App\Controllers\MpesaSettingsController;
 use App\Controllers\PaymentController;
+use App\Controllers\ReportController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
 use App\Controllers\SmsController;
@@ -53,6 +54,7 @@ return static function (Router $r): void {
     // The staff app of a school. The public school page will live at /s/{school}.
     $r->group('/s/{school}/app', ['auth', 'tenant'], static function (Router $r): void {
         $r->get('', [DashboardController::class, 'show'], 'school.dashboard', ['can:dashboard.view|dashboard.view_all_branches|dashboard.view_own']);
+        $r->get('/dashboard/{block}', [DashboardController::class, 'block'], 'dashboard.block', ['can:dashboard.view|dashboard.view_all_branches']);
 
         $r->get('/account/password', [AccountController::class, 'editPassword'], 'account.password');
         $r->post('/account/password', [AccountController::class, 'updatePassword'], 'account.password.update', ['throttle:password,10,300']);
@@ -113,6 +115,10 @@ return static function (Router $r): void {
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
 
+        $r->get('/reports', [ReportController::class, 'index'], 'reports.index', ['can:reports.cash_daily|reports.balances|reports.lessons_per_instructor']);
+        $r->get('/reports/cash', [ReportController::class, 'cash'], 'reports.cash', ['can:reports.cash_daily']);
+        $r->get('/reports/balances', [ReportController::class, 'balances'], 'reports.balances', ['can:reports.balances']);
+        $r->get('/reports/lessons', [ReportController::class, 'lessons'], 'reports.lessons', ['can:reports.lessons_per_instructor']);
         $r->get('/compliance', [ComplianceController::class, 'index'], 'compliance.index', ['can:compliance.view|compliance.alerts_view']);
         $r->post('/compliance/check', [ComplianceController::class, 'check'], 'compliance.check', ['can:compliance.alerts_view']);
         $r->post('/compliance/licence', [ComplianceController::class, 'updateLicence'], 'compliance.licence', ['can:compliance.school_licence_update']);
@@ -135,6 +141,7 @@ return static function (Router $r): void {
         $r->post('/lessons/{id}/cancel', [LessonController::class, 'cancel'], 'lessons.cancel', ['can:lessons.cancel']);
 
         $r->get('/learners', [LearnerController::class, 'index'], 'learners.index', ['can:learners.view']);
+        $r->get('/learners/export', [LearnerController::class, 'export'], 'learners.export', ['can:learners.export']);
         $r->get('/learners/new', [LearnerController::class, 'create'], 'learners.create', ['can:learners.create']);
         $r->post('/learners', [LearnerController::class, 'store'], 'learners.store', ['can:learners.create']);
         $r->get('/learners/{id}', [LearnerController::class, 'show'], 'learners.show', ['can:learners.view']);
@@ -150,6 +157,7 @@ return static function (Router $r): void {
         $r->post('/enrolments/{id}/delete', [EnrolmentController::class, 'delete'], 'enrolments.delete', ['can:enrolments.delete']);
 
         $r->get('/payments', [PaymentController::class, 'index'], 'payments.index', ['can:payments.view']);
+        $r->get('/payments/export', [PaymentController::class, 'export'], 'payments.export', ['can:payments.export']);
         $r->get('/enrolments/{enrolmentId}/pay', [PaymentController::class, 'create'], 'payments.create', ['can:payments.record']);
         $r->post('/enrolments/{enrolmentId}/pay', [PaymentController::class, 'store'], 'payments.store', ['can:payments.record']);
         $r->get('/payments/{id}', [PaymentController::class, 'show'], 'payments.show', ['can:payments.view']);

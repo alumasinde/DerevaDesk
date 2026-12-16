@@ -1,0 +1,50 @@
+<section class="grid grid-cols-3 gap-3 print:gap-2">
+  {% include 'components/stat.twig' with {label: 'Money in', value: report.total_in|money} only %}
+  {% include 'components/stat.twig' with {label: 'Refunds out', value: report.total_out|money} only %}
+  {% include 'components/stat.twig' with {label: 'Net', value: report.net|money, tone: report.net < 0 ? 'danger' : 'default'} only %}
+</section>
+<div class="mt-4 grid gap-4 md:grid-cols-2 print:grid-cols-2">
+  {% embed 'components/card.twig' with {title: 'By method'} %}
+    {% block body %}
+      {% if report.by_method is empty %}<p class="text-asphalt-500">No payments.</p>{% else %}
+        <ul class="divide-y divide-asphalt-200">{% for name, amount in report.by_method %}<li class="flex justify-between py-1"><span>{{ name }}</span>{% include 'components/money.twig' with {amount: amount} only %}</li>{% endfor %}</ul>
+      {% endif %}
+    {% endblock %}
+  {% endembed %}
+  {% embed 'components/card.twig' with {title: 'By branch'} %}
+    {% block body %}
+      {% if report.by_branch is empty %}<p class="text-asphalt-500">Nothing in or out.</p>{% else %}
+        <table class="w-full text-sm"><thead class="text-asphalt-600"><tr><th class="py-1 text-left">Branch</th><th class="text-right">In</th><th class="text-right">Out</th><th class="text-right">Net</th></tr></thead>
+          <tbody class="divide-y divide-asphalt-200">{% for name, b in report.by_branch %}<tr><td class="py-1">{{ name }}</td><td class="text-right">{% include 'components/money.twig' with {amount: b.in} only %}</td><td class="text-right">{% include 'components/money.twig' with {amount: b.out} only %}</td><td class="text-right font-semibold">{% include 'components/money.twig' with {amount: b.net} only %}</td></tr>{% endfor %}</tbody>
+        </table>
+      {% endif %}
+    {% endblock %}
+  {% endembed %}
+</div>
+<h2 class="mt-6 mb-2 font-semibold">Payments ({{ report.payments|length }})</h2>
+{% if report.payments is empty %}<p class="text-asphalt-500">No payments on this day.</p>{% else %}
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-3 py-2">Time</th><th class="px-3 py-2">Receipt</th><th class="px-3 py-2">Learner</th><th class="px-3 py-2">Method</th><th class="px-3 py-2">Branch</th><th class="px-3 py-2 text-right">Amount</th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for p in report.payments %}
+        <tr><td class="px-3 py-1">{{ p.paid_at|local_time }}</td><td class="px-3 py-1"><a class="text-brand-600 hover:underline" href="{{ path('payments.show', {school: school.slug, id: p.id}) }}">{{ p.receipt_no }}</a></td><td class="px-3 py-1">{{ p.learner_no }} {{ p|person_name }}</td><td class="px-3 py-1">{{ p.method_name }}</td><td class="px-3 py-1">{{ p.branch_name }}</td><td class="px-3 py-1 text-right">{% include 'components/money.twig' with {amount: p.amount} only %}{% if p.status_code == 'refunded' %} <span class="text-xs text-asphalt-500">refunded later</span>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% if report.refunds is not empty %}
+<h2 class="mt-6 mb-2 font-semibold">Refunds ({{ report.refunds|length }})</h2>
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-3 py-2">Time</th><th class="px-3 py-2">For receipt</th><th class="px-3 py-2">Learner</th><th class="px-3 py-2">Method</th><th class="px-3 py-2">Branch</th><th class="px-3 py-2 text-right">Amount</th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for r in report.refunds %}
+        <tr><td class="px-3 py-1">{{ r.refunded_at|local_time }}</td><td class="px-3 py-1">{{ r.receipt_no }}</td><td class="px-3 py-1">{{ r.learner_no }} {{ r|person_name }}</td><td class="px-3 py-1">{{ r.method_name }}</td><td class="px-3 py-1">{{ r.branch_name }}</td><td class="px-3 py-1 text-right">{% include 'components/money.twig' with {amount: r.amount} only %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+<p class="mt-4 text-xs text-asphalt-500">Money in counts recorded payments, including ones refunded later; reversed payments are left out. Refunds count on the day they were paid out.</p>

@@ -15,9 +15,11 @@ use App\Repositories\LearnerRepository;
 use App\Repositories\LessonRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\PaymentRepository;
+use App\Services\ExportService;
 use App\Services\LearnerLinkService;
 use App\Services\LearnerService;
 use App\Services\LessonService;
+use App\Services\ReportService;
 use App\Support\PersonName;
 
 final class LearnerController
@@ -35,6 +37,7 @@ final class LearnerController
         private readonly LessonRepository $lessonRows,
         private readonly LessonService $lessons,
         private readonly LearnerLinkService $links,
+        private readonly ExportService $exports,
     ) {
     }
 
@@ -58,6 +61,21 @@ final class LearnerController
             'branchOptions' => $this->branches->options($scope),
             'nav' => 'learners',
         ], ['results' => 'learners/_table.twig']);
+    }
+
+    /** Learners matching the list filters, as a CSV file. Needs learners.view and learners.export. */
+    public function export(Request $request): Response
+    {
+        $this->auth->require('learners.view');
+        $scope = ReportService::intersect($this->auth->branchScope('learners.view'), $this->auth->branchScope('learners.export'));
+        $branch = $request->string('branch');
+        return $this->exports->learners(
+            $scope,
+            $request->string('q'),
+            ctype_digit($branch) ? (int) $branch : null,
+            $this->auth->can('payments.view') ? $request->string('balance') : '',
+            $request->string('status') === 'deleted' && $this->auth->can('learners.restore'),
+        );
     }
 
     /** @return array<string, mixed> */

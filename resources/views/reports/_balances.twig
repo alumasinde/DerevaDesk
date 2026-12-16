@@ -1,0 +1,28 @@
+<section class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-3">
+  {% include 'components/stat.twig' with {label: 'Learners owing', value: rows|length} only %}
+  {% include 'components/stat.twig' with {label: 'Owed in total', value: total|money} only %}
+  {% include 'components/stat.twig' with {label: 'Overdue', value: overdueTotal|money, tone: overdueTotal > 0 ? 'danger' : 'success'} only %}
+</section>
+{% if rows is empty %}
+  {% include 'components/empty.twig' with {title: overdue ? 'Nobody is overdue.' : 'Nobody owes anything.', text: null, action_label: '', action_href: null} only %}
+{% else %}
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600"><tr><th class="px-3 py-2">Learner</th>{% if contact %}<th class="px-3 py-2">Phone</th>{% endif %}<th class="px-3 py-2">Course</th><th class="px-3 py-2">Branch</th><th class="px-3 py-2 text-right">Balance</th><th class="px-3 py-2 text-right">Overdue</th><th class="px-3 py-2">Last paid</th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for r in rows %}
+        <tr class="hover:bg-asphalt-50">
+          <td class="px-3 py-2"><a class="text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: r.learner_id}) }}">{{ r|person_name }}</a> <span class="text-asphalt-500">{{ r.learner_no }}</span></td>
+          {% if contact %}<td class="px-3 py-2 whitespace-nowrap">{{ r.phone|phone }}</td>{% endif %}
+          <td class="px-3 py-2">{{ r.course_name }}</td>
+          <td class="px-3 py-2">{{ r.branch_name }}</td>
+          <td class="px-3 py-2 text-right">{% include 'components/money.twig' with {amount: r.balance} only %}</td>
+          <td class="px-3 py-2 text-right">{% if r.is_overdue %}{% include 'components/money.twig' with {amount: r.overdue, overdue: true} only %}{% else %}<span class="text-asphalt-500">None</span>{% endif %}</td>
+          <td class="px-3 py-2 whitespace-nowrap">{{ r.last_paid_at ? r.last_paid_at|local_date : 'Never' }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+<p class="mt-4 text-xs text-asphalt-500">Overdue is the part of the fee that the learner's payment plan says should have been paid by today. Pay as you go has no due dates, so it is never overdue.</p>

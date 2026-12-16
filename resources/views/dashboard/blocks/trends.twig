@@ -1,0 +1,46 @@
+{% embed 'components/card.twig' with {title: 'Last 12 weeks'} %}
+  {% block body %}
+    {% if data.trend is not empty %}
+      <div class="grid gap-6 lg:grid-cols-2">
+        <figure>
+          <figcaption class="mb-2 text-sm font-medium text-asphalt-700">Collected per week</figcaption>
+          <div class="flex h-32 items-end gap-1" role="img" aria-label="Collections per week, oldest first">
+            {% for w in data.trend %}
+              {% set h = data.max_cents > 0 ? (w.cents > 0 ? (w.cents * 100 / data.max_cents)|round : 0) : 0 %}
+              <div class="flex h-full flex-1 flex-col justify-end" title="Week of {{ w.label }}: {{ w.collected|money }}">
+                <div class="rounded-t bg-brand-600" style="height: {{ max(h, w.cents > 0 ? 2 : 0) }}%"></div>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="mt-1 flex justify-between text-xs text-asphalt-500"><span>{{ (data.trend|first).label }}</span><span>{{ (data.trend|last).label }}</span></div>
+          <p class="mt-1 text-sm text-asphalt-600">This week {{ (data.trend|last).collected|money }}</p>
+        </figure>
+        <figure>
+          <figcaption class="mb-2 text-sm font-medium text-asphalt-700">New enrolments per week</figcaption>
+          <div class="flex h-32 items-end gap-1" role="img" aria-label="New enrolments per week, oldest first">
+            {% for w in data.trend %}
+              {% set h = data.max_enrolments > 0 ? (w.enrolments * 100 / data.max_enrolments)|round : 0 %}
+              <div class="flex h-full flex-1 flex-col justify-end" title="Week of {{ w.label }}: {{ w.enrolments }}">
+                <div class="rounded-t bg-lane-400" style="height: {{ max(h, w.enrolments > 0 ? 2 : 0) }}%"></div>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="mt-1 flex justify-between text-xs text-asphalt-500"><span>{{ (data.trend|first).label }}</span><span>{{ (data.trend|last).label }}</span></div>
+          <p class="mt-1 text-sm text-asphalt-600">This week {{ (data.trend|last).enrolments }}</p>
+        </figure>
+      </div>
+    {% endif %}
+    {% if data.pass_rates is not null %}
+      <h3 class="mt-4 mb-2 text-sm font-medium text-asphalt-700">Pass rate by instructor</h3>
+      {% if data.pass_rates is empty %}
+        <p class="text-sm text-asphalt-600">Shows once test results are recorded.</p>
+      {% else %}
+        <ul class="divide-y divide-asphalt-200 text-sm">
+          {% for row in data.pass_rates %}
+            <li class="flex justify-between py-1.5"><span>{{ row|person_name }}</span><span class="num">{{ row.rate }}% <span class="text-asphalt-500">({{ row.passed }} of {{ row.total }})</span></span></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
