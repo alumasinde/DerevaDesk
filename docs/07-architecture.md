@@ -82,13 +82,70 @@ One database, `school_id` on every row, scoped in the repository layer. Schools 
 
 - The tenant middleware resolves the school from the path or subdomain and stores it on the request. A logged-in user whose `school_id` does not match is refused with 404, so other schools' URLs reveal nothing.
 - Repositories receive the current school from a tenant context and add `school_id = ?` to every query. A repository method without tenant scoping must be named for it (for example `findAcrossSchoolsForPlatform`) and used only in the platform admin portal.
-- Branch-limited users (managers, clerks) also get `branch_id = ?` added in the repository.
+- Users whose role assignment is scoped to one branch (managers, clerks) also get `branch_id = ?` added in the repository. See [Roles and permissions](11-roles-and-permissions.md).
 - Integration tests create two schools and check that every list and lookup in one school returns nothing from the other.
 
 ## Configuration
 
 - `.env` read by phpdotenv; `.env.example` is committed with every key and no secrets.
 - Secrets per school (Daraja consumer key and secret, passkey, shortcode) are stored encrypted in the database with a key from `.env`, never in plain text and never in logs.
+
+### Configurable names
+
+No product name, company name, contact detail or sender ID is hard-coded in PHP, Twig, SMS templates or error pages. They come from `.env`, so the same code can be rebranded or white-labelled by editing one file.
+
+```dotenv
+# Identity
+APP_NAME="DerevaDesk"
+APP_TAGLINE="Run your driving school from your phone"
+APP_COMPANY_NAME="AlbaTech Solutions"
+APP_URL="https://app.example.co.ke"
+APP_STATUS_URL="https://status.example.co.ke"
+APP_ENV=production
+APP_DEBUG=false
+APP_KEY=
+
+# Contact shown to schools and learners
+SUPPORT_EMAIL="support@example.co.ke"
+SUPPORT_PHONE="+254700000000"
+SUPPORT_WHATSAPP="+254700000000"
+SUPPORT_HOURS="Mon to Sat, 8am to 6pm"
+
+# Mail
+MAIL_FROM_NAME="${APP_NAME}"
+MAIL_FROM_ADDRESS="no-reply@example.co.ke"
+
+# SMS
+SMS_PROVIDER=africastalking
+SMS_SENDER_ID="DEREVADESK"
+SMS_SIGNATURE="${APP_NAME}"
+
+# Branding
+BRAND_LOGO_PATH="/assets/brand/logo.svg"
+BRAND_ICON_PATH="/assets/brand/icon.svg"
+BRAND_THEME_COLOR="#1F52CC"
+
+# Locale
+APP_TIMEZONE="Africa/Nairobi"
+APP_LOCALE=en
+APP_CURRENCY=KES
+
+# Database
+DB_DRIVER=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=derevadesk
+DB_USERNAME=
+DB_PASSWORD=
+```
+
+Rules:
+
+- A `Config` class reads these once and exposes them; the View class adds them to Twig as the global `app` (`{{ app.name }}`, `{{ app.support_email }}`), so templates never read `$_ENV` directly.
+- Page titles, the login screen, emails, SMS footers, receipts, error pages and the status page all use these values.
+- Values that differ per school (school name, SMS sender name if the school has its own, receipt footer) live in the school's `settings`, and fall back to the `.env` values when empty.
+- `BRAND_THEME_COLOR` sets the `<meta name="theme-color">` for the Android browser bar; the full palette is in [UI components](05-ui-components.md#brand-and-theme-proposed).
+- The example values here are placeholders. Real domains, sender ID and contacts go in the server's `.env` only.
 
 ## M-Pesa payments
 
