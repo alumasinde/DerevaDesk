@@ -7,6 +7,8 @@
 /storage/maintenance
 /public/assets/app.css
 /tailwindcss
+/tailwindcss.exe
+/storage/bin/
 /.phpunit.cache/
 /.idea/
 /.vscode/

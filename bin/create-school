@@ -24,11 +24,11 @@ foreach (['name', 'owner-first', 'owner-last', 'owner-phone'] as $required) {
 $password = getenv('OWNER_PASSWORD') ?: '';
 if ($password === '') {
     fwrite(STDOUT, 'Owner password (at least 10 characters): ');
-    if (function_exists('shell_exec') && stream_isatty(STDIN)) {
+    if (PHP_OS_FAMILY !== 'Windows' && function_exists('shell_exec') && stream_isatty(STDIN)) {
         shell_exec('stty -echo');
     }
     $password = trim((string) fgets(STDIN));
-    if (function_exists('shell_exec') && stream_isatty(STDIN)) {
+    if (PHP_OS_FAMILY !== 'Windows' && function_exists('shell_exec') && stream_isatty(STDIN)) {
         shell_exec('stty echo');
     }
     fwrite(STDOUT, "\n");

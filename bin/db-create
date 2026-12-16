@@ -1,0 +1,60 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Creates the app database (DB_DATABASE) and the test database (the DB_DATABASE in
+// phpunit.xml) on your local MariaDB or MySQL 8, if they do not exist yet.
+//
+//   composer db:create
+//   composer db:create -- --user=root --password=secret     create them as another user
+//
+// It connects with the DB_* settings in .env. Docker does this for you on first start.
+
+use App\Core\Config;
+
+require __DIR__ . '/local.php';
+dd_require_vendor();
+
+$config = Config::load(dd_base_path());
+$options = getopt('', ['user:', 'password::']);
+$username = (string) ($options['user'] ?? $config->string('DB_USERNAME'));
+$password = array_key_exists('password', $options) ? (string) $options['password'] : $config->string('DB_PASSWORD');
+
+$socket = $config->get('DB_SOCKET');
+$dsn = $socket !== null
+    ? sprintf('mysql:unix_socket=%s;charset=utf8mb4', $socket)
+    : sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $config->string('DB_HOST', '127.0.0.1'), $config->int('DB_PORT', 3306));
+
+try {
+    $pdo = new PDO($dsn, $username, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+} catch (PDOException $e) {
+    $where = $socket ?? $config->string('DB_HOST', '127.0.0.1') . ':' . $config->int('DB_PORT', 3306);
+    fwrite(STDERR, "Could not connect to the database server at {$where} as '{$username}': {$e->getMessage()}\n"
+        . "Check that MariaDB or MySQL is running and that DB_HOST, DB_PORT, DB_USERNAME and DB_PASSWORD in .env are right.\n");
+    exit(1);
+}
+
+$names = [$config->string('DB_DATABASE', 'derevadesk')];
+$phpunit = @simplexml_load_file(dd_base_path('phpunit.xml'));
+foreach ($phpunit !== false ? $phpunit->xpath('//php/env[@name="DB_DATABASE"]') : [] as $env) {
+    $names[] = (string) $env['value'];
+}
+
+foreach (array_unique($names) as $name) {
+    if (preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
+        fwrite(STDERR, "Skipping database name '{$name}': use only letters, digits and underscores.\n");
+        continue;
+    }
+    try {
+        $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        echo "Database {$name} is ready.\n";
+    } catch (PDOException $e) {
+        fwrite(STDERR, "Could not create {$name}: {$e->getMessage()}\n"
+            . "Create it as an administrator, for example:\n"
+            . "  CREATE DATABASE {$name} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\n"
+            . "  GRANT ALL PRIVILEGES ON {$name}.* TO '{$config->string('DB_USERNAME')}'@'localhost';\n"
+            . "or run `composer db:create -- --user=root --password=...`.\n");
+        exit(1);
+    }
+}

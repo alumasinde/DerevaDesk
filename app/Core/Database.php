@@ -38,12 +38,16 @@ final class Database
 
     public static function fromConfig(Config $config): self
     {
-        $dsn = sprintf(
-            'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
-            $config->string('DB_HOST', '127.0.0.1'),
-            $config->int('DB_PORT', 3306),
-            $config->string('DB_DATABASE', 'derevadesk'),
-        );
+        // DB_SOCKET (a Unix socket path) wins over DB_HOST and DB_PORT when it is set.
+        $socket = $config->get('DB_SOCKET');
+        $dsn = $socket !== null
+            ? sprintf('mysql:unix_socket=%s;dbname=%s;charset=utf8mb4', $socket, $config->string('DB_DATABASE', 'derevadesk'))
+            : sprintf(
+                'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
+                $config->string('DB_HOST', '127.0.0.1'),
+                $config->int('DB_PORT', 3306),
+                $config->string('DB_DATABASE', 'derevadesk'),
+            );
         $username = $config->string('DB_USERNAME');
         $password = $config->string('DB_PASSWORD');
         return new self(static function () use ($dsn, $username, $password): PDO {

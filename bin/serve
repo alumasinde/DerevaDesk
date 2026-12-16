@@ -1,0 +1,19 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Runs DerevaDesk on PHP's built-in web server, for local work without Docker.
+//
+//   composer serve                         http://127.0.0.1:8080, the port taken from APP_URL
+//   composer serve -- --port=9000          another port (or set SERVE_PORT in .env)
+//   composer serve -- --host=0.0.0.0       reachable from your phone on the same Wi-Fi
+//
+// Background jobs and the Tailwind watcher are separate: `composer dev` starts all three.
+// The built-in server is for development only. Production runs the Docker image behind Apache.
+
+require __DIR__ . '/local.php';
+dd_require_vendor();
+
+$command = dd_serve_command(getopt('', ['host:', 'port:']));
+exit($command === null ? 1 : dd_run($command));

@@ -1,0 +1,29 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Puts a random APP_KEY into .env when it is empty.
+//
+//   composer key:generate
+//   composer key:generate -- --force     replace an existing key
+//
+// APP_KEY also encrypts each school's Daraja keys, so replacing it means every school
+// enters them again. That is why an existing key is kept unless you pass --force.
+
+require __DIR__ . '/local.php';
+
+$envFile = dd_base_path('.env');
+if (!is_file($envFile)) {
+    fwrite(STDERR, "There is no .env file yet. Run `composer setup`, or copy .env.example to .env.\n");
+    exit(1);
+}
+
+$current = dd_env_file_value($envFile, 'APP_KEY');
+if ($current !== null && $current !== '' && !in_array('--force', array_slice($argv, 1), true)) {
+    echo "APP_KEY is already set; leaving it as it is.\n";
+    exit(0);
+}
+
+dd_set_env_value($envFile, 'APP_KEY', 'base64:' . base64_encode(random_bytes(32)));
+echo "A new APP_KEY was written to .env.\n";

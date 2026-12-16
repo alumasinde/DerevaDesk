@@ -1,0 +1,37 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// PHP syntax check of every PHP file and bin/ script. Works on Windows too.
+//   composer lint
+
+require __DIR__ . '/local.php';
+
+$basePath = dd_base_path();
+$files = [];
+foreach (['app', 'config', 'bin', 'public', 'tests', 'database'] as $dir) {
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($basePath . '/' . $dir, FilesystemIterator::SKIP_DOTS));
+    foreach ($iterator as $file) {
+        $path = $file->getPathname();
+        $isScript = $dir === 'bin' && $file->getExtension() === '' && str_starts_with((string) file_get_contents($path, false, null, 0, 32), '#!/usr/bin/env php');
+        if ($file->getExtension() === 'php' || $isScript) {
+            $files[] = $path;
+        }
+    }
+}
+sort($files);
+
+$failed = 0;
+foreach ($files as $path) {
+    $process = proc_open([PHP_BINARY, '-l', $path], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $output = stream_get_contents($pipes[1]) . stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    if (proc_close($process) !== 0) {
+        $failed++;
+        fwrite(STDERR, trim($output) . PHP_EOL);
+    }
+}
+echo sprintf("Checked %d files: %s.\n", count($files), $failed === 0 ? 'no syntax errors' : "{$failed} with errors");
+exit($failed === 0 ? 0 : 1);

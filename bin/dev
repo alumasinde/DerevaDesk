@@ -1,0 +1,76 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Starts everything for local work without Docker, in one terminal:
+//   the web server (bin/serve), the background jobs every minute (bin/worker)
+//   and the Tailwind watcher that rebuilds public/assets/app.css (bin/tailwind --watch).
+//
+//   composer dev
+//   composer dev -- --port=9000     options are passed on to the web server
+//   composer dev -- --no-css        skip the Tailwind watcher
+//
+// Press Ctrl+C to stop all three.
+
+require __DIR__ . '/local.php';
+dd_require_vendor();
+
+$options = getopt('', ['host:', 'port:', 'no-css']);
+
+// Each process is started directly (not through bin/serve or bin/tailwind), so stopping it
+// leaves nothing running behind.
+$server = dd_serve_command($options);
+if ($server === null) {
+    exit(1);
+}
+$commands = ['server' => $server, 'jobs' => [dd_php(), dd_base_path('bin') . DIRECTORY_SEPARATOR . 'worker']];
+if (!array_key_exists('no-css', $options)) {
+    $commands['styles'] = dd_tailwind_command(true);
+}
+
+$running = [];
+foreach ($commands as $name => $command) {
+    $process = dd_start($command);
+    if ($process !== null) {
+        $running[$name] = $process;
+    }
+}
+
+$stopAll = static function () use (&$running): void {
+    foreach ($running as $process) {
+        proc_terminate($process);
+    }
+    foreach ($running as $process) {
+        proc_close($process);
+    }
+    $running = [];
+};
+if (function_exists('pcntl_async_signals')) {
+    pcntl_async_signals(true);
+    foreach ([SIGINT, SIGTERM] as $signal) {
+        pcntl_signal($signal, static function () use ($stopAll): void {
+            $stopAll();
+            exit(0);
+        });
+    }
+}
+
+while ($running !== []) {
+    sleep(1);
+    foreach ($running as $name => $process) {
+        $status = proc_get_status($process);
+        if ($status['running']) {
+            continue;
+        }
+        unset($running[$name]);
+        proc_close($process);
+        if ($name === 'styles') {
+            fwrite(STDERR, "The Tailwind watcher stopped, so styles will not rebuild. The app keeps running.\n");
+            continue;
+        }
+        fwrite(STDERR, "The {$name} process stopped, so everything is stopping.\n");
+        $stopAll();
+        exit($status['exitcode'] > 0 ? $status['exitcode'] : 1);
+    }
+}

@@ -29,7 +29,7 @@ SMS and M-Pesa use sandbox settings in `.env` locally: Africa's Talking sandbox 
 ```bash
 git clone https://github.com/alumasinde/DerevaDesk.git
 cd DerevaDesk
-cp .env.example .env               # DB_HOST=mariadb for Docker
+cp .env.example .env               # Docker uses its own mariadb container, whatever DB_HOST says
 docker compose up -d               # app, mariadb, mailpit, tailwind
 docker compose exec app composer install
 docker compose exec app php bin/migrate
@@ -44,15 +44,61 @@ Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `ma
 
 ### Without Docker
 
-Requirements: PHP 8.2 with `pdo_mysql`, `mbstring`, `intl` and `openssl`; Composer; MariaDB 10.11 or MySQL 8; the Tailwind standalone CLI.
+DerevaDesk also runs straight on your computer with PHP's built-in web server and your own MariaDB or MySQL, on Windows, Linux or macOS. Every step is a Composer script written in PHP, so nothing needs bash, make or Node.
+
+**You need:** PHP 8.2 or newer with `pdo_mysql`, `intl`, `mbstring`, `curl` and `sodium` (all on by default in Laragon and XAMPP; on Windows check that `extension=intl` and `extension=sodium` are not commented out in `php.ini`), Composer 2, and MariaDB 10.11+ or MySQL 8 running locally. Tailwind is downloaded for you.
+
+**First time:**
 
 ```bash
+git clone https://github.com/alumasinde/DerevaDesk.git
+cd DerevaDesk
 composer install
-cp .env.example .env          # set DB_* and APP_KEY
-php bin/migrate && php bin/seed
-./tailwindcss -i resources/css/app.css -o public/assets/app.css --watch
-php -S localhost:8000 -t public public/index.php
+composer setup -- --demo     # creates .env, then stops if the database login is wrong
 ```
+
+`composer setup` copies `.env.example` to `.env`, writes a random `APP_KEY`, creates the app and test databases, runs the migrations and seeds, adds the demo school (with `--demo`) and builds the styles. It is safe to run again: each step skips what is already done. If it stops at "Databases", open `.env` and set the database lines for your machine, then run it again:
+
+| Your database | `.env` |
+| --- | --- |
+| Laragon or XAMPP (Windows) | `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_USERNAME=root`, `DB_PASSWORD=` (empty) |
+| MariaDB or MySQL from apt or Homebrew | `DB_HOST=127.0.0.1` and a user that may create `derevadesk` and `derevadesk_test`, or `DB_SOCKET=/run/mysqld/mysqld.sock` to connect through the socket |
+| A second server on another port | `DB_PORT=3307` (or whatever it listens on) |
+
+Use `127.0.0.1` rather than `localhost`. If your app user may not create databases, run `composer db:create -- --user=root --password=...` once.
+
+**Every day:**
+
+```bash
+composer dev        # web server, background jobs every minute, Tailwind watcher; Ctrl+C stops all three
+```
+
+Open http://127.0.0.1:8080 and sign in with phone `0700000001`, password `demo-password-123` (the platform portal at `/platform` uses `0700000090`). The port comes from `APP_URL`; `composer dev -- --port=9000` or `SERVE_PORT` in `.env` picks another, and then set `APP_URL` to match so links and SMS texts point there. `SERVE_HOST=0.0.0.0` lets a phone on the same Wi-Fi open the app at your computer's address.
+
+**Composer scripts:**
+
+| Script | What it does |
+| --- | --- |
+| `composer setup` | First-time set-up as above (`-- --demo` adds the demo school, `-- --no-css` skips the styles) |
+| `composer dev` | `serve`, `worker` and `css:watch` together in one terminal |
+| `composer serve` | The app only, on PHP's built-in server with the same upload and memory limits as Docker |
+| `composer worker` | Background jobs (M-Pesa matching, SMS queue, reminders, alerts, billing) every minute |
+| `composer cron` | The jobs that are due, once; `php bin/cron sms_queue` runs one job by name |
+| `composer db:create` | Creates the app database and the test database if they are missing |
+| `composer migrate` | Applies new migrations |
+| `composer seed` / `composer seed:demo` | Lookups, plans, permissions and role templates; `seed:demo` also adds the demo school |
+| `composer key:generate` | Writes `APP_KEY` when it is empty (`-- --force` replaces it, and every school then re-enters its Daraja keys) |
+| `composer css` / `composer css:watch` | Builds `public/assets/app.css` once (minified) or on every change |
+| `composer test` | PHPUnit against `derevadesk_test`, using the host and login from `.env` |
+| `composer lint` | PHP syntax check of every file |
+
+**Notes:**
+
+- Tailwind: the first `composer css` downloads the pinned standalone CLI (`v4.1.18`, the same as the Dockerfile and CI) into `storage/bin` and checks its SHA-256. On Windows, a "certificate" error means `curl.cainfo` is not set in `php.ini`; set it, or download the file the error names yourself, or point `TAILWIND_BIN` in `.env` at a Tailwind CLI you already have. Laragon users can also use `npx @tailwindcss/cli` by hand.
+- SMS: keep `SMS_PROVIDER=log` locally. It sends nothing and only notes each message (the last three digits of the number and its length) in `storage/logs/app-<date>.log`. Nothing sends mail yet, so no mail catcher is needed.
+- Daraja callbacks need a public HTTPS address, so use a tunnel (for example `cloudflared tunnel --url http://127.0.0.1:8080`) and set `MPESA_CALLBACK_BASE_URL` to it during M-Pesa work.
+- The built-in server is for development only. It does not send the security headers that `docker/apache.conf` adds, and production always runs the Docker image.
+- Switching between Docker and local runs needs no `.env` change: Docker always talks to its own `mariadb` container (`DOCKER_DB_HOST=mysql` switches it to MySQL 8), and local runs use `DB_HOST`.
 
 ## Coding rules
 
@@ -87,7 +133,7 @@ The workflow is [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It ru
 | Tailwind build | Builds `public/assets/app.css` with the pinned standalone CLI (`v4.1.18`, the same version as the Dockerfile) |
 | Production image | `docker build --target production`, then starts the image without a database: `/login` must answer 200 and `/health` must answer 503 |
 
-Locally, `make test` and `make test-mysql` run the same PHPUnit suite inside Docker against a separate `derevadesk_test` database, which the database containers create on first start (`docker/db-init`). If your database volume is older than that file, create it once with `docker compose exec mariadb mariadb -uroot -proot -e "CREATE DATABASE derevadesk_test; GRANT ALL ON derevadesk_test.* TO 'derevadesk'@'%'"`.
+Locally, `make test` and `make test-mysql` (or `composer test` without Docker) run the same PHPUnit suite against a separate `derevadesk_test` database, which the database containers create on first start (`docker/db-init`). If your database volume is older than that file, create it once with `docker compose exec mariadb mariadb -uroot -proot -e "CREATE DATABASE derevadesk_test; GRANT ALL ON derevadesk_test.* TO 'derevadesk'@'%'"`.
 
 Integration tests migrate and seed the test database once per run, then wrap each test in a transaction that is rolled back, so tests never see each other's rows. HTTP tests drive the real kernel with an array session, so login, CSRF, permissions and HTMX responses are tested end to end.
 

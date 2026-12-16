@@ -1,0 +1,19 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Builds public/assets/app.css with the Tailwind standalone CLI, without Docker or Node.
+//
+//   composer css            one minified build
+//   composer css:watch      rebuild on every change (Ctrl+C to stop)
+//
+// The first run downloads the pinned Tailwind release for this computer (Windows, macOS or
+// Linux) into storage/bin and checks its SHA-256 before using it. The version is the one in
+// the Dockerfile and CI. Behind a firewall, download the file named in the error yourself,
+// or point TAILWIND_BIN in .env at a Tailwind CLI you already have.
+
+require __DIR__ . '/local.php';
+dd_require_vendor();
+
+exit(dd_run(dd_tailwind_command(in_array('--watch', array_slice($argv, 1), true)), dd_base_path()));

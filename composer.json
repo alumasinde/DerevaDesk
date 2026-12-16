@@ -36,7 +36,47 @@
         "optimize-autoloader": true
     },
     "scripts": {
+        "setup": "@php bin/setup",
+        "dev": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/dev"
+        ],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/serve"
+        ],
+        "worker": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/worker"
+        ],
+        "cron": "@php bin/cron",
+        "db:create": "@php bin/db-create",
+        "migrate": "@php bin/migrate",
+        "seed": "@php bin/seed",
+        "seed:demo": "@php bin/seed --demo",
+        "key:generate": "@php bin/key-generate",
+        "css": "@php bin/tailwind",
+        "css:watch": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/tailwind --watch"
+        ],
         "test": "phpunit",
-        "lint": "find app config bin public tests database -name '*.php' -print0 | xargs -0 -n1 php -l"
+        "lint": "@php bin/lint"
+    },
+    "scripts-descriptions": {
+        "setup": "Fresh local set-up without Docker: .env, APP_KEY, databases, migrations, seeds, styles (add -- --demo for the demo school)",
+        "dev": "Run the web server, background jobs and the Tailwind watcher together",
+        "serve": "Run the app on PHP's built-in web server (port from APP_URL)",
+        "worker": "Run the background jobs every minute until stopped",
+        "cron": "Run the background jobs that are due, once",
+        "db:create": "Create the app and test databases on your local MariaDB or MySQL",
+        "migrate": "Apply new database migrations",
+        "seed": "Seed lookups, plans, permissions and role templates",
+        "seed:demo": "Seed, then add the demo school with made-up people (never in production)",
+        "key:generate": "Put a random APP_KEY in .env when it is empty",
+        "css": "Build public/assets/app.css once with the pinned Tailwind CLI",
+        "css:watch": "Rebuild public/assets/app.css on every change",
+        "test": "Run PHPUnit against the test database",
+        "lint": "PHP syntax check"
     }
 }

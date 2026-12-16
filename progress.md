@@ -28,6 +28,7 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 - [x] `make` or `bin/` shortcuts: up, down, migrate, seed, test, shell
 - [x] GitHub Actions: Composer validate, PHP lint, migrate and PHPUnit on MariaDB 10.11 and MySQL 8
 - [x] GitHub Actions: Tailwind build with the pinned CLI version
+- [x] Local runs without Docker: `composer setup`, `composer dev` (built-in server, background jobs, Tailwind watcher) and scripts for serve, migrate, seed, cron, css, test and lint, on Windows, Linux and macOS
 - [x] GitHub Actions: Docker image build check
 - [x] Production image and deploy script for the VPS
 - [x] Daily database backup off the server

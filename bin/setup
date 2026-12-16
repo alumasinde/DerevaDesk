@@ -1,0 +1,61 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// One command to get a fresh clone running locally without Docker:
+//
+//   composer install
+//   composer setup              .env, APP_KEY, databases, migrations, seeds, styles
+//   composer setup -- --demo    the same, plus the demo school with made-up people
+//
+// Safe to run again: each step skips what is already done. Then start the app with
+// `composer dev` (server, background jobs and the Tailwind watcher) or `composer serve`.
+
+require __DIR__ . '/local.php';
+dd_require_vendor();
+
+$basePath = dd_base_path();
+$args = array_slice($argv, 1);
+$demo = in_array('--demo', $args, true);
+$skipCss = in_array('--no-css', $args, true);
+
+$step = static function (string $title, array $command) use ($basePath): void {
+    echo PHP_EOL . "== {$title}" . PHP_EOL;
+    $code = dd_run($command, $basePath);
+    if ($code !== 0) {
+        fwrite(STDERR, PHP_EOL . "Set-up stopped at \"{$title}\". Fix the problem above and run `composer setup` again.\n");
+        exit($code);
+    }
+};
+
+echo "== Settings\n";
+$envFile = $basePath . DIRECTORY_SEPARATOR . '.env';
+if (!is_file($envFile)) {
+    copy($basePath . DIRECTORY_SEPARATOR . '.env.example', $envFile);
+    echo "Created .env from .env.example. Check the DB_* lines match your local MariaDB or MySQL.\n";
+} else {
+    echo ".env already exists; leaving it as it is.\n";
+}
+foreach (['storage/logs', 'storage/cache', 'storage/bin', 'storage/backups'] as $dir) {
+    if (!is_dir($basePath . '/' . $dir)) {
+        mkdir($basePath . '/' . $dir, 0775, true);
+    }
+}
+$php = dd_php();
+$bin = $basePath . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR;
+$step('Application key', [$php, $bin . 'key-generate']);
+$step('Databases', [$php, $bin . 'db-create']);
+$step('Migrations', [$php, $bin . 'migrate']);
+$step($demo ? 'Seeds and the demo school' : 'Seeds', $demo ? [$php, $bin . 'seed', '--demo'] : [$php, $bin . 'seed']);
+
+if (!$skipCss) {
+    echo PHP_EOL . "== Styles\n";
+    if (dd_run([$php, $bin . 'tailwind'], $basePath) !== 0) {
+        fwrite(STDERR, "Styles were not built, so pages will look plain until `composer css` works. Everything else is ready.\n");
+    }
+}
+
+echo PHP_EOL . "Done. Start DerevaDesk with:\n"
+    . "  composer dev      the app, background jobs and the style watcher together\n"
+    . "  composer serve    the app only\n";

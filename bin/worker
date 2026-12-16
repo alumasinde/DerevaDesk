@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Runs the background jobs (bin/cron) once a minute until you press Ctrl+C, the same as the
+// `cron` container in Docker. Use it when you run the app locally without Docker:
+//
+//   composer worker
+//
+// On a server, call bin/cron from crontab instead. A single run: `composer cron`.
+
+require __DIR__ . '/local.php';
+dd_require_vendor();
+
+echo "Background jobs run every minute (press Ctrl+C to stop).\n";
+while (true) {
+    $started = time();
+    dd_run([dd_php(), __DIR__ . DIRECTORY_SEPARATOR . 'cron']);
+    sleep(max(1, 60 - (time() - $started)));
+}

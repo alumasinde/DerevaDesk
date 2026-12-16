@@ -7,8 +7,12 @@ services:
     ports: ["${APP_PORT:-8080}:80"]
     volumes: [".:/var/www/html"]
     env_file: [{ path: .env, required: false }]
+    # Inside Docker the database is always a container, whatever DB_HOST says in .env
+    # (which is set up for running without Docker). DOCKER_DB_HOST=mysql switches to MySQL 8.
     environment:
-      DB_HOST: ${DB_HOST:-mariadb}
+      DB_HOST: ${DOCKER_DB_HOST:-mariadb}
+      DB_PORT: "3306"
+      DB_SOCKET: ""
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
     depends_on:
@@ -20,7 +24,9 @@ services:
     volumes: [".:/var/www/html"]
     env_file: [{ path: .env, required: false }]
     environment:
-      DB_HOST: ${DB_HOST:-mariadb}
+      DB_HOST: ${DOCKER_DB_HOST:-mariadb}
+      DB_PORT: "3306"
+      DB_SOCKET: ""
     entrypoint: ["sh", "-c", "while true; do php /var/www/html/bin/cron; sleep 60; done"]
     depends_on:
       mariadb: { condition: service_healthy }
