@@ -13,6 +13,9 @@ final class Request
     /** @var array<string, mixed> */
     private array $attributes = [];
 
+    /** @var list<string> proxy addresses or CIDR ranges whose X-Forwarded-For is believed */
+    private array $trustedProxies = [];
+
     /**
      * @param array<string, mixed> $query
      * @param array<string, mixed> $body
@@ -110,9 +113,73 @@ final class Request
         return is_numeric($value) ? (int) $value : $default;
     }
 
+    /**
+     * The client's address. Behind a reverse proxy REMOTE_ADDR is the proxy, so
+     * X-Forwarded-For is read, but only when the request came from a proxy listed
+     * in TRUSTED_PROXIES; otherwise anyone could pick their own address and walk
+     * round every rate limit.
+     */
     public function ip(): string
     {
-        return (string) ($this->server['REMOTE_ADDR'] ?? '0.0.0.0');
+        $remote = (string) ($this->server['REMOTE_ADDR'] ?? '0.0.0.0');
+        if ($this->trustedProxies === [] || !$this->isTrustedProxy($remote)) {
+            return $remote;
+        }
+        $chain = array_map('trim', explode(',', (string) $this->header('x-forwarded-for', '')));
+        // Read right to left: the right-most entries were added by our own proxies.
+        for ($i = count($chain) - 1; $i >= 0; $i--) {
+            $candidate = $chain[$i];
+            if (filter_var($candidate, FILTER_VALIDATE_IP) === false) {
+                break;
+            }
+            if (!$this->isTrustedProxy($candidate)) {
+                return $candidate;
+            }
+        }
+        return $remote;
+    }
+
+    /** @param list<string> $proxies addresses or CIDR ranges */
+    public function withTrustedProxies(array $proxies): self
+    {
+        $this->trustedProxies = array_values(array_filter(array_map('trim', $proxies), static fn (string $p): bool => $p !== ''));
+        return $this;
+    }
+
+    private function isTrustedProxy(string $ip): bool
+    {
+        foreach ($this->trustedProxies as $proxy) {
+            if (self::ipInRange($ip, $proxy)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** True when $ip equals $range, or falls inside it when $range is a CIDR block. */
+    public static function ipInRange(string $ip, string $range): bool
+    {
+        [$subnet, $bits] = array_pad(explode('/', $range, 2), 2, null);
+        $ipBin = @inet_pton($ip);
+        $subnetBin = @inet_pton((string) $subnet);
+        if ($ipBin === false || $subnetBin === false || strlen($ipBin) !== strlen($subnetBin)) {
+            return false;
+        }
+        $max = strlen($ipBin) * 8;
+        $bits = $bits === null ? $max : (ctype_digit($bits) ? (int) $bits : -1);
+        if ($bits < 0 || $bits > $max) {
+            return false;
+        }
+        $bytes = intdiv($bits, 8);
+        if (substr($ipBin, 0, $bytes) !== substr($subnetBin, 0, $bytes)) {
+            return false;
+        }
+        $rest = $bits % 8;
+        if ($rest === 0) {
+            return true;
+        }
+        $mask = (0xFF << (8 - $rest)) & 0xFF;
+        return (ord($ipBin[$bytes]) & $mask) === (ord($subnetBin[$bytes]) & $mask);
     }
 
     public function userAgent(): string

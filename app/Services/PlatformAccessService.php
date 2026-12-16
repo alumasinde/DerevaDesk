@@ -85,6 +85,9 @@ final class PlatformAccessService
     {
         $this->auth->require('platform.staff.update');
         $member = $this->member($id);
+        if ($this->auth->id() !== $id) {
+            $this->ensureCanManage($id);
+        }
         $values = $this->details($input, $id);
         $this->staff->update($id, $values);
         $changes = AuditService::diff($member, $values);
@@ -98,6 +101,7 @@ final class PlatformAccessService
         $this->auth->require('platform.staff.deactivate');
         $this->member($id);
         $this->ensureNotSelf($id, "You can't switch off your own account.");
+        $this->ensureCanManage($id);
         $this->db->transaction(function () use ($id, $active): void {
             $this->staff->update($id, ['is_active' => $active ? 1 : 0]);
             $this->staff->bumpAccessVersion([$id]);
@@ -111,6 +115,7 @@ final class PlatformAccessService
         $this->auth->require('platform.staff.reset_password');
         $this->member($id);
         $this->ensureNotSelf($id, 'Change your own password from your account page.');
+        $this->ensureCanManage($id);
         $errors = AuthService::passwordErrors($password, $confirm, 'password');
         if ($errors !== []) {
             throw new ValidationException($errors);
@@ -296,6 +301,19 @@ final class PlatformAccessService
         if ($missing !== []) {
             sort($missing);
             throw new ValidationException(['_form' => "You can't give or take away permissions you don't hold yourself: " . implode(', ', array_slice($missing, 0, 6)) . (count($missing) > 6 ? ' and ' . (count($missing) - 6) . ' more' : '') . '.']);
+        }
+    }
+
+    /**
+     * Nobody edits, switches off or resets the password of a colleague who holds platform
+     * permissions they don't: that would let a support agent take over an admin's account.
+     */
+    private function ensureCanManage(int $userId): void
+    {
+        foreach ($this->permissions->effectiveForUser($userId, null) as $p) {
+            if (!$this->auth->can($p['code'])) {
+                throw new HttpException(403, 'This person has access you don\'t have, so only someone with at least their access can change their account.');
+            }
         }
     }
 

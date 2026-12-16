@@ -97,6 +97,7 @@ final class Kernel
     public function handle(Request $request, Session $session): Response
     {
         $this->logContext->reset();
+        $request->withTrustedProxies(explode(',', $this->config->string('TRUSTED_PROXIES')));
         $container = $this->container($request, $session);
         try {
             $response = $this->dispatch($request, $container);

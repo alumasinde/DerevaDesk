@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Services\BillingService;
+use App\Core\HttpException;
+use App\Services\PlatformAccessService;
 use App\Services\PlatformService;
 
 /**
@@ -255,5 +257,38 @@ final class PlatformTest extends LessonsTestCase
         $body = $this->get('/platform/health')->body;
         self::assertStringContainsString('Late', $body);
         self::assertStringContainsString('Never', $body);
+    }
+
+    private function asPlatform(int $userId): \App\Core\Container
+    {
+        $c = $this->container();
+        $user = $c->get(\App\Repositories\UserRepository::class)->findForSessionAcrossSchools($userId) ?? self::fail('no user');
+        $c->get(\App\Core\Auth::class)->login($user, $c->get(\App\Services\PermissionLoader::class)->forUser($user));
+        return $c;
+    }
+
+    public function testPlatformStaffCannotTakeOverAColleagueWithMoreAccess(): void
+    {
+        $admin = $this->platformUser();
+        $helper = $this->platformUser('platform_support');
+        $support = $this->platformUser('platform_support');
+        $roleId = $this->asPlatform($admin)->get(PlatformAccessService::class)->createRole([
+            'name' => 'Team helper',
+            'permissions' => array_map('strval', array_column($this->db->all("SELECT id FROM permissions WHERE code IN ('platform.staff.view', 'platform.staff.deactivate', 'platform.staff.reset_password')"), 'id')),
+        ]);
+        $this->asPlatform($admin)->get(PlatformAccessService::class)->assignRole($helper, $roleId);
+        $asHelper = $this->asPlatform($helper)->get(PlatformAccessService::class);
+
+        $asHelper->resetPassword($support, 'Another-pass-123', 'Another-pass-123');
+        $hash = $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$admin]);
+        foreach (['reset' => fn () => $asHelper->resetPassword($admin, 'Taken-over-123', 'Taken-over-123'), 'switch off' => fn () => $asHelper->setActive($admin, false)] as $what => $attempt) {
+            try {
+                $attempt();
+                self::fail('A helper could ' . $what . ' the platform admin.');
+            } catch (HttpException $e) {
+                self::assertSame(403, $e->status, $what);
+            }
+        }
+        self::assertSame($hash, $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$admin]));
     }
 }

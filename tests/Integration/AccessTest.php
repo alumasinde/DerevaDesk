@@ -167,4 +167,54 @@ final class AccessTest extends IntegrationTestCase
             self::assertNull($this->db->value('SELECT deleted_at FROM user_roles WHERE id = ?', [$last]));
         }
     }
+
+    public function testStaffCannotTakeOverAccountsWithMoreAccess(): void
+    {
+        $school = $this->createSchool();
+        $other = $this->actingAs($school['owner_id'])->get(BranchService::class)->create(['name' => 'Far branch']);
+        $manager = $this->staff($school, 'branch_manager', $school['branch_id']);
+        $clerk = $this->staff($school, 'accounts_clerk', $school['branch_id']);
+        $farClerk = $this->staff($school, 'accounts_clerk', $other);
+        $asManager = $this->actingAs($manager)->get(StaffService::class);
+
+        // A clerk in the manager's own branch is fine.
+        $asManager->resetPassword($clerk, 'Another-pass-123', 'Another-pass-123');
+        $asManager->setActive($clerk, false);
+        $asManager->setActive($clerk, true);
+
+        $refused = [
+            'reset the owner password' => fn () => $asManager->resetPassword($school['owner_id'], 'Taken-over-123', 'Taken-over-123'),
+            'switch off the owner' => fn () => $asManager->setActive($school['owner_id'], false),
+            'edit the owner' => fn () => $asManager->update($school['owner_id'], ['first_name' => 'X', 'last_name' => 'Y', 'phone' => '0799000111']),
+            'reset a clerk in another branch' => fn () => $asManager->resetPassword($farClerk, 'Another-pass-123', 'Another-pass-123'),
+        ];
+        $hash = $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$school['owner_id']]);
+        foreach ($refused as $what => $attempt) {
+            try {
+                $attempt();
+                self::fail('A branch manager could ' . $what . '.');
+            } catch (HttpException $e) {
+                self::assertContains($e->status, [403, 404], $what);
+            }
+        }
+
+        // An all-branch helpdesk role that may reset passwords still can't reset the owner's.
+        $roleId = $this->actingAs($school['owner_id'])->get(RoleService::class)->create([
+            'name' => 'Helpdesk',
+            'permissions' => array_map('strval', array_column($this->db->all("SELECT id FROM permissions WHERE code IN ('staff.view', 'staff.update', 'staff.deactivate', 'staff.reset_password')"), 'id')),
+        ]);
+        $helpdesk = $this->staff($school, 'viewer', null);
+        $this->actingAs($school['owner_id'])->get(StaffService::class)->assignRole($helpdesk, $roleId, null);
+        $asHelpdesk = $this->actingAs($helpdesk)->get(StaffService::class);
+        foreach (['reset' => fn () => $asHelpdesk->resetPassword($school['owner_id'], 'Taken-over-123', 'Taken-over-123'), 'switch off' => fn () => $asHelpdesk->setActive($school['owner_id'], false)] as $what => $attempt) {
+            try {
+                $attempt();
+                self::fail('Helpdesk could ' . $what . ' the owner.');
+            } catch (HttpException $e) {
+                self::assertSame(403, $e->status, $what);
+            }
+        }
+        self::assertSame($hash, $this->db->value('SELECT password_hash FROM users WHERE id = ?', [$school['owner_id']]));
+        self::assertSame(1, (int) $this->db->value('SELECT is_active FROM users WHERE id = ?', [$school['owner_id']]));
+    }
 }

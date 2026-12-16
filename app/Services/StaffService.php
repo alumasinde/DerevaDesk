@@ -102,6 +102,9 @@ final class StaffService
     public function update(int $id, array $input): void
     {
         $user = $this->find($id);
+        if ($this->auth->id() !== $id) {
+            $this->guard->ensureCanManage($id, 'staff.update');
+        }
         $values = $this->details($input, $id);
         $this->users->update($id, $values);
         $this->audit->record('update', 'user', $id, AuditService::diff($user, $values));
@@ -111,6 +114,7 @@ final class StaffService
     {
         $this->find($id);
         $this->guard->ensureNotSelf($id, "You can't switch off your own account.");
+        $this->guard->ensureCanManage($id, 'staff.deactivate');
         $this->db->transaction(function () use ($id, $active): void {
             $this->users->update($id, ['is_active' => $active ? 1 : 0]);
             $this->users->bumpAccessVersion([$id]);
@@ -123,6 +127,7 @@ final class StaffService
     {
         $this->find($id);
         $this->guard->ensureNotSelf($id, "You can't delete your own account.");
+        $this->guard->ensureCanManage($id, 'staff.delete');
         $this->db->transaction(function () use ($id): void {
             $this->users->softDelete($id);
             $this->guard->ensureGuardian();
@@ -136,6 +141,7 @@ final class StaffService
         if ($user['deleted_at'] === null) {
             return;
         }
+        $this->guard->ensureCanManage($id, 'staff.restore');
         if ($this->users->phoneTakenAcrossSchools((string) $user['phone'], $id) || ($user['email'] !== null && $this->users->emailTakenAcrossSchools((string) $user['email'], $id))) {
             throw new ValidationException(['_form' => 'Another account now uses this phone or email, so this one cannot come back.']);
         }
@@ -147,6 +153,7 @@ final class StaffService
     {
         $this->find($id);
         $this->guard->ensureNotSelf($id, 'Change your own password from your account page.');
+        $this->guard->ensureCanManage($id, 'staff.reset_password');
         $errors = AuthService::passwordErrors($password, $confirm, 'password');
         if ($errors !== []) {
             throw new ValidationException($errors);
