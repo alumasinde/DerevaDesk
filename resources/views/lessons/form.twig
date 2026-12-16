@@ -1,0 +1,38 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: defaults %}
+{% block title %}Book a lesson{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Book a lesson', subtitle: enrolment ? enrolment|person_name ~ ' · ' ~ enrolment.course_name : 'Choose the learner, then the time, instructor and car.', back_href: enrolment and can('learners.view') ? path('learners.show', {school: school.slug, id: enrolment.learner_id}) : null, back_label: 'Learner'} %}{% endembed %}
+<form method="post" action="{{ path('lessons.store', {school: school.slug}) }}" class="flex max-w-lg flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'lessons/_clash.twig' %}
+  {% if enrolment %}
+    <input type="hidden" name="enrolment_id" value="{{ enrolment.id }}">
+    <div class="rounded-lg border border-asphalt-200 bg-white px-4 py-3 text-sm">
+      <p class="font-medium">{{ enrolment|person_name }} <span class="font-normal text-asphalt-600">{{ enrolment.learner_no }}</span></p>
+      <p class="text-asphalt-600">{{ enrolment.course_name }} · class {{ enrolment.class_code }} · {{ enrolment.branch_name }}</p>
+      {% if errors.enrolment_id is defined %}<p class="mt-1 text-danger-700">{{ errors.enrolment_id }}</p>{% endif %}
+    </div>
+  {% else %}
+    <fieldset class="flex flex-col gap-2">
+      <legend class="text-sm font-medium text-asphalt-700">Learner</legend>
+      <input type="search" name="q" value="{{ query.q ?? '' }}" placeholder="Search name, learner number or phone" aria-label="Search learners"
+             class="min-h-11 w-full rounded-lg border border-asphalt-300 bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-brand-600"
+             hx-get="{{ path('lessons.create', {school: school.slug}) }}" hx-trigger="input changed delay:300ms, search" hx-target="#enrolment-results" hx-push-url="false" hx-include="this">
+      {% if errors.enrolment_id is defined %}<p class="text-sm text-danger-700">{{ errors.enrolment_id }}</p>{% endif %}
+      <div id="enrolment-results">{% include 'lessons/_enrolment_results.twig' %}</div>
+    </fieldset>
+  {% endif %}
+  {% include 'components/select.twig' with {name: 'lesson_type_id', label: 'Type', options: typeOptions, value: f.lesson_type_id ?? '', required: true} %}
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <div class="col-span-2 sm:col-span-1">{% include 'components/date.twig' with {name: 'date', label: 'Date', value: f.date ?? '', required: true} %}</div>
+    {% include 'components/field.twig' with {name: 'start_time', label: 'Starts', type: 'time', value: f.start_time ?? '', required: true, step: 300} %}
+    {% include 'components/field.twig' with {name: 'minutes', label: 'Minutes', type: 'number', value: f.minutes ?? '60', required: true, min: 15, max: 240, step: 5, inputmode: 'numeric'} %}
+  </div>
+  {% include 'components/select.twig' with {name: 'instructor_id', label: 'Instructor', options: instructorOptions, value: f.instructor_id ?? '', required: true, placeholder: 'Choose an instructor'} %}
+  {% include 'components/select.twig' with {name: 'vehicle_id', label: 'Car', options: vehicleOptions, value: f.vehicle_id ?? '', placeholder: 'No car (theory only)', hint: 'Practical lessons and mock tests need a car of the course class.'} %}
+  {% include 'components/textarea.twig' with {name: 'note', label: 'Note', value: f.note ?? '', rows: 2, maxlength: 500} %}
+  <div>{% include 'components/button.twig' with {label: 'Book lesson'} only %}</div>
+</form>
+{% endblock %}

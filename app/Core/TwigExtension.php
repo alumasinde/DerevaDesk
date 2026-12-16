@@ -46,7 +46,7 @@ final class TwigExtension extends AbstractExtension
             new TwigFilter('person_short', [PersonName::class, 'shortFromRow']),
             new TwigFilter('money', fn ($amount): string => Money::format($amount, $this->currency)),
             new TwigFilter('phone', [Phone::class, 'format']),
-            new TwigFilter('local_date', fn ($value): string => $this->local($value, 'j M Y')),
+            new TwigFilter('local_date', fn ($value, string $format = 'j M Y'): string => $this->local($value, $format)),
             new TwigFilter('local_datetime', fn ($value): string => $this->local($value, 'j M Y, H:i')),
             new TwigFilter('local_time', fn ($value): string => $this->local($value, 'H:i')),
             new TwigFilter('local_day', fn ($value): string => $this->local($value, 'D j M')),

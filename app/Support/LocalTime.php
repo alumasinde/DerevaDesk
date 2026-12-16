@@ -51,6 +51,24 @@ final class LocalTime
         return [$start->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s')];
     }
 
+    /** UTC DATETIME from the database to a local time in $format. */
+    public function fromUtc(string $utc, string $format = 'Y-m-d H:i'): string
+    {
+        return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone($this->timezone))->format($format);
+    }
+
+    /** UTC DATETIME now, as stored. */
+    public function nowUtc(): string
+    {
+        return gmdate('Y-m-d H:i:s');
+    }
+
+    /** Local date $days after $date. */
+    public static function addDays(string $date, int $days): string
+    {
+        return (new DateTimeImmutable($date))->modify(($days >= 0 ? '+' : '') . $days . ' days')->format('Y-m-d');
+    }
+
     public function monthStart(): string
     {
         return substr($this->today(), 0, 8) . '01';

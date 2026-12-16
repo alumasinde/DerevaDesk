@@ -45,9 +45,28 @@
           <div class="flex flex-wrap gap-2">
             {% if can('payments.record') and e.balance > 0 %}{% include 'components/button.twig' with {label: 'Record payment', size: 'sm', href: path('payments.create', {school: school.slug, enrolmentId: e.id})} only %}{% endif %}
             {% if can('mpesa.stk_push') and e.balance > 0 %}{% include 'components/button.twig' with {label: 'Request M-Pesa', size: 'sm', style: 'secondary', href: path('mpesa.stk.form', {school: school.slug, enrolmentId: e.id})} only %}{% endif %}
+            {% if can('lessons.book') and e.status_code == 'active' and not learner.deleted_at %}{% include 'components/button.twig' with {label: 'Book lesson', size: 'sm', style: 'secondary', href: path('lessons.create', {school: school.slug}) ~ '?enrolment=' ~ e.id} only %}{% endif %}
             {% if can('enrolments.update') %}{% include 'components/button.twig' with {label: 'Edit', size: 'sm', style: 'secondary', href: path('enrolments.edit', {school: school.slug, id: e.id})} only %}{% endif %}
           </div>
         </div>
+        {% if lessons[e.id] is defined %}
+          {% set lp = lessons[e.id] %}
+          <div class="border-b border-asphalt-200 px-4 py-3 text-sm">
+            <p><span class="font-medium">Lessons:</span> {{ lp.done }} done{% if lp.left is not null %}, {{ lp.left }} left of {{ e.course_lessons }}{% endif %}.
+              {% if lp.next %}Next: <a class="text-brand-600 hover:underline" href="{{ path('lessons.show', {school: school.slug, id: lp.next.id}) }}">{{ lp.next.starts_at|local_day }}, {{ lp.next.starts_at|local_time }}</a> with {{ lp.next|person_short('instructor_') }}{% if lp.next.plate %} in {{ lp.next.plate }}{% endif %}.{% else %}None booked.{% endif %}</p>
+            {% if lp.recent is not empty %}
+              <ul class="mt-2 divide-y divide-asphalt-100">
+                {% for l in lp.recent %}
+                  <li class="flex flex-wrap items-center justify-between gap-2 py-1.5">
+                    <a class="text-brand-600 hover:underline" href="{{ path('lessons.show', {school: school.slug, id: l.id}) }}">{{ l.starts_at|local_day }}, {{ l.starts_at|local_time }}</a>
+                    <span class="text-asphalt-600">{{ l.type_name }} · {{ l|person_short('instructor_') }}{% if l.plate %} · {{ l.plate }}{% endif %}</span>
+                    {% include 'components/badge.twig' with {label: l.status_name, tone: {booked: 'brand', done: 'success', missed: 'warning'}[l.status_code] ?? 'neutral'} only %}
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </div>
+        {% endif %}
         {% if can('payments.view') %}
           <div class="grid grid-cols-3 gap-3 px-4 py-3 text-sm">
             <div><p class="text-asphalt-600">Fee</p><p class="num font-medium">{{ (e.price - e.discount)|money }}{% if e.discount > 0 %} <span class="text-asphalt-500">({{ e.discount|money }} off)</span>{% endif %}</p></div>

@@ -1,0 +1,51 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Lesson · {{ lesson|person_short }}{% endblock %}
+{% set tone = {booked: 'brand', done: 'success', missed: 'warning', cancelled: 'neutral'}[lesson.status_code] ?? 'neutral' %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: lesson.type_name ~ ' lesson', subtitle: lesson.starts_at|local_day ~ ', ' ~ lesson.starts_at|local_time ~ ' to ' ~ lesson.ends_at|local_time, back_href: may.learner ? path('learners.show', {school: school.slug, id: lesson.learner_id}) : null, back_label: 'Learner'} %}
+  {% block actions %}
+    {% if may.move %}{% include 'components/button.twig' with {label: 'Move', style: 'secondary', href: path('lessons.move.form', {school: school.slug, id: lesson.id})} only %}{% endif %}
+    {% if may.missed %}{% include 'components/confirm.twig' with {action: path('lessons.missed', {school: school.slug, id: lesson.id}), label: 'Mark missed', style: 'secondary', message: 'Mark this lesson as missed by the learner?'} %}{% endif %}
+    {% if may.cancel %}{% include 'components/confirm.twig' with {action: path('lessons.cancel', {school: school.slug, id: lesson.id}), label: 'Cancel lesson', message: 'Cancel this lesson? The time is freed for others.'} %}{% endif %}
+  {% endblock %}
+{% endembed %}
+{% include 'components/form_errors.twig' %}
+<div class="grid gap-4 lg:grid-cols-3">
+  {% embed 'components/card.twig' with {title: 'Lesson'} %}
+    {% block body %}
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dt class="text-asphalt-600">Status</dt><dd>{% include 'components/badge.twig' with {label: lesson.status_name, tone: tone} only %}</dd>
+        <dt class="text-asphalt-600">Learner</dt>
+        <dd>{% if may.learner %}<a class="text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: lesson.learner_id}) }}">{{ lesson|person_name }}</a>{% else %}{{ lesson|person_name }}{% endif %} <span class="text-asphalt-600">{{ lesson.learner_no }}</span></dd>
+        {% if can('learners.view_contact') or own %}
+          <dt class="text-asphalt-600">Phone</dt>
+          <dd class="flex flex-wrap gap-3"><a class="text-brand-600 hover:underline" href="tel:+{{ lesson.phone }}">{{ lesson.phone|phone }}</a><a class="text-brand-600 hover:underline" href="https://wa.me/{{ lesson.phone }}" rel="noopener" target="_blank">WhatsApp</a></dd>
+        {% endif %}
+        <dt class="text-asphalt-600">Course</dt><dd>{{ lesson.course_name }} {% include 'components/badge.twig' with {label: lesson.class_code, tone: 'brand'} only %}</dd>
+        <dt class="text-asphalt-600">Instructor</dt><dd>{{ lesson|person_name('instructor_') }}</dd>
+        <dt class="text-asphalt-600">Car</dt><dd>{{ lesson.plate ?? 'No car' }}</dd>
+        <dt class="text-asphalt-600">Branch</dt><dd>{{ lesson.branch_name }}</dd>
+        {% if lesson.completed_at %}<dt class="text-asphalt-600">Done</dt><dd>{{ lesson.completed_at|local_datetime }}</dd>{% endif %}
+      </dl>
+    {% endblock %}
+  {% endembed %}
+  <div class="flex flex-col gap-4 lg:col-span-2">
+    {% if lesson.note %}
+      {% embed 'components/card.twig' with {title: 'Progress note'} %}{% block body %}<p class="whitespace-pre-line text-sm">{{ lesson.note }}</p>{% endblock %}{% endembed %}
+    {% endif %}
+    {% if may.complete %}
+      <form method="post" action="{{ path('lessons.complete', {school: school.slug, id: lesson.id}) }}" class="flex flex-col gap-3 rounded-card border border-asphalt-200 bg-white p-4">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/textarea.twig' with {name: 'note', label: 'How did it go?', value: old.note ?? lesson.note ?? '', rows: 3, maxlength: 500, hint: 'Shown to staff on the learner\'s record.'} %}
+        <div>{% include 'components/button.twig' with {label: 'Mark done'} only %}</div>
+      </form>
+    {% elseif may.note %}
+      <form method="post" action="{{ path('lessons.note', {school: school.slug, id: lesson.id}) }}" class="flex flex-col gap-3 rounded-card border border-asphalt-200 bg-white p-4">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/textarea.twig' with {name: 'note', label: 'Progress note', value: old.note ?? lesson.note ?? '', rows: 3, maxlength: 500, required: true} %}
+        <div>{% include 'components/button.twig' with {label: 'Save note', style: 'secondary'} only %}</div>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

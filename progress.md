@@ -82,7 +82,7 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 
 - [x] Vehicles with plate, class, insurance and inspection expiry
 - [x] Instructors with licence number, expiry and classes taught
-- [ ] Lesson booking with clash checks on instructor and car, and travel buffers
+- [x] Lesson booking with clash checks on instructor and car, and travel buffers
 - [ ] Diary by instructor and by car, with drag and drop
 - [ ] Instructor phone view: today, mark done with note, call or WhatsApp learner
 - [ ] Learner link with one-time SMS code: balance, pay by STK push, lessons left, next lesson, test date

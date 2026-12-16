@@ -6,7 +6,7 @@ namespace App\Repositories;
 
 final class EnrolmentRepository extends TenantRepository
 {
-    private const SELECT = 'SELECT e.*, c.name AS course_name, lc.code AS class_code, es.code AS status_code, es.name AS status_name,
+    private const SELECT = 'SELECT e.*, c.name AS course_name, c.licence_class_id, c.lessons AS course_lessons, lc.code AS class_code, es.code AS status_code, es.name AS status_name,
                     tr.name AS test_result_name, b.name AS branch_name,
                     l.learner_no, l.first_name, l.middle_name, l.last_name, l.phone,
                     pp.payment_plan_type_id, ppt.code AS plan_code, ppt.name AS plan_name, pp.deposit, pp.instalment_amount, pp.instalment_count, pp.due_day
@@ -30,6 +30,33 @@ final class EnrolmentRepository extends TenantRepository
     public function find(int $id): ?array
     {
         return $this->db->one(self::SELECT . ' WHERE e.id = ? AND e.school_id = ? AND e.deleted_at IS NULL', [$id, $this->schoolId()]);
+    }
+
+    /**
+     * Active enrolments whose learner matches the search (name, learner number or
+     * phone), for picking who a lesson is for.
+     *
+     * @param list<int>|null $branchIds
+     * @return list<array<string, mixed>>
+     */
+    public function searchActive(?array $branchIds, string $search, int $limit = 15): array
+    {
+        [$branchSql, $branchParams] = self::branchFilter($branchIds, 'e.branch_id');
+        $sql = self::SELECT . " WHERE e.school_id = ? AND e.deleted_at IS NULL AND l.deleted_at IS NULL AND es.code = 'active'{$branchSql}";
+        $params = [$this->schoolId(), ...$branchParams];
+        $search = trim($search);
+        if ($search !== '') {
+            $like = self::like($search);
+            $digits = preg_replace('/\D+/', '', $search) ?? '';
+            $sql .= " AND (CONCAT_WS(' ', l.first_name, l.middle_name, l.last_name) LIKE ? OR CONCAT_WS(' ', l.first_name, l.last_name) LIKE ? OR l.learner_no LIKE ?"
+                . ($digits !== '' && strlen($digits) >= 3 ? ' OR l.phone LIKE ?' : '') . ')';
+            array_push($params, $like, $like, $like);
+            if ($digits !== '' && strlen($digits) >= 3) {
+                $params[] = '%' . ltrim($digits, '0') . '%';
+            }
+        }
+        $limit = max(1, min(50, $limit));
+        return $this->db->all($sql . " ORDER BY l.first_name, l.last_name, e.id LIMIT {$limit}", $params);
     }
 
     /** Locks the row for a balance change; call inside a transaction. @return array<string, mixed>|null */

@@ -12,6 +12,7 @@ use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InstructorController;
 use App\Controllers\LearnerController;
+use App\Controllers\LessonController;
 use App\Controllers\MpesaController;
 use App\Controllers\MpesaHookController;
 use App\Controllers\MpesaSettingsController;
@@ -101,6 +102,18 @@ return static function (Router $r): void {
         $r->post('/instructors/{id}/active', [InstructorController::class, 'setActive'], 'instructors.active', ['can:instructors.deactivate']);
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
+
+        $r->get('/lessons/new', [LessonController::class, 'create'], 'lessons.create', ['can:lessons.book']);
+        $r->post('/lessons', [LessonController::class, 'store'], 'lessons.store', ['can:lessons.book']);
+        $r->get('/lessons/{id}', [LessonController::class, 'show'], 'lessons.show', ['can:lessons.view|lessons.view_own']);
+        $r->post('/lessons/{id}', [LessonController::class, 'update'], 'lessons.update', ['can:lessons.update']);
+        $r->get('/lessons/{id}/move', [LessonController::class, 'moveForm'], 'lessons.move.form', ['can:lessons.reschedule']);
+        $r->post('/lessons/{id}/move', [LessonController::class, 'move'], 'lessons.move', ['can:lessons.reschedule']);
+        $r->post('/lessons/{id}/drop', [LessonController::class, 'drop'], 'lessons.drop', ['can:lessons.reschedule']);
+        $r->post('/lessons/{id}/done', [LessonController::class, 'complete'], 'lessons.complete', ['can:lessons.complete|lessons.complete_own']);
+        $r->post('/lessons/{id}/note', [LessonController::class, 'note'], 'lessons.note', ['can:lessons.update|lessons.note_own']);
+        $r->post('/lessons/{id}/missed', [LessonController::class, 'missed'], 'lessons.missed', ['can:lessons.mark_missed']);
+        $r->post('/lessons/{id}/cancel', [LessonController::class, 'cancel'], 'lessons.cancel', ['can:lessons.cancel']);
 
         $r->get('/learners', [LearnerController::class, 'index'], 'learners.index', ['can:learners.view']);
         $r->get('/learners/new', [LearnerController::class, 'create'], 'learners.create', ['can:learners.create']);

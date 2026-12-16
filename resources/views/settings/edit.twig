@@ -24,6 +24,7 @@
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
       {% include 'components/field.twig' with {name: 'learner_no_prefix', label: 'Learner number prefix', value: f.learner_no_prefix ?? 'L', required: true, maxlength: 5, hint: 'New learners get numbers like ' ~ (f.learner_no_prefix ?? 'L') ~ '00042.'} %}
+      {% include 'components/field.twig' with {name: 'lesson_buffer_minutes', label: 'Travel buffer between lessons (minutes)', type: 'number', value: f.lesson_buffer_minutes ?? '15', min: 0, max: 120, inputmode: 'numeric', hint: 'Kept free before and after each lesson for the same instructor or car.'} %}
     </div>
     {% include 'components/textarea.twig' with {name: 'receipt_footer', label: 'Receipt footer', value: f.receipt_footer ?? '', rows: 2, maxlength: 255, hint: 'For example your refund policy or Paybill number.'} %}
   </fieldset>

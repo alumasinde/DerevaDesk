@@ -1,0 +1,12 @@
+{# Clash message with the "Book anyway" box for users who may override. Needs errors, old, canOverride. #}
+{% if errors.clash is defined %}
+  <div role="alert" class="flex flex-col gap-1 rounded-lg border border-warning-700 bg-warning-100 px-4 py-3 text-sm text-warning-800">
+    <p class="font-medium">This time clashes.</p>
+    <p>{{ errors.clash }}</p>
+    {% if canOverride %}
+      {% include 'components/checkbox.twig' with {name: 'override', label: 'Book anyway', hint: 'Only if you are sure. This is recorded in the audit log.', checked: (old.override ?? '') != ''} only %}
+    {% else %}
+      <p>Choose another time, instructor or car.</p>
+    {% endif %}
+  </div>
+{% endif %}

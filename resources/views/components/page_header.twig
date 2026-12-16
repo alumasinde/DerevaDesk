@@ -1,7 +1,7 @@
 {# Page title with optional subtitle and actions. Embed it and fill the `actions` block. Options: title, subtitle, back_href, back_label. #}
 <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
   <div class="min-w-0">
-    {% if back_href is defined %}<a href="{{ back_href }}" class="mb-1 inline-flex min-h-8 items-center text-sm text-brand-600 hover:underline">&larr; {{ back_label|default('Back') }}</a>{% endif %}
+    {% if back_href is defined and back_href %}<a href="{{ back_href }}" class="mb-1 inline-flex min-h-8 items-center text-sm text-brand-600 hover:underline">&larr; {{ back_label|default('Back') }}</a>{% endif %}
     <h1 class="truncate text-xl font-semibold sm:text-2xl">{{ title }}</h1>
     {% if subtitle is defined and subtitle %}<p class="mt-0.5 text-sm text-asphalt-600">{{ subtitle }}</p>{% endif %}
   </div>

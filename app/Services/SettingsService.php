@@ -20,6 +20,7 @@ final class SettingsService
         'reminders_enabled' => '1',
         'reminder_days_before' => '2',
         'reminder_days_after' => '3',
+        'lesson_buffer_minutes' => '15',
     ];
 
     public function __construct(
@@ -50,6 +51,7 @@ final class SettingsService
         $settings = [
             'learner_no_prefix' => strtoupper((string) $v->text('learner_no_prefix', 'a learner number prefix', true, 5)),
             'receipt_footer' => (string) $v->text('receipt_footer', 'a receipt footer', false, 255),
+            'lesson_buffer_minutes' => (string) ($v->integer('lesson_buffer_minutes', 'the travel buffer', 0, 120, false) ?? 15),
         ];
         if (!preg_match('/^[A-Z]{1,5}$/', $settings['learner_no_prefix'])) {
             $v->error('learner_no_prefix', 'Use 1 to 5 letters, like L or TK.');
@@ -63,6 +65,12 @@ final class SettingsService
         }
         $this->tenant->set(array_merge($this->tenant->school(), $school));
         $this->audit->record('update', 'settings', $this->tenant->schoolId(), AuditService::diff($before, $school + $settings));
+    }
+
+    /** Minutes kept free before and after each lesson for the same instructor or car. */
+    public function lessonBufferMinutes(): int
+    {
+        return max(0, min(120, (int) $this->all()['lesson_buffer_minutes']));
     }
 
     /** SMS receipts and fee reminders (settings.reminders_manage). @param array<string, mixed> $input */

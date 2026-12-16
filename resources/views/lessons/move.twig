@@ -1,0 +1,21 @@
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: current %}
+{% block title %}Move lesson{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Move lesson', subtitle: lesson|person_name ~ ' · now ' ~ lesson.starts_at|local_day ~ ', ' ~ lesson.starts_at|local_time, back_href: path('lessons.show', {school: school.slug, id: lesson.id}), back_label: 'Lesson'} %}{% endembed %}
+<form method="post" action="{{ path('lessons.move', {school: school.slug, id: lesson.id}) }}" class="flex max-w-lg flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'lessons/_clash.twig' %}
+  <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
+    <div class="col-span-2 sm:col-span-1">{% include 'components/date.twig' with {name: 'date', label: 'Date', value: f.date ?? '', required: true} %}</div>
+    {% include 'components/field.twig' with {name: 'start_time', label: 'Starts', type: 'time', value: f.start_time ?? '', required: true, step: 300} %}
+    {% include 'components/field.twig' with {name: 'minutes', label: 'Minutes', type: 'number', value: f.minutes ?? '60', required: true, min: 15, max: 240, step: 5, inputmode: 'numeric'} %}
+  </div>
+  {% include 'components/select.twig' with {name: 'instructor_id', label: 'Instructor', options: instructorOptions, value: f.instructor_id ?? '', required: true, placeholder: 'Choose an instructor'} %}
+  {% if needsCar %}
+    {% include 'components/select.twig' with {name: 'vehicle_id', label: 'Car', options: vehicleOptions, value: f.vehicle_id ?? '', required: true, placeholder: 'Choose a car'} %}
+  {% endif %}
+  <div>{% include 'components/button.twig' with {label: 'Move lesson'} only %}</div>
+</form>
+{% endblock %}

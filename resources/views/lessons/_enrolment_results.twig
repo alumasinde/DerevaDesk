@@ -1,0 +1,13 @@
+{# Active enrolments matching the search, as radio buttons named enrolment_id. #}
+{% if results is empty %}
+  <p class="py-2 text-sm text-asphalt-600">{{ query.q ?? '' ? 'No active enrolment matches that.' : 'No active enrolments yet.' }}</p>
+{% else %}
+  <div class="flex flex-col divide-y divide-asphalt-200 rounded-lg border border-asphalt-200 bg-white">
+    {% for e in results %}
+      <label class="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2">
+        <input type="radio" name="enrolment_id" value="{{ e.id }}" {{ (old.enrolment_id ?? '') == (e.id ~ '') ? 'checked' }} class="h-5 w-5 shrink-0 accent-brand-600" required>
+        <span class="text-sm"><span class="font-medium">{{ e|person_name }}</span> <span class="text-asphalt-600">{{ e.learner_no }} · {{ e.course_name }} ({{ e.class_code }}) · {{ e.branch_name }}</span></span>
+      </label>
+    {% endfor %}
+  </div>
+{% endif %}

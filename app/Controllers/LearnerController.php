@@ -12,9 +12,11 @@ use App\Core\ValidationException;
 use App\Repositories\BranchRepository;
 use App\Repositories\EnrolmentRepository;
 use App\Repositories\LearnerRepository;
+use App\Repositories\LessonRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\PaymentRepository;
 use App\Services\LearnerService;
+use App\Services\LessonService;
 use App\Support\PersonName;
 
 final class LearnerController
@@ -29,6 +31,8 @@ final class LearnerController
         private readonly PaymentRepository $payments,
         private readonly LookupRepository $lookups,
         private readonly LearnerService $service,
+        private readonly LessonRepository $lessonRows,
+        private readonly LessonService $lessons,
     ) {
     }
 
@@ -97,7 +101,14 @@ final class LearnerController
                 $payments[(int) $enrolment['id']] = $this->payments->forEnrolment((int) $enrolment['id']);
             }
         }
-        return $this->page->render('learners/show.twig', ['learner' => $learner, 'enrolments' => $enrolments, 'payments' => $payments, 'nav' => 'learners']);
+        $lessons = [];
+        if ($this->auth->canInBranch('lessons.view', (int) $learner['branch_id'])) {
+            foreach ($enrolments as $enrolment) {
+                $lessons[(int) $enrolment['id']] = $this->lessons->progress($enrolment, (int) $enrolment['course_lessons'])
+                    + ['recent' => $this->lessonRows->forEnrolment((int) $enrolment['id'], 5)];
+            }
+        }
+        return $this->page->render('learners/show.twig', ['learner' => $learner, 'enrolments' => $enrolments, 'payments' => $payments, 'lessons' => $lessons, 'nav' => 'learners']);
     }
 
     public function edit(Request $request): Response
