@@ -67,6 +67,12 @@ final class SmsAndRefundTest extends IntegrationTestCase
         ]);
     }
 
+    /** Messages the fake provider got for this test's learner (the job also sends other schools' queued SMS, such as the demo school's). */
+    private function sentHere(): int
+    {
+        return count(array_filter($this->sender->sent, static fn (array $m): bool => $m['phone'] === '254733123456'));
+    }
+
     /** @return list<array<string, mixed>> */
     private function sms(string $type): array
     {
@@ -88,8 +94,8 @@ final class SmsAndRefundTest extends IntegrationTestCase
         self::assertSame('queued', $queued[0]['status_code']);
 
         $summary = $this->container()->get(SmsQueueJob::class)->run();
-        self::assertStringContainsString('1 sent', $summary);
-        self::assertCount(1, $this->sender->sent);
+        self::assertMatchesRegularExpression('/^\d+ sent/', $summary);
+        self::assertSame(1, $this->sentHere());
         $sent = $this->sms('receipt')[0];
         self::assertSame('sent', $sent['status_code']);
         self::assertSame('fake', $sent['provider']);
@@ -99,7 +105,7 @@ final class SmsAndRefundTest extends IntegrationTestCase
         $this->c->get(\App\Services\SmsService::class)->resendReceipt($paymentId);
         self::assertCount(2, $this->sms('receipt'));
         $this->container()->get(SmsQueueJob::class)->run();
-        self::assertCount(2, $this->sender->sent);
+        self::assertSame(2, $this->sentHere());
     }
 
     public function testFailedSendsAreRetriedThenGivenUp(): void
@@ -113,7 +119,7 @@ final class SmsAndRefundTest extends IntegrationTestCase
         self::assertSame('failed', $row['status_code']);
         self::assertSame(3, (int) $row['attempts']);
         self::assertSame('Fake provider is down', $row['error']);
-        self::assertCount(3, $this->sender->sent);
+        self::assertSame(3, $this->sentHere());
     }
 
     public function testReceiptsCanBeSwitchedOff(): void
