@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Support\Paginator;
+use App\Support\Phone;
 
 final class UserRepository extends TenantRepository
 {
@@ -56,7 +57,8 @@ final class UserRepository extends TenantRepository
         };
         if ($search !== '') {
             $where .= ' AND (u.first_name LIKE ? OR u.middle_name LIKE ? OR u.last_name LIKE ? OR u.phone LIKE ? OR u.email LIKE ?)';
-            array_push($params, ...array_fill(0, 5, self::like($search)));
+            $term = self::like($search);
+            array_push($params, $term, $term, $term, self::like(Phone::searchTerm($search)), $term);
         }
         if ($branchIds !== null) {
             [$branchSql, $branchParams] = self::branchFilter($branchIds, 'ur.branch_id');

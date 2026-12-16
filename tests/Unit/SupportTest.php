@@ -63,6 +63,15 @@ final class SupportTest extends TestCase
         self::assertSame($expected, Phone::normalise($input));
     }
 
+    public function testPhoneSearchTermMatchesTheStoredForm(): void
+    {
+        self::assertSame('254712345', Phone::searchTerm('0712 345'));
+        self::assertSame('254712345678', Phone::searchTerm('+254 712-345-678'));
+        self::assertSame('2547', Phone::searchTerm('07'));
+        self::assertSame('Wanjiru', Phone::searchTerm('Wanjiru'));
+        self::assertSame('L-0001', Phone::searchTerm('L-0001'));
+    }
+
     public function testPhoneFormatsForDisplay(): void
     {
         self::assertSame('0712 345 678', Phone::format('254712345678'));

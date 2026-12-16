@@ -16,6 +16,19 @@ final class Phone
         return null;
     }
 
+    /**
+     * Turns a typed search into the stored form, so "0712 345" finds 254712345678.
+     * Anything that is not a phone number fragment comes back unchanged.
+     */
+    public static function searchTerm(string $search): string
+    {
+        $compact = preg_replace('/[\s\-()]+/', '', trim($search)) ?? '';
+        if (preg_match('/^(?:\+?254|0)([71]\d{0,8})$/', $compact, $m) === 1) {
+            return '254' . $m[1];
+        }
+        return $search;
+    }
+
     public static function format(?string $stored): string
     {
         if ($stored === null || $stored === '') {

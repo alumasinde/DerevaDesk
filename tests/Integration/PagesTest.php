@@ -76,6 +76,9 @@ final class PagesTest extends IntegrationTestCase
         $this->assertStatus(200, $partial);
         self::assertStringNotContainsString('<html', $partial->body);
         self::assertStringContainsString('Sample', $partial->body);
+        $learnerNo = (string) $this->db->value('SELECT learner_no FROM learners WHERE id = ?', [$learnerId]);
+        $byPhone = $this->get($this->base . '/learners?q=' . rawurlencode('0700 333'), ['hx-request' => 'true', 'hx-target' => 'results']);
+        self::assertStringContainsString($learnerNo, $byPhone->body, 'A phone typed as 07... finds the learner.');
 
         // HTMX form posts redirect with HX-Location
         $htmx = $this->request('POST', $this->base . '/payments/' . $paymentId . '/reverse', ['reason' => 'Typed the wrong amount'], ['hx-request' => 'true']);

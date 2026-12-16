@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Support\Paginator;
+use App\Support\Phone;
 
 final class LearnerRepository extends TenantRepository
 {
@@ -16,7 +17,8 @@ final class LearnerRepository extends TenantRepository
         $params = [$this->schoolId(), ...$branchParams];
         if ($search !== '') {
             $where .= ' AND (l.first_name LIKE ? OR l.middle_name LIKE ? OR l.last_name LIKE ? OR l.learner_no LIKE ? OR l.phone LIKE ? OR l.id_number = ?)';
-            $params = [...$params, ...array_fill(0, 5, self::like($search)), $search];
+            $term = self::like($search);
+            $params = [...$params, $term, $term, $term, $term, self::like(Phone::searchTerm($search)), $search];
         }
         if ($branchId !== null) {
             $where .= ' AND l.branch_id = ?';
