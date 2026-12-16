@@ -71,6 +71,8 @@ final class View
             'auth' => $this->auth,
             'user' => $this->auth->user(),
             'school' => $this->tenant->has() ? $this->tenant->school() : null,
+            // The side menu's desktop state, kept in a cookie so the page is drawn right the first time.
+            'nav_collapsed' => $this->request->cookie('dd_nav') === 'collapsed',
             'errors' => [],
             'old' => [],
         ];

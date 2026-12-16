@@ -3,19 +3,19 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Overview'} %}{% endembed %}
 
-<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-  {% include 'components/stat.twig' with {label: 'Schools on trial', value: counts.trial ?? 0} only %}
-  {% include 'components/stat.twig' with {label: 'Paying schools', value: counts.active ?? 0} only %}
-  {% include 'components/stat.twig' with {label: 'Suspended', value: counts.suspended ?? 0, tone: (counts.suspended ?? 0) > 0 ? 'danger' : 'default'} only %}
-  {% include 'components/stat.twig' with {label: 'Closed', value: counts.cancelled ?? 0} only %}
-  {% include 'components/stat.twig' with {label: 'Sign-ups this week', value: signups.completed, hint: signups.started ~ ' started, ' ~ signups.completed ~ ' confirmed by SMS'} only %}
+<div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  {% include 'components/stat.twig' with {label: 'Schools on trial', value: counts.trial ?? 0, icon: 'clock'} only %}
+  {% include 'components/stat.twig' with {label: 'Paying schools', value: counts.active ?? 0, icon: 'schools'} only %}
+  {% include 'components/stat.twig' with {label: 'Suspended', value: counts.suspended ?? 0, icon: 'alert', tone: (counts.suspended ?? 0) > 0 ? 'danger' : 'default'} only %}
+  {% include 'components/stat.twig' with {label: 'Closed', value: counts.cancelled ?? 0, icon: 'close'} only %}
+  {% include 'components/stat.twig' with {label: 'Sign-ups this week', value: signups.completed, icon: 'learners', hint: signups.started ~ ' started, ' ~ signups.completed ~ ' confirmed by SMS'} only %}
 </div>
 
 {% if can('platform.invoices.view') %}
 <div class="mb-6 grid gap-3 sm:grid-cols-3">
-  {% include 'components/stat.twig' with {label: 'Open invoices', value: invoiceSummary.open_count, hint: invoiceSummary.open_total|money ~ ' still to pay'} only %}
-  {% include 'components/stat.twig' with {label: 'Past their due date', value: invoiceSummary.overdue_count, tone: invoiceSummary.overdue_count > 0 ? 'danger' : 'default'} only %}
-  {% include 'components/stat.twig' with {label: 'Collected this month', value: collected|money} only %}
+  {% include 'components/stat.twig' with {label: 'Open invoices', value: invoiceSummary.open_count, icon: 'invoices', hint: invoiceSummary.open_total|money ~ ' still to pay'} only %}
+  {% include 'components/stat.twig' with {label: 'Past their due date', value: invoiceSummary.overdue_count, icon: 'alert', tone: invoiceSummary.overdue_count > 0 ? 'danger' : 'default'} only %}
+  {% include 'components/stat.twig' with {label: 'Collected this month', value: collected|money, icon: 'payments'} only %}
 </div>
 {% if toReview > 0 %}
   <p class="mb-6 rounded-lg border border-warning-700 bg-warning-100 px-4 py-2 text-sm text-warning-800">{{ toReview }} subscription {{ toReview == 1 ? 'payment needs' : 'payments need' }} placing by hand. <a class="font-medium underline" href="{{ path('platform.payments') }}">Open payments</a></p>

@@ -105,14 +105,82 @@
     }).catch(function () { toast('No connection. Check your internet and try again.', 'error'); });
   });
 
-  // Mobile menu toggle.
-  document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-toggle]');
-    if (!btn) return;
-    var target = document.getElementById(btn.getAttribute('data-toggle'));
-    if (target) {
-      target.classList.toggle('hidden');
-      btn.setAttribute('aria-expanded', target.classList.contains('hidden') ? 'false' : 'true');
+  // Side menu. One toggle in the top bar: on wide screens it shrinks the menu to icons
+  // (remembered in the dd_nav cookie, which the server reads to draw the page the same way);
+  // on phones it opens the menu as a drawer over the page.
+  var wide = window.matchMedia('(min-width: 1024px)');
+  function shell() { return document.getElementById('app-shell'); }
+  function drawerOpen() { var s = shell(); return !!(s && s.hasAttribute('data-nav-open')); }
+
+  function syncToggle() {
+    var s = shell();
+    if (!s) return;
+    var expanded = wide.matches ? s.getAttribute('data-nav') !== 'collapsed' : drawerOpen();
+    document.querySelectorAll('[data-nav-toggle]').forEach(function (btn) {
+      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      btn.setAttribute('aria-label', wide.matches ? (expanded ? 'Shrink the menu' : 'Expand the menu') : (expanded ? 'Close menu' : 'Open menu'));
+    });
+  }
+
+  function setCollapsed(collapsed) {
+    var s = shell();
+    if (!s) return;
+    s.setAttribute('data-nav', collapsed ? 'collapsed' : 'expanded');
+    document.cookie = 'dd_nav=' + (collapsed ? 'collapsed' : 'expanded') + '; path=/; max-age=31536000; samesite=lax' +
+      (location.protocol === 'https:' ? '; secure' : '');
+    syncToggle();
+  }
+
+  function setDrawer(open, focusBack) {
+    var s = shell();
+    if (!s) return;
+    var content = s.querySelector('[data-shell-content]');
+    if (open) {
+      s.setAttribute('data-nav-open', '');
+      document.documentElement.classList.add('overflow-hidden');
+      if (content) content.setAttribute('inert', '');
+      var first = s.querySelector('#side-nav [aria-current="page"]') || s.querySelector('#side-nav a');
+      if (first) setTimeout(function () { first.focus(); }, 50);
+    } else {
+      s.removeAttribute('data-nav-open');
+      document.documentElement.classList.remove('overflow-hidden');
+      if (content) content.removeAttribute('inert');
+      if (focusBack) { var btn = s.querySelector('[data-nav-toggle]'); if (btn) btn.focus(); }
     }
+    syncToggle();
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('[data-nav-toggle]')) {
+      if (wide.matches) setCollapsed(shell().getAttribute('data-nav') !== 'collapsed');
+      else setDrawer(!drawerOpen(), false);
+      return;
+    }
+    if (e.target.closest('[data-nav-close]')) { setDrawer(false, true); return; }
+    // A menu link closes the drawer straight away; the boosted page swap follows.
+    if (drawerOpen() && e.target.closest('#side-nav a')) setDrawer(false, false);
+
+    // Close an open account menu when clicking anywhere else.
+    document.querySelectorAll('details[data-menu][open]').forEach(function (d) {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (drawerOpen()) { setDrawer(false, true); return; }
+    document.querySelectorAll('details[data-menu][open]').forEach(function (d) {
+      d.removeAttribute('open');
+      var summary = d.querySelector('summary');
+      if (summary) summary.focus();
+    });
+  });
+  // Turning a phone sideways past the breakpoint: drop the drawer state.
+  wide.addEventListener('change', function () { if (wide.matches && drawerOpen()) setDrawer(false, false); syncToggle(); });
+  document.addEventListener('DOMContentLoaded', syncToggle);
+  // A boosted page swap redraws the shell from the server.
+  document.addEventListener('htmx:afterSettle', function () {
+    if (!drawerOpen()) document.documentElement.classList.remove('overflow-hidden');
+    syncToggle();
   });
 })();

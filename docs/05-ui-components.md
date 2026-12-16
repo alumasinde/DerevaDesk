@@ -11,6 +11,8 @@ Every screen is built from a small set of reusable Twig components. Each compone
 | **Table** | Sortable columns, paging, an empty state and a row action menu, loaded in place |
 | **Form fields** | Field, select, date, phone and amount inputs with inline errors |
 | **Feedback** | Toasts, confirm dialogs, badges and a skeleton loader |
+| **Icon** | `components/icon.twig`: line icons on a 24 px grid (shapes follow Lucide, ISC licence), kept in the repo so there is no icon font or CDN |
+| **Stat tile and card** | `stat.twig` takes an `icon` and a `tone`; `card.twig` takes an `icon`, a `count` beside the title and an `actions` block for links on the right |
 
 Further components the screens will need (Proposed): stat tile (dashboard numbers), money (formatted KES with the overdue colour rule), status badge (lesson, enrolment and payment states), empty state, page header with actions, tabs, and a modal shell.
 
@@ -45,6 +47,17 @@ Rules for components:
 - Every interactive component has a visible focus state and a tap target of at least 44 px.
 - Components use the brand tokens (see [Brand and theme](#brand-and-theme)), never raw hex values.
 - Tailwind classes live in the component, not in pages. A page that needs a new look gets a new option on the component.
+
+## App shell
+
+The school and platform portals share `layouts/app.twig`; `layouts/school.twig` and `layouts/platform.twig` only supply the menu, the brand and the banners.
+
+- **Side menu:** fixed to the left at full height in `asphalt-900`, with its own scroll. Each link has an icon, links sit under short group headings (Daily work, Money and messages, School, Insight, Admin; for the platform, Schools and money, Team, System), and the current page is filled `brand-600` with `aria-current="page"`. Links and whole groups are left out when the user lacks the permission, so a clerk never sees an empty Admin heading.
+- **Toggle:** one button in the top bar. On screens 1024 px and wider it shrinks the menu to icons only (labels stay for screen readers and show as a tooltip). The choice is kept in the `dd_nav` cookie, which the server reads, so the page is drawn the right way on the first paint with no flicker. On phones the same button opens the menu as a drawer over a dimmed page; the dimmed area, the close button, Escape and choosing a link close it, and the page behind is made inert while it is open.
+- **Top bar:** white, sticky, with the toggle, the date and the account menu (name, Change password, Log out). On phones it also shows the school name.
+- **Script:** `public/assets/js/app.js`, no inline script, because the Content-Security-Policy allows none. The states are `data-nav="collapsed"` and `data-nav-open` on `#app-shell`, styled with the `nav-collapsed:` and `nav-open:` variants defined in `resources/css/app.css`.
+
+To add a page to the menu, add an item with `key`, `label`, `icon`, `href` and `show` (its permission check) to the right group in the portal layout, and set `nav` to the same key in the page.
 
 ## HTMX patterns
 
@@ -103,7 +116,7 @@ Every text pairing below was checked against WCAG 2.1 contrast and meets AA (4.5
 | Primary | `brand-600` | `#1F52CC` | Primary buttons, links, active menu item, focus ring | 6.7:1 on white; white text on it 6.7:1 |
 | Primary dark | `brand-700` | `#1A42A6` | Button hover and pressed, headings on tinted panels | 8.9:1 with white |
 | Primary tint | `brand-50` | `#EFF5FF` | Selected rows, info panels | `brand-700` text on it 8.1:1 |
-| Secondary | `asphalt-800` | `#1E293B` | Top bar, sidebar, instructor header | white text on it 14.6:1 |
+| Secondary | `asphalt-800` / `asphalt-900` | `#1E293B` / `#0F172A` | Side menu (900), instructor header (800); the top bar is white | white text on them 14.6:1 and up; `asphalt-300` menu text on 900 is 12.0:1 |
 | Accent | `lane-400` | `#F5B800` | Highlights, "Trial" and "L" badges, today marker in the diary; always with dark text | `#0F172A` text on it 10.0:1 |
 | Accent text | `lane-700` | `#8A6300` | Accent-coloured text on white | 5.4:1 |
 | Success | `success-700` / `success-100` | `#15803D` / `#DCFCE7` | Paid, lesson done, compliant | 5.0:1 on white; `#166534` on tint 6.5:1 |

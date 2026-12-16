@@ -49,6 +49,8 @@ The dashboard answers three questions in order: is money coming in, is today run
 
 The branch manager gets the same layout limited to one branch; the instructor gets only the day view.
 
+On wide screens Needs action and Today sit side by side under the four numbers. Each Needs action row has an icon coloured by urgency, a badge with the date or state, and a link straight to the fix (update the car or instructor, add an instructor, see who owes, match a payment).
+
 Each dashboard block loads as its own HTMX fragment, so a slow query in one block does not hold up the page, and the branch filter reloads only the blocks.
 
 ## Screens by portal (Proposed)

@@ -1,5 +1,15 @@
-{# White panel. Embed and fill `body`. Options: title. #}
-<section class="rounded-card border border-asphalt-200 bg-white">
-  {% if title is defined and title %}<h2 class="border-b border-asphalt-200 px-4 py-3 font-semibold">{{ title }}</h2>{% endif %}
+{# White panel. Embed and fill `body`; fill `actions` for links on the right of the title.
+   Options: title, icon (a components/icon.twig name), count (number shown beside the title). #}
+<section class="rounded-card border border-asphalt-200 bg-white shadow-sm">
+  {% if title is defined and title %}
+    <div class="flex items-center justify-between gap-3 border-b border-asphalt-200 px-4 py-3">
+      <h2 class="flex min-w-0 items-center gap-2 font-semibold">
+        {% if icon is defined and icon %}{% include 'components/icon.twig' with {name: icon, class: 'h-5 w-5 text-asphalt-500'} only %}{% endif %}
+        <span class="truncate">{{ title }}</span>
+        {% if count is defined and count %}<span class="num inline-flex min-w-6 items-center justify-center rounded-full bg-asphalt-100 px-2 py-0.5 text-xs font-semibold text-asphalt-700">{{ count }}</span>{% endif %}
+      </h2>
+      <div class="flex shrink-0 items-center gap-2 text-sm">{% block actions %}{% endblock %}</div>
+    </div>
+  {% endif %}
   <div class="p-4">{% block body %}{% endblock %}</div>
 </section>

@@ -1,22 +1,30 @@
 {% extends 'layouts/school.twig' %}
+{% set nav = 'dashboard' %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Good to see you, ' ~ user.first_name, subtitle: heading} %}
   {% block actions %}
-    {% if can('learners.create') %}{% include 'components/button.twig' with {label: 'Add learner', href: path('learners.create', {school: school.slug})} only %}{% endif %}
-    {% if can('reports.cash_daily|reports.balances|reports.lessons_per_instructor') %}{% include 'components/button.twig' with {label: 'Reports', style: 'secondary', href: path('reports.index', {school: school.slug})} only %}{% endif %}
+    {% if branchOptions|length > 1 %}
+      <form class="w-full sm:w-56" action="{{ path('school.dashboard', {school: school.slug}) }}">
+        {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All my branches', options: branchOptions, value: branch, hx_get: path('school.dashboard', {school: school.slug}), hx_target: '#blocks'} %}
+      </form>
+    {% endif %}
+    {% if can('reports.cash_daily|reports.balances|reports.lessons_per_instructor') %}{% include 'components/button.twig' with {label: 'Reports', style: 'secondary', href: path('reports.index', {school: school.slug}), icon: 'reports'} only %}{% endif %}
+    {% if can('learners.create') %}{% include 'components/button.twig' with {label: 'Add learner', href: path('learners.create', {school: school.slug}), icon: 'plus'} only %}{% endif %}
   {% endblock %}
 {% endembed %}
 {% if setup %}
-  <a href="{{ path('setup.show', {school: school.slug}) }}" class="mb-4 flex items-center justify-between gap-3 rounded-card border border-brand-200 bg-brand-50 px-4 py-3 text-sm hover:bg-brand-100">
-    <span><span class="font-semibold">Finish setting up your school.</span> {{ setup.done }} of {{ setup.total }} steps done.</span>
-    <span class="font-medium text-brand-700">Continue</span>
+  <a href="{{ path('setup.show', {school: school.slug}) }}" class="mb-6 flex items-center gap-4 rounded-card border border-brand-200 bg-brand-50 px-4 py-3 text-sm hover:bg-brand-100">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-600 text-white">{% include 'components/icon.twig' with {name: 'settings'} only %}</span>
+    <span class="min-w-0 flex-1">
+      <span class="block font-semibold text-asphalt-900">Finish setting up your school</span>
+      <span class="mt-1 flex items-center gap-2 text-asphalt-600">
+        <span class="h-1.5 w-32 overflow-hidden rounded-full bg-brand-200"><span class="block h-full rounded-full bg-brand-600" style="width: {{ setup.total > 0 ? (setup.done * 100 / setup.total)|round : 0 }}%"></span></span>
+        {{ setup.done }} of {{ setup.total }} steps done
+      </span>
+    </span>
+    <span class="hidden items-center gap-1 font-medium text-brand-700 sm:flex">Continue {% include 'components/icon.twig' with {name: 'arrow-right', class: 'h-4 w-4'} only %}</span>
   </a>
-{% endif %}
-{% if branchOptions|length > 1 %}
-  <form class="mb-4 max-w-xs" action="{{ path('school.dashboard', {school: school.slug}) }}">
-    {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All my branches', options: branchOptions, value: branch, hx_get: path('school.dashboard', {school: school.slug}), hx_target: '#blocks'} %}
-  </form>
 {% endif %}
 <div id="blocks">{% include 'dashboard/_blocks.twig' %}</div>
 {% endblock %}

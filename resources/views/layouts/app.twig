@@ -1,0 +1,122 @@
+{#
+  Signed-in app shell shared by the school and platform portals: a fixed dark side menu with
+  icons and groups, a white top bar with the menu toggle and the user menu, and #main.
+
+  Set by the portal layout that extends this one:
+    nav_groups    list of {label, items: [{key, label, icon, href, show}]}; groups with no shown item are left out
+    nav           key of the current menu item (pages set it)
+    brand_href, brand_name, brand_sub   top of the side menu
+    account_href  "Change password" link in the user menu, or '' to hide it
+  Blocks: top_banner (above the top bar), banners (above the page), content.
+
+  The menu toggle (public/assets/js/app.js) shrinks the menu to icons on wide screens, saved in
+  the dd_nav cookie so the server draws it the same way next time, and opens it as a drawer on
+  phones. No inline script: the Content-Security-Policy forbids it.
+#}
+{% extends 'layouts/base.twig' %}
+{% set nav = nav|default('') %}
+{% block body %}
+<div id="app-shell" data-nav="{{ nav_collapsed|default(false) ? 'collapsed' : 'expanded' }}" class="min-h-screen">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-brand-700 focus:shadow-lg">Skip to content</a>
+
+  <aside id="side-nav" aria-label="Main menu"
+         class="no-print invisible fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] -translate-x-full flex-col bg-asphalt-900 text-asphalt-300 shadow-2xl transition-[translate,width,visibility] duration-200 ease-out nav-open:visible nav-open:translate-x-0 lg:visible lg:w-64 lg:translate-x-0 lg:shadow-none lg:nav-collapsed:w-[4.5rem]">
+    <div class="flex h-16 shrink-0 items-center gap-2 border-b border-white/10 px-4 lg:nav-collapsed:justify-center lg:nav-collapsed:px-0">
+      <a href="{{ brand_href }}" class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-white" title="{{ brand_name }}">
+        <img src="{{ asset(app.icon_path) }}" alt="" class="h-9 w-9 shrink-0 rounded-lg">
+        <span class="min-w-0 lg:nav-collapsed:sr-only">
+          <span class="block truncate text-sm font-semibold text-white">{{ brand_name }}</span>
+          <span class="block truncate text-xs text-asphalt-400">{{ brand_sub }}</span>
+        </span>
+      </a>
+      <button type="button" class="ml-auto inline-flex h-11 w-11 items-center justify-center rounded-lg text-asphalt-400 hover:bg-white/10 hover:text-white focus-visible:outline-white lg:hidden" data-nav-close aria-label="Close menu">
+        {% include 'components/icon.twig' with {name: 'close'} only %}
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto overscroll-contain px-3 py-3" aria-label="Main">
+      {% for group in nav_groups %}
+        {% set shown = group.items|filter(i => i.show) %}
+        {% if shown is not empty %}
+          {% if group.label %}
+            <p class="px-3 pt-5 pb-1.5 text-[0.6875rem] font-semibold tracking-wider text-asphalt-400 uppercase lg:nav-collapsed:hidden">{{ group.label }}</p>
+            <div class="mx-3 my-3 hidden border-t border-white/10 lg:nav-collapsed:block" aria-hidden="true"></div>
+          {% endif %}
+          <ul class="flex flex-col gap-0.5">
+            {% for item in shown %}
+              {% set active = nav == item.key %}
+              <li>
+                <a href="{{ item.href }}" title="{{ item.label }}"
+                   class="group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-white lg:nav-collapsed:justify-center lg:nav-collapsed:px-0 {{ active ? 'bg-brand-600 text-white shadow-sm shadow-brand-950/40' : 'text-asphalt-300 hover:bg-white/5 hover:text-white' }}"
+                   {% if active %}aria-current="page"{% endif %}>
+                  {% include 'components/icon.twig' with {name: item.icon, class: 'h-5 w-5 ' ~ (active ? 'text-white' : 'text-asphalt-400 group-hover:text-lane-300')} only %}
+                  <span class="truncate lg:nav-collapsed:sr-only">{{ item.label }}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endfor %}
+    </nav>
+
+    {% if app.support_phone %}
+      <div class="shrink-0 border-t border-white/10 px-4 py-3 text-xs text-asphalt-400 lg:nav-collapsed:hidden">Help: <span class="num text-asphalt-300">{{ app.support_phone }}</span></div>
+    {% endif %}
+  </aside>
+
+  <div class="no-print pointer-events-none fixed inset-0 z-30 bg-asphalt-950/60 opacity-0 transition-opacity duration-200 nav-open:pointer-events-auto nav-open:opacity-100 lg:hidden" data-nav-close aria-hidden="true"></div>
+
+  <div class="flex min-h-screen flex-col transition-[padding] duration-200 ease-out lg:pl-64 lg:nav-collapsed:pl-[4.5rem] print:pl-0" data-shell-content>
+    {% block top_banner %}{% endblock %}
+    <header class="no-print sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-asphalt-200 bg-white/95 px-3 backdrop-blur sm:px-4 lg:px-6">
+      <button type="button" class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-asphalt-600 hover:bg-asphalt-100 hover:text-asphalt-900" data-nav-toggle aria-controls="side-nav" aria-expanded="{{ nav_collapsed|default(false) ? 'false' : 'true' }}" aria-label="Show or hide the menu">
+        {% include 'components/icon.twig' with {name: 'menu', class: 'h-6 w-6 lg:hidden'} only %}
+        {% include 'components/icon.twig' with {name: 'sidebar', class: 'hidden h-5 w-5 lg:block'} only %}
+      </button>
+      <a href="{{ brand_href }}" class="flex min-w-0 items-center gap-2 font-semibold lg:hidden">
+        <img src="{{ asset(app.icon_path) }}" alt="" class="h-7 w-7 shrink-0">
+        <span class="truncate">{{ brand_name }}</span>
+      </a>
+      <p class="hidden text-sm text-asphalt-500 lg:block">{{ 'now'|local_date('l, j F Y') }}</p>
+
+      <div class="ml-auto flex items-center gap-2">
+        {% block topbar_extra %}{% endblock %}
+        <details class="relative" data-menu>
+          <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1.5 hover:bg-asphalt-100 sm:px-2 [&::-webkit-details-marker]:hidden" aria-label="Account menu">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white" aria-hidden="true">{{ (user.first_name|default('?')|first ~ user.last_name|default('')|first)|upper }}</span>
+            <span class="hidden max-w-40 truncate text-sm font-medium text-asphalt-800 sm:block">{{ user|person_short }}</span>
+            {% include 'components/icon.twig' with {name: 'chevron-down', class: 'hidden h-4 w-4 text-asphalt-500 sm:block'} only %}
+          </summary>
+          <div class="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-card border border-asphalt-200 bg-white py-1 shadow-lg">
+            <div class="border-b border-asphalt-200 px-4 py-3">
+              <p class="truncate text-sm font-semibold text-asphalt-900">{{ user|person_name }}</p>
+              <p class="truncate text-xs text-asphalt-500">{{ brand_name }}</p>
+            </div>
+            {% if account_href %}
+              <a href="{{ account_href }}" class="flex min-h-11 items-center gap-3 px-4 text-sm text-asphalt-700 hover:bg-asphalt-50">
+                {% include 'components/icon.twig' with {name: 'lock', class: 'h-4 w-4 text-asphalt-500'} only %} Change password
+              </a>
+            {% endif %}
+            <form method="post" action="{{ path('logout') }}" hx-boost="false">
+              <input type="hidden" name="_token" value="{{ csrf_token }}">
+              <button class="flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-asphalt-700 hover:bg-asphalt-50">
+                {% include 'components/icon.twig' with {name: 'logout', class: 'h-4 w-4 text-asphalt-500'} only %} Log out
+              </button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main id="main" class="flex-1 focus:outline-none" tabindex="-1">
+      <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {% block banners %}{% endblock %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+    <footer class="no-print mx-auto w-full max-w-7xl px-4 pb-6 text-xs text-asphalt-500 sm:px-6 lg:px-8">
+      {{ app.name }}{% if app.company_name %} by {{ app.company_name }}{% endif %}{% if app.support_phone %} · Help: {{ app.support_phone }}{% endif %}
+    </footer>
+  </div>
+</div>
+{% endblock %}

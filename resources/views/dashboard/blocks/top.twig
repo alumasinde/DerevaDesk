@@ -1,8 +1,8 @@
-<section aria-label="Top numbers" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+<section aria-label="Top numbers" class="grid grid-cols-2 gap-3 xl:grid-cols-4">
   {% if data.money %}
-    {% include 'components/stat.twig' with {label: 'Collected today', value: data.collected_today|money} only %}
-    {% include 'components/stat.twig' with {label: 'Collected this month', value: data.collected_month|money, hint: 'Last month ' ~ data.collected_last_month|money} only %}
-    {% include 'components/stat.twig' with {label: 'Balances owed', value: data.balances_owed|money, tone: data.balances_owed > 0 ? 'danger' : 'success'} only %}
+    {% include 'components/stat.twig' with {label: 'Collected today', value: data.collected_today|money, icon: 'payments', tone: 'success'} only %}
+    {% include 'components/stat.twig' with {label: 'Collected this month', value: data.collected_month|money, hint: 'Last month ' ~ data.collected_last_month|money, icon: 'trend'} only %}
+    {% include 'components/stat.twig' with {label: 'Balances owed', value: data.balances_owed|money, tone: data.balances_owed > 0 ? 'danger' : 'success', icon: 'wallet'} only %}
   {% endif %}
-  {% include 'components/stat.twig' with {label: 'Active learners', value: data.active_learners} only %}
+  {% include 'components/stat.twig' with {label: 'Active learners', value: data.active_learners, icon: 'learners'} only %}
 </section>

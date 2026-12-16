@@ -6,6 +6,7 @@
     href       render as a link instead of a button
     hx_post, hx_get, hx_delete, hx_target, hx_swap, hx_confirm, hx_select   HTMX attributes
     name, value, size (sm|md), attrs (raw-safe extra attributes as a hash), full (bool)
+    icon       a components/icon.twig name shown before the label
   Shows a spinner while its HTMX request runs.
 #}
 {% set style = style|default('primary') %}
@@ -17,11 +18,12 @@
 } %}
 {% set base = 'btn-loading inline-flex min-h-11 items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:opacity-50 ' ~ (style == 'link' ? '' : (size|default('md') == 'sm' ? 'px-3 text-sm' : 'px-4')) ~ (full|default(false) ? ' w-full' : '') %}
 {% set extra %}{% for k, v in attrs|default({}) %} {{ k }}="{{ v }}"{% endfor %}{% if hx_post is defined %} hx-post="{{ hx_post }}"{% endif %}{% if hx_get is defined %} hx-get="{{ hx_get }}"{% endif %}{% if hx_delete is defined %} hx-delete="{{ hx_delete }}"{% endif %}{% if hx_target is defined %} hx-target="{{ hx_target }}"{% endif %}{% if hx_swap is defined %} hx-swap="{{ hx_swap }}"{% endif %}{% if hx_select is defined %} hx-select="{{ hx_select }}"{% endif %}{% if hx_confirm is defined %} hx-confirm="{{ hx_confirm }}"{% endif %}{% if name is defined %} name="{{ name }}" value="{{ value|default('') }}"{% endif %}{% endset %}
+{% set icon_svg %}{% if icon is defined and icon %}{% include 'components/icon.twig' with {name: icon, class: 'h-[1.125rem] w-[1.125rem]'} only %}{% endif %}{% endset %}
 {% if href is defined %}
-  <a href="{{ href }}" class="{{ base }} {{ classes[style] }}"{{ extra|raw }}>{{ label }}</a>
+  <a href="{{ href }}" class="{{ base }} {{ classes[style] }}"{{ extra|raw }}>{{ icon_svg }}{{ label }}</a>
 {% else %}
   <button type="{{ type|default('submit') }}" class="{{ base }} {{ classes[style] }}"{{ extra|raw }}>
     <svg class="htmx-indicator h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity=".25"/><path d="M22 12a10 10 0 0 1-10 10" stroke="currentColor" stroke-width="3"/></svg>
-    {{ label }}
+    {{ icon_svg }}{{ label }}
   </button>
 {% endif %}

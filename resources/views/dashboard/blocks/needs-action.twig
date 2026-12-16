@@ -1,36 +1,60 @@
-{% embed 'components/card.twig' with {title: 'Needs action'} %}
+{# Needs action: each row says what is wrong, how urgent it is and links to the fix. #}
+{% set has_overdue = data.overdue is not null and data.overdue.count > 0 %}
+{% set total = (has_overdue ? 1 : 0) + (data.unmatched ? 1 : 0) + data.alert_count %}
+{% set link = 'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-50 hover:text-brand-700' %}
+{% set arrow %}{% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}{% endset %}
+{% embed 'components/card.twig' with {title: 'Needs action', icon: 'alert', count: total} %}
+  {% block actions %}
+    {% if data.alerts is not empty %}<a class="font-medium text-brand-600 hover:underline" href="{{ path('compliance.index', {school: school.slug, branch: branch ?: null}) }}">{{ data.alert_count > data.alerts|length ? 'All ' ~ data.alert_count ~ ' alerts' : 'Open compliance' }}</a>{% endif %}
+  {% endblock %}
   {% block body %}
-    {% set items = 0 %}
-    <ul class="divide-y divide-asphalt-200">
-      {% if data.overdue is not null and data.overdue.count > 0 %}
-        {% set items = items + 1 %}
-        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-          <span><span class="font-semibold">{{ data.overdue.count }} overdue {{ data.overdue.count == 1 ? 'balance' : 'balances' }}</span>, {% include 'components/money.twig' with {amount: data.overdue.total, overdue: true} only %} due by today</span>
-          {% if can('reports.balances') %}<a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('reports.balances', {school: school.slug, overdue: 1, branch: branch ?: null}) }}">See who</a>{% endif %}
-        </li>
-      {% endif %}
-      {% if data.unmatched %}
-        {% set items = items + 1 %}
-        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-          <span><span class="font-semibold">{{ data.unmatched }} M-Pesa {{ data.unmatched == 1 ? 'payment' : 'payments' }}</span> not matched to a learner</span>
-          <a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('mpesa.index', {school: school.slug}) }}">Match</a>
-        </li>
-      {% endif %}
-      {% for alert in data.alerts %}
-        {% set items = items + 1 %}
-        <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-          <span><span class="font-semibold">{{ alert.type_name }}</span>: {{ alert.subject_label }}{% if alert.branch_name and branch == '' %} <span class="text-asphalt-500">({{ alert.branch_name }})</span>{% endif %}</span>
-          <span class="flex items-center gap-2">
-            {% if alert.due_on %}{% include 'components/expiry.twig' with {date: alert.due_on} only %}{% else %}{% include 'components/badge.twig' with {label: 'Too few instructors', tone: 'danger'} only %}{% endif %}
-          </span>
-        </li>
-      {% endfor %}
-    </ul>
-    {% if data.alert_count > data.alerts|length %}
-      <p class="mt-2"><a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('compliance.index', {school: school.slug, branch: branch ?: null}) }}">All {{ data.alert_count }} alerts</a></p>
-    {% elseif data.alerts is not empty %}
-      <p class="mt-2"><a class="inline-flex min-h-11 items-center text-brand-600 hover:underline" href="{{ path('compliance.index', {school: school.slug, branch: branch ?: null}) }}">Open compliance</a></p>
+    {% if total == 0 %}
+      <div class="flex items-center gap-3 py-2 text-asphalt-600">
+        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-success-100 text-success-700">{% include 'components/icon.twig' with {name: 'check'} only %}</span>
+        <p>Nothing needs you right now.</p>
+      </div>
+    {% else %}
+      <ul class="-my-2 divide-y divide-asphalt-100">
+        {% if has_overdue %}
+          <li class="flex items-center gap-3 py-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-danger-100 text-danger-700">{% include 'components/icon.twig' with {name: 'wallet', class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ data.overdue.count }} overdue {{ data.overdue.count == 1 ? 'balance' : 'balances' }}</p>
+              <p class="text-sm text-asphalt-600">{% include 'components/money.twig' with {amount: data.overdue.total, overdue: true} only %} due by today</p>
+            </div>
+            {% if can('reports.balances') %}<a class="{{ link }}" href="{{ path('reports.balances', {school: school.slug, overdue: 1, branch: branch ?: null}) }}">See who{{ arrow }}</a>{% endif %}
+          </li>
+        {% endif %}
+        {% if data.unmatched %}
+          <li class="flex items-center gap-3 py-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-100 text-warning-700">{% include 'components/icon.twig' with {name: 'mpesa', class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ data.unmatched }} M-Pesa {{ data.unmatched == 1 ? 'payment' : 'payments' }} to match</p>
+              <p class="text-sm text-asphalt-600">Not linked to a learner yet</p>
+            </div>
+            <a class="{{ link }}" href="{{ path('mpesa.index', {school: school.slug}) }}">Match{{ arrow }}</a>
+          </li>
+        {% endif %}
+        {% for alert in data.alerts %}
+          {% set tone = alert.due_on ? expiry_tone(alert.due_on) : 'danger' %}
+          {% set chip = tone == 'danger' ? 'bg-danger-100 text-danger-700' : (tone == 'warning' ? 'bg-warning-100 text-warning-700' : 'bg-asphalt-100 text-asphalt-600') %}
+          {% set icon = alert.subject_type == 'vehicle' ? 'car' : (alert.subject_type in ['instructor', 'branch'] ? 'instructors' : 'compliance') %}
+          <li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 sm:flex-nowrap">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ chip }}">{% include 'components/icon.twig' with {name: icon, class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ alert.type_name }}</p>
+              <p class="truncate text-sm text-asphalt-600">{{ alert.subject_label }}{% if alert.branch_name and branch == '' and alert.branch_name != alert.subject_label %} · {{ alert.branch_name }}{% endif %}</p>
+            </div>
+            <div class="flex shrink-0 items-center gap-1 pl-12 sm:pl-0">
+              {% if alert.due_on %}{% include 'components/expiry.twig' with {date: alert.due_on} only %}{% else %}{% include 'components/badge.twig' with {label: 'Below minimum', tone: 'danger'} only %}{% endif %}
+              {% if alert.subject_type == 'vehicle' and can('vehicles.update') %}<a class="{{ link }}" href="{{ path('vehicles.edit', {school: school.slug, id: alert.subject_id}) }}">Update{{ arrow }}</a>
+              {% elseif alert.subject_type == 'instructor' and can('instructors.update') %}<a class="{{ link }}" href="{{ path('instructors.edit', {school: school.slug, id: alert.subject_id}) }}">Update{{ arrow }}</a>
+              {% elseif alert.subject_type == 'branch' and can('instructors.create') %}<a class="{{ link }}" href="{{ path('instructors.create', {school: school.slug}) }}">Add instructor{{ arrow }}</a>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
     {% endif %}
-    {% if items == 0 %}<p class="text-asphalt-600">Nothing needs you right now.</p>{% endif %}
   {% endblock %}
 {% endembed %}

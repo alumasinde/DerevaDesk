@@ -1,9 +1,13 @@
-{# Each block loads on its own so a slow one doesn't hold up the page. #}
+{# Each block loads on its own so a slow one doesn't hold up the page.
+   On wide screens Needs action and Today sit side by side; the rest take the full width. #}
 {% set branch = branch ?? (query.branch ?? '') %}
-<div class="flex flex-col gap-6">
+{% set spans = 'today' in blocks ? {'needs-action': 'xl:col-span-3', today: 'xl:col-span-2'} : {} %}
+<div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
   {% for block in blocks %}
-    <div hx-get="{{ path('dashboard.block', {school: school.slug, block: block, branch: branch ?: null}) }}" hx-trigger="load" hx-swap="outerHTML">
-      <div class="rounded-card border border-asphalt-200 bg-white p-4">{% include 'components/skeleton.twig' with {lines: 3} only %}</div>
+    <div class="min-w-0 {{ spans[block] ?? 'xl:col-span-5' }}" data-block="{{ block }}">
+      <div hx-get="{{ path('dashboard.block', {school: school.slug, block: block, branch: branch ?: null}) }}" hx-trigger="load" hx-swap="outerHTML">
+        <div class="rounded-card border border-asphalt-200 bg-white p-4 shadow-sm">{% include 'components/skeleton.twig' with {lines: 3} only %}</div>
+      </div>
     </div>
   {% endfor %}
 </div>

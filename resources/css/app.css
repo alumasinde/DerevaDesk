@@ -2,6 +2,11 @@
 @source "../views";
 @source "../../public/assets/js";
 
+/* App shell states, set on #app-shell by public/assets/js/app.js (and by the server from the dd_nav cookie).
+   nav-collapsed: the side menu shows icons only on wide screens. nav-open: the phone drawer is open. */
+@custom-variant nav-collapsed (&:where([data-nav="collapsed"], [data-nav="collapsed"] *));
+@custom-variant nav-open (&:where([data-nav-open], [data-nav-open] *));
+
 /* Brand tokens: Road blue, lane yellow, asphalt. See docs/05-ui-components.md#brand-and-theme.
    Pages and components use these names, never raw hex values. */
 @theme {
@@ -43,8 +48,14 @@
   .htmx-indicator { opacity: 0; transition: opacity 150ms ease-in; }
   .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
   .htmx-request.btn-loading, .htmx-request .btn-loading { pointer-events: none; opacity: .7; }
+  /* A button's spinner takes no room until its request runs, so labels stay centred. */
+  .btn-loading > .htmx-indicator { display: none; }
+  .htmx-request.btn-loading > .htmx-indicator, .htmx-request .btn-loading > .htmx-indicator { display: inline-block; }
   .skeleton { background: linear-gradient(90deg, var(--color-asphalt-100), var(--color-asphalt-200), var(--color-asphalt-100)); background-size: 200% 100%; animation: skeleton 1.2s infinite; }
   @keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #app-shell *, #app-shell *::before { transition-duration: 1ms !important; }
+  }
   @media print {
     .no-print { display: none !important; }
     body { background: white; }

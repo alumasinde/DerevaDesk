@@ -73,6 +73,18 @@ final class Request
         return $this->headers[strtolower($name)] ?? $default;
     }
 
+    /** A cookie from the Cookie header, or null. Only for harmless display choices; the session has its own handling. */
+    public function cookie(string $name): ?string
+    {
+        foreach (explode(';', $this->headers['cookie'] ?? '') as $pair) {
+            $parts = explode('=', trim($pair), 2);
+            if (count($parts) === 2 && $parts[0] === $name) {
+                return rawurldecode($parts[1]);
+            }
+        }
+        return null;
+    }
+
     public function isHtmx(): bool
     {
         return $this->header('hx-request') === 'true';

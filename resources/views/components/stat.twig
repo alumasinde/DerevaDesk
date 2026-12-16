@@ -1,6 +1,18 @@
-{# Dashboard number tile. Options: label, value, hint, tone (default|danger|success). #}
-<div class="rounded-card border border-asphalt-200 bg-white p-4">
-  <p class="text-sm text-asphalt-600">{{ label }}</p>
-  <p class="num mt-1 text-2xl font-semibold {{ tone|default('') == 'danger' ? 'text-danger-700' : (tone|default('') == 'success' ? 'text-success-700' : 'text-asphalt-900') }}">{{ value }}</p>
-  {% if hint is defined %}<p class="mt-1 text-xs text-asphalt-500">{{ hint }}</p>{% endif %}
+{# Dashboard number tile. Options: label, value, hint, tone (default|danger|success|warning), icon (a components/icon.twig name). #}
+{% set tone = tone|default('default') %}
+{% set chips = {
+  default: 'bg-brand-50 text-brand-700',
+  success: 'bg-success-100 text-success-700',
+  danger: 'bg-danger-100 text-danger-700',
+  warning: 'bg-warning-100 text-warning-700',
+} %}
+<div class="flex min-w-0 items-start gap-3 rounded-card border border-asphalt-200 bg-white p-3 shadow-sm sm:p-4">
+  {% if icon is defined and icon %}
+    <span class="hidden h-10 w-10 shrink-0 sm:flex items-center justify-center rounded-lg {{ chips[tone] ?? chips.default }}">{% include 'components/icon.twig' with {name: icon} only %}</span>
+  {% endif %}
+  <div class="min-w-0">
+    <p class="text-xs text-asphalt-600 sm:text-sm">{{ label }}</p>
+    <p class="num mt-0.5 truncate text-lg font-semibold sm:text-2xl {{ tone == 'danger' ? 'text-danger-700' : (tone == 'success' ? 'text-success-700' : 'text-asphalt-900') }}">{{ value }}</p>
+    {% if hint is defined and hint %}<p class="mt-0.5 text-xs text-asphalt-500">{{ hint }}</p>{% endif %}
+  </div>
 </div>

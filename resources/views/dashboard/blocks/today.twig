@@ -1,26 +1,32 @@
-{% embed 'components/card.twig' with {title: 'Today'} %}
+{% embed 'components/card.twig' with {title: 'Today', icon: 'today'} %}
+  {% block actions %}
+    {% if can('diary.view_branch|diary.view_all_branches') %}<a class="font-medium text-brand-600 hover:underline" href="{{ path('diary.show', {school: school.slug}) }}">Open diary</a>{% endif %}
+  {% endblock %}
   {% block body %}
     {% if data.show_lessons %}
-      <div class="grid grid-cols-3 gap-3">
-        {% include 'components/stat.twig' with {label: 'Lessons booked', value: data.totals.booked} only %}
-        {% include 'components/stat.twig' with {label: 'Done', value: data.totals.done, tone: 'success'} only %}
-        {% include 'components/stat.twig' with {label: 'Missed', value: data.totals.missed, tone: data.totals.missed > 0 ? 'danger' : ''} only %}
-      </div>
+      <dl class="grid grid-cols-3 divide-x divide-asphalt-200 rounded-lg border border-asphalt-200 bg-asphalt-50 text-center">
+        <div class="px-2 py-3"><dt class="text-xs text-asphalt-600">Booked</dt><dd class="num mt-0.5 text-2xl font-semibold text-info-700">{{ data.totals.booked }}</dd></div>
+        <div class="px-2 py-3"><dt class="text-xs text-asphalt-600">Done</dt><dd class="num mt-0.5 text-2xl font-semibold text-success-700">{{ data.totals.done }}</dd></div>
+        <div class="px-2 py-3"><dt class="text-xs text-asphalt-600">Missed</dt><dd class="num mt-0.5 text-2xl font-semibold {{ data.totals.missed > 0 ? 'text-danger-700' : 'text-asphalt-900' }}">{{ data.totals.missed }}</dd></div>
+      </dl>
       {% if data.lessons|length > 1 %}
-        <ul class="mt-3 divide-y divide-asphalt-200 text-sm">
+        <ul class="mt-3 divide-y divide-asphalt-100 text-sm">
           {% for row in data.lessons %}
-            <li class="flex justify-between py-1.5"><span>{{ row.branch_name }}</span><span class="num">{{ row.booked }} booked, {{ row.done }} done, {{ row.missed }} missed</span></li>
+            <li class="flex justify-between gap-3 py-2"><span class="truncate">{{ row.branch_name }}</span><span class="num shrink-0 text-asphalt-600">{{ row.booked }} booked · {{ row.done }} done · {{ row.missed }} missed</span></li>
           {% endfor %}
         </ul>
       {% endif %}
     {% endif %}
     {% if data.show_cars %}
-      <p class="mt-3 text-sm">
-        {% if data.off_road is empty %}All cars are on the road.
-        {% else %}<span class="font-semibold">{{ data.off_road|length }} {{ data.off_road|length == 1 ? 'car' : 'cars' }} off the road:</span>
-          {% for car in data.off_road %}<span class="num">{{ car.plate }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
-        {% endif %}
-      </p>
+      <div class="{{ data.show_lessons ? 'mt-4' : '' }} flex items-start gap-3 text-sm">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ data.off_road is empty ? 'bg-success-100 text-success-700' : 'bg-warning-100 text-warning-700' }}">{% include 'components/icon.twig' with {name: 'car', class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+        <p class="pt-2">
+          {% if data.off_road is empty %}All cars are on the road.
+          {% else %}<span class="font-semibold">{{ data.off_road|length }} {{ data.off_road|length == 1 ? 'car' : 'cars' }} off the road:</span>
+            {% for car in data.off_road %}<span class="num">{{ car.plate }}</span>{% if not loop.last %}, {% endif %}{% endfor %}
+          {% endif %}
+        </p>
+      </div>
     {% endif %}
   {% endblock %}
 {% endembed %}
