@@ -43,7 +43,7 @@ Rules for components:
 - One file per component, options documented in a comment at the top of the file.
 - No database calls or business rules inside a template. Controllers pass ready-to-show data.
 - Every interactive component has a visible focus state and a tap target of at least 44 px.
-- Components use the brand tokens (see [Brand and theme](#brand-and-theme-proposed)), never raw hex values.
+- Components use the brand tokens (see [Brand and theme](#brand-and-theme)), never raw hex values.
 - Tailwind classes live in the component, not in pages. A page that needs a new look gets a new option on the component.
 
 ## HTMX patterns
@@ -90,9 +90,9 @@ The reference code is a short random ID written to the Monolog context of the sa
 - Colours follow the money rule: red only for overdue balances and errors, so red always means "act on this".
 - Pages and components use the semantic tokens below (`bg-brand-600`, `text-danger-700`), never raw hex values or Tailwind's default palette names, so the theme can change in one file.
 
-## Brand and theme (Proposed)
+## Brand and theme
 
-**Road blue and lane yellow.** A deep blue for trust and money screens, a road-marking yellow for highlights, and dark asphalt grey for structure. Red stays reserved for overdue balances and errors, and green only means paid or done. The brand avoids M-Pesa's green so the app never looks like Safaricom's own product.
+**Road blue and lane yellow.** Confirmed as the final brand on 16 Dec 2026. A deep blue for trust and money screens, a road-marking yellow for highlights, and dark asphalt grey for structure. Red stays reserved for overdue balances and errors, and green only means paid or done. The brand avoids M-Pesa's green so the app never looks like Safaricom's own product.
 
 Every text pairing below was checked against WCAG 2.1 contrast and meets AA (4.5:1) or better, because many users will read on cheap Android screens, often outdoors.
 

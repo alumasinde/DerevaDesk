@@ -145,7 +145,7 @@ Rules:
 - A `Config` class reads these once and exposes them; the View class adds them to Twig as the global `app` (`{{ app.name }}`, `{{ app.support_email }}`), so templates never read `$_ENV` directly.
 - Page titles, the login screen, emails, SMS footers, receipts, error pages and the status page all use these values.
 - Values that differ per school (school name, SMS sender name if the school has its own, receipt footer) live in the school's `settings`, and fall back to the `.env` values when empty.
-- `BRAND_THEME_COLOR` sets the `<meta name="theme-color">` for the Android browser bar; the full palette is in [UI components](05-ui-components.md#brand-and-theme-proposed).
+- `BRAND_THEME_COLOR` sets the `<meta name="theme-color">` for the Android browser bar; the full palette is in [UI components](05-ui-components.md#brand-and-theme).
 - The example values here are placeholders. Real domains, sender ID and contacts go in the server's `.env` only.
 
 ## M-Pesa payments

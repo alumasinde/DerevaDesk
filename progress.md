@@ -14,7 +14,7 @@ Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while
 - [x] Lookup tables instead of ENUMs; first, middle and last names
 - [x] Dynamic roles and permission catalogue
 - [x] Configurable names in `.env`
-- [ ] Brand palette, fonts and theme confirmed (proposed, awaiting decision)
+- [x] Brand palette, fonts and theme confirmed (final, 16 Dec 2026)
 - [x] Docker and CI plan
 - [x] This progress file
 
