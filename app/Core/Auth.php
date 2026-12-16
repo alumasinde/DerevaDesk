@@ -21,6 +21,15 @@ final class Auth
      * @param array<string, mixed> $user
      * @param array<string, list<int>|null> $permissions
      */
+    /**
+     * A short fingerprint of the password hash, kept in the session at sign-in. When the
+     * password changes (or someone resets it), every other session stops matching and ends.
+     */
+    public static function passwordStamp(string $passwordHash): string
+    {
+        return substr(hash('sha256', $passwordHash), 0, 20);
+    }
+
     public function login(array $user, array $permissions): void
     {
         $this->user = $user;

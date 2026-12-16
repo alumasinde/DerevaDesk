@@ -108,6 +108,9 @@ final class SmsService
             return (string) ($sms['status_code'] ?? 'missing');
         }
         $attempts = (int) $sms['attempts'] + 1;
+        if (!$this->log->claim($id, $attempts - 1, $this->lookups->idFor('sms_statuses', 'queued'))) {
+            return 'claimed';
+        }
         $result = $this->sender->send((string) $sms['phone'], (string) $sms['message'], $sms['sender_id'] === null ? null : (string) $sms['sender_id']);
         // Once the message has left (or failed for good), keep only the masked copy of a secret.
         $hide = $sms['masked_message'] !== null ? ['message' => $sms['masked_message'], 'masked_message' => null] : [];

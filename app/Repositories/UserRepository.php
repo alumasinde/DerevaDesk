@@ -26,7 +26,8 @@ final class UserRepository extends TenantRepository
     {
         return $this->db->one(
             'SELECT u.*, s.slug AS school_slug FROM users u LEFT JOIN schools s ON s.id = u.school_id
-              WHERE u.id = ? AND u.deleted_at IS NULL AND u.is_active = 1',
+              WHERE u.id = ? AND u.deleted_at IS NULL AND u.is_active = 1
+                AND (u.school_id IS NULL OR (s.id IS NOT NULL AND s.deleted_at IS NULL))',
             [$id],
         );
     }

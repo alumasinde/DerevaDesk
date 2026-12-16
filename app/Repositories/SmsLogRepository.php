@@ -28,6 +28,19 @@ final class SmsLogRepository extends TenantRepository
         $this->updateWhere('sms_log', $values, ['id' => $id, 'school_id' => $this->schoolId()]);
     }
 
+    /**
+     * Takes a queued message for one send attempt. Only one caller wins: the attempts
+     * count must still be what that caller read, so the queue job and an inline send
+     * can never both send the same message.
+     */
+    public function claim(int $id, int $attemptsSeen, int $queuedStatusId): bool
+    {
+        return $this->db->run(
+            'UPDATE sms_log SET attempts = attempts + 1, updated_at = ? WHERE id = ? AND school_id = ? AND sms_status_id = ? AND attempts = ?',
+            [gmdate('Y-m-d H:i:s'), $id, $this->schoolId(), $queuedStatusId, $attemptsSeen],
+        )->rowCount() === 1;
+    }
+
     /** @return array<string, mixed>|null */
     public function find(int $id): ?array
     {

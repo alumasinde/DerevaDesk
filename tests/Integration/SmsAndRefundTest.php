@@ -122,6 +122,21 @@ final class SmsAndRefundTest extends IntegrationTestCase
         self::assertSame(3, $this->sentHere());
     }
 
+    public function testAMessageTakenBySomeoneElseIsNotSentTwice(): void
+    {
+        $this->pay('1000');
+        $id = (int) $this->sms('receipt')[0]['id'];
+        $log = $this->c->get(\App\Repositories\SmsLogRepository::class);
+        $queued = $this->c->get(LookupRepository::class)->idFor('sms_statuses', 'queued');
+        // The queue job takes the message first; an inline send that read it earlier then backs off.
+        self::assertTrue($log->claim($id, 0, $queued));
+        self::assertFalse($log->claim($id, 0, $queued));
+        $this->db->run('UPDATE sms_log SET attempts = 0 WHERE id = ?', [$id]);
+        $this->container()->get(SmsQueueJob::class)->run();
+        $this->container()->get(SmsQueueJob::class)->run();
+        self::assertSame(1, $this->sentHere());
+    }
+
     public function testReceiptsCanBeSwitchedOff(): void
     {
         $this->c->get(SettingsService::class)->updateSms([

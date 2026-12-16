@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Auth;
 use App\Core\Config;
 use App\Core\HttpException;
 use App\Core\Session;
@@ -68,6 +69,8 @@ final class AuthService
         $this->session->regenerate();
         $this->session->forget('_perms');
         $this->session->set('user_id', (int) $user['id']);
+        $this->session->set('pw_stamp', Auth::passwordStamp((string) ($this->users->findForSessionAcrossSchools((int) $user['id'])['password_hash'] ?? '')));
+        $this->session->set('last_seen', time());
         $this->audit->record('login', 'user', (int) $user['id'], null, $user['school_id'] === null ? null : (int) $user['school_id'], (int) $user['id']);
         return $user;
     }
@@ -79,6 +82,8 @@ final class AuthService
         $this->session->regenerate();
         $this->session->forget('_perms');
         $this->session->set('user_id', $userId);
+        $this->session->set('pw_stamp', Auth::passwordStamp((string) ($this->users->findForSessionAcrossSchools($userId)['password_hash'] ?? '')));
+        $this->session->set('last_seen', time());
         $this->audit->record('login', 'user', $userId, null, $schoolId, $userId);
     }
 
@@ -104,10 +109,14 @@ final class AuthService
         if ($errors !== []) {
             throw new ValidationException($errors);
         }
+        $hash = password_hash($new, PASSWORD_DEFAULT);
         $this->users->updateSelf((int) $user['id'], [
-            'password_hash' => password_hash($new, PASSWORD_DEFAULT),
+            'password_hash' => $hash,
             'must_change_password' => 0,
         ]);
+        // This session carries on with the new password; every other one ends.
+        $this->session->regenerateId();
+        $this->session->set('pw_stamp', Auth::passwordStamp($hash));
         $this->audit->record('password_change', 'user', (int) $user['id'], null, $user['school_id'] === null ? null : (int) $user['school_id'], (int) $user['id']);
     }
 

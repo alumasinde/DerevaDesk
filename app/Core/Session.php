@@ -73,6 +73,14 @@ final class Session
     }
 
     /** New session id at login so a fixed id can't be reused; keeps the data. */
+    /** A new session id for the same signed-in user; the CSRF token stays so open pages keep working. */
+    public function regenerateId(): void
+    {
+        if ($this->native && session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
+    }
+
     public function regenerate(): void
     {
         if ($this->native && session_status() === PHP_SESSION_ACTIVE) {
