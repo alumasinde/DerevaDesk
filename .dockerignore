@@ -1,0 +1,11 @@
+.git
+.github
+.env
+vendor
+storage/logs/*
+storage/cache/*
+public/assets/app.css
+tailwindcss
+docs
+.phpunit.cache
+storage/backups

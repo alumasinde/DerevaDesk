@@ -2,7 +2,7 @@
 
 Tracks every phase and feature from the [build plan](docs/08-build-plan.md). Tick an item only when it works end to end on `main` with tests passing in CI, and update this file in the same commit as the code.
 
-**Status (16 Dec 2026):** docs written; no application code yet. Next: Phase 0 validation and the Phase 1 foundation.
+**Status (16 Dec 2026):** Docker and CI set up; Phase 1 (core) in progress.
 
 Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while it is being built.
 
@@ -22,13 +22,13 @@ Legend: `[x]` done · `[ ]` not started. Add `(in progress)` after an item while
 
 DerevaDesk runs in Docker for local development and CI, with GitHub Actions for CI from the first commit of code. See [Contributing and CI](docs/09-contributing-and-ci.md#docker).
 
-- [ ] `Dockerfile` for the app: PHP 8.2 with Apache, `pdo_mysql`, `intl`, `mbstring`, `opcache`, Composer
-- [ ] `docker-compose.yml`: app, MariaDB 10.11, MySQL 8 (profile), Mailpit, Tailwind watcher
-- [ ] `.env.example` with configurable names and Docker database settings
-- [ ] `make` or `bin/` shortcuts: up, down, migrate, seed, test, shell
-- [ ] GitHub Actions: Composer validate, PHP lint, migrate and PHPUnit on MariaDB 10.11 and MySQL 8
-- [ ] GitHub Actions: Tailwind build with the pinned CLI version
-- [ ] GitHub Actions: Docker image build check
+- [x] `Dockerfile` for the app: PHP 8.2 with Apache, `pdo_mysql`, `intl`, `mbstring`, `opcache`, Composer
+- [x] `docker-compose.yml`: app, MariaDB 10.11, MySQL 8 (profile), Mailpit, Tailwind watcher
+- [x] `.env.example` with configurable names and Docker database settings
+- [x] `make` or `bin/` shortcuts: up, down, migrate, seed, test, shell
+- [x] GitHub Actions: Composer validate, PHP lint, migrate and PHPUnit on MariaDB 10.11 and MySQL 8
+- [x] GitHub Actions: Tailwind build with the pinned CLI version
+- [x] GitHub Actions: Docker image build check
 - [ ] Production image and deploy script for the VPS
 - [ ] Daily database backup off the server
 

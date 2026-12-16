@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests on ${{ matrix.db.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        db:
+          - { name: "MariaDB 10.11", image: "mariadb:10.11", health: "healthcheck.sh --connect --innodb_initialized" }
+          - { name: "MySQL 8.0", image: "mysql:8.0", health: "mysqladmin ping -h 127.0.0.1 -uroot -proot" }
+    services:
+      db:
+        image: ${{ matrix.db.image }}
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: derevadesk_test
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: derevadesk_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="${{ matrix.db.health }}"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      APP_ENV: testing
+      DB_HOST: 127.0.0.1
+      DB_PORT: "3306"
+      DB_DATABASE: derevadesk_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql, intl, mbstring
+          coverage: none
+          tools: composer:v2
+      - name: Validate composer.json
+        run: composer validate --strict
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: PHP syntax check
+        run: composer lint
+      - name: Migrate (twice, to prove migrations are idempotent)
+        run: php bin/migrate && php bin/migrate
+      - name: Seed (twice) and add the demo school
+        run: php bin/seed && php bin/seed && php bin/seed --demo
+      - name: Tests
+        run: vendor/bin/phpunit
+
+  assets:
+    name: Tailwind build
+    runs-on: ubuntu-24.04
+    env:
+      TAILWIND_VERSION: v4.1.18
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSLo tailwindcss "https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-linux-x64"
+          chmod +x tailwindcss
+          ./tailwindcss -i resources/css/app.css -o public/assets/app.css --minify
+          test -s public/assets/app.css
+
+  docker:
+    name: Production image
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target production -t derevadesk:ci .
+      - name: Image starts and answers /health without a database
+        run: |
+          docker run -d --name app -p 8080:80 -e APP_ENV=production -e APP_KEY=base64:Y2ktb25seS1rZXktbm90LWEtc2VjcmV0LTEyMzQ1Ng== derevadesk:ci
+          for i in $(seq 1 20); do curl -fsS -o /dev/null http://127.0.0.1:8080/login && break; sleep 1; done
+          curl -fsS -o /dev/null -w "login page: %{http_code}\n" http://127.0.0.1:8080/login
+          code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/health); echo "health: $code"; test "$code" = "503"
