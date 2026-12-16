@@ -61,6 +61,22 @@ final class SchoolRepository extends Repository
         return $this->db->all(self::SELECT . " WHERE s.deleted_at IS NULL AND ss.code IN ('trial', 'active') ORDER BY s.id");
     }
 
+    /**
+     * Closed schools whose data is due to be erased: closed by the owner, or deleted by platform
+     * staff, on or before $before, and not erased yet.
+     *
+     * @return list<int>
+     */
+    public function closedBeforeAcrossSchoolsForJobs(string $before): array
+    {
+        return array_map('intval', array_column($this->db->all(
+            "SELECT s.id FROM schools s JOIN school_statuses ss ON ss.id = s.school_status_id
+              WHERE ss.code = 'cancelled' AND s.data_erased_at IS NULL AND COALESCE(s.closed_at, s.deleted_at) <= ?
+              ORDER BY s.id",
+            [$before],
+        ), 'id'));
+    }
+
     /** @param array<string, mixed> $values */
     public function updateAcrossSchoolsForPlatform(int $id, array $values): void
     {

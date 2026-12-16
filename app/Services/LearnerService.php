@@ -7,8 +7,11 @@ namespace App\Services;
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\HttpException;
+use App\Core\TenantContext;
+use App\Core\ValidationException;
 use App\Repositories\BranchRepository;
 use App\Repositories\CounterRepository;
+use App\Repositories\ErasureRepository;
 use App\Repositories\LearnerRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\SettingRepository;
@@ -28,6 +31,8 @@ final class LearnerService
         private readonly Auth $auth,
         private readonly AuditService $audit,
         private readonly LocalTime $time,
+        private readonly ErasureRepository $erasure,
+        private readonly TenantContext $tenant,
     ) {
     }
 
@@ -66,6 +71,7 @@ final class LearnerService
             'provisional_licence_no' => $v->text('provisional_licence_no', 'a provisional licence number', false, 30),
             'provisional_expires_on' => $v->date('provisional_expires_on', 'the provisional licence expiry', false),
         ];
+        $this->cleanGuardian($v, $values, $today);
         if ($values['id_number'] !== null && $values['id_document_type_id'] === null) {
             $v->error('id_document_type_id', 'Choose the ID type for this number.');
         }
@@ -79,13 +85,76 @@ final class LearnerService
         return $values;
     }
 
+    /** Age 18 is when a learner no longer needs a parent's or guardian's consent (Data Protection Act, 2019, s.33). */
+    public const ADULT_AGE = 18;
+
+    /** Whether a date of birth makes the learner under 18 today. False when it is not known. */
+    public static function isMinor(?string $dateOfBirth, string $today): bool
+    {
+        if ($dateOfBirth === null || $dateOfBirth === '') {
+            return false;
+        }
+        $adultOn = (new \DateTimeImmutable($dateOfBirth))->modify('+' . self::ADULT_AGE . ' years')->format('Y-m-d');
+        return $adultOn > $today;
+    }
+
+    /**
+     * A learner under 18 needs a parent or guardian on record and their consent; an adult keeps none.
+     * When the date of birth is not given, guardian details may be kept but are not required.
+     *
+     * @param array<string, mixed> $values filled in place
+     */
+    private function cleanGuardian(Validator $v, array &$values, string $today): void
+    {
+        $minor = self::isMinor($values['date_of_birth'], $today);
+        $values += [
+            'guardian_first_name' => $v->name('guardian_first_name', "the parent's or guardian's first name", $minor),
+            'guardian_middle_name' => $v->name('guardian_middle_name', "the parent's or guardian's middle name", false),
+            'guardian_last_name' => $v->name('guardian_last_name', "the parent's or guardian's last name", $minor),
+            'guardian_phone' => $v->phone('guardian_phone', $minor),
+            'guardian_relationship_id' => $v->choice('guardian_relationship_id', 'who they are to the learner', array_column($this->lookups->options('guardian_relationships'), 'value'), $minor),
+        ];
+        $consent = $v->boolean('guardian_consent');
+        if ($minor && !$consent) {
+            $v->error('guardian_consent', 'This learner is under 18. Tick the box once their parent or guardian has agreed.');
+        }
+        if (!$minor && $values['date_of_birth'] !== null) {
+            // An adult: guardian details are not needed, so none are kept.
+            foreach (['guardian_first_name', 'guardian_middle_name', 'guardian_last_name', 'guardian_phone', 'guardian_relationship_id'] as $key) {
+                $values[$key] = null;
+            }
+            $consent = false;
+        }
+        $values['guardian_consent'] = $consent && $values['guardian_first_name'] !== null;
+    }
+
+    /**
+     * Sets when consent was recorded: kept from before while it still stands, now when first given.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, mixed>|null $before
+     * @return array<string, mixed>
+     */
+    private function withConsent(array $values, ?array $before): array
+    {
+        $given = (bool) $values['guardian_consent'];
+        unset($values['guardian_consent']);
+        if (!$given) {
+            return $values + ['guardian_consent_at' => null, 'guardian_consent_by_user_id' => null];
+        }
+        if ($before !== null && $before['guardian_consent_at'] !== null) {
+            return $values;
+        }
+        return $values + ['guardian_consent_at' => $this->db->now(), 'guardian_consent_by_user_id' => $this->auth->id()];
+    }
+
     /**
      * @param array<string, mixed> $input
      * @return array{id: int, duplicates: list<array<string, mixed>>}
      */
     public function create(array $input): array
     {
-        $values = $this->clean($input, 'learners.create');
+        $values = $this->withConsent($this->clean($input, 'learners.create'), null);
         $duplicates = $this->learners->possibleDuplicates((string) $values['phone'], $values['id_number']);
         $id = $this->db->transaction(function () use ($values): int {
             $prefix = $this->settings->all()['learner_no_prefix'] ?? 'L';
@@ -105,8 +174,10 @@ final class LearnerService
             // Users who can't see ID numbers keep the stored ones.
             $input['id_number'] = $learner['id_number'];
             $input['id_document_type_id'] = (string) $learner['id_document_type_id'];
+            // The date of birth sits with the ID details on the form, so it is kept too.
+            $input['date_of_birth'] = (string) $learner['date_of_birth'];
         }
-        $values = $this->clean($input, 'learners.update');
+        $values = $this->withConsent($this->clean($input, 'learners.update'), $learner);
         if ((int) $values['branch_id'] !== (int) $learner['branch_id']) {
             $this->auth->require('enrolments.transfer_branch');
         }
@@ -125,8 +196,37 @@ final class LearnerService
 
     public function restore(int $id): void
     {
-        $this->find($id, 'learners.restore', true);
+        $learner = $this->find($id, 'learners.restore', true);
+        if ($learner['erased_at'] !== null) {
+            throw ValidationException::single('id', "This learner's details were erased, so they can't be restored.");
+        }
         $this->learners->restore($id);
         $this->audit->record('restore', 'learner', $id);
+    }
+
+    /**
+     * Erases a learner's personal details for good, on a request under the Data Protection Act
+     * (s.40). Payments, receipts and the learner number stay so the books still add up. The user
+     * types the learner number to confirm, and gives a reason that goes in the audit log.
+     *
+     * @param array<string, mixed> $input
+     */
+    public function erase(int $id, array $input): void
+    {
+        $learner = $this->find($id, 'learners.erase', true);
+        if ($learner['erased_at'] !== null) {
+            throw ValidationException::single('confirm', "This learner's details were already erased.");
+        }
+        $v = new Validator($input);
+        $typed = strtoupper(trim((string) ($input['confirm'] ?? '')));
+        if ($typed !== strtoupper((string) $learner['learner_no'])) {
+            $v->error('confirm', 'Type the learner number ' . $learner['learner_no'] . ' to confirm.');
+        }
+        $reason = $v->text('reason', 'the reason', true, 255);
+        $v->throwIfFailed();
+        $this->db->transaction(function () use ($id, $reason): void {
+            $this->erasure->eraseLearnerForSchool($this->tenant->schoolId(), $id, $this->auth->id(), (string) $reason, $this->db->now());
+            $this->audit->record('erase', 'learner', $id, ['reason' => $reason]);
+        });
     }
 }

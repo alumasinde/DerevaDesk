@@ -1,0 +1,2 @@
+{# v(values, key): a value for the legal pages from .env, or its placeholder, marked, while it is not set. #}
+{% macro v(values, key) %}{% if values[key] ?? '' %}{{ values[key] }}{% else %}<mark class="rounded bg-warning-100 px-1 font-mono text-sm text-warning-800" title="Not set yet">{{ '{{' ~ key ~ '}}' }}</mark>{% endif %}{% endmacro %}

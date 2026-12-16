@@ -14,6 +14,7 @@ use App\Repositories\LookupRepository;
 use App\Repositories\PlanRepository;
 use App\Repositories\PlatformRepository;
 use App\Repositories\SchoolRepository;
+use App\Services\AccountClosureService;
 use App\Services\BillingService;
 use App\Services\PlanService;
 use App\Services\PlatformService;
@@ -35,6 +36,7 @@ final class PlatformSchoolController
         private readonly BillingService $billing,
         private readonly PlanService $planService,
         private readonly SchoolService $schoolService,
+        private readonly AccountClosureService $closures,
     ) {
     }
 
@@ -135,6 +137,15 @@ final class PlatformSchoolController
         return $this->act($request, function (int $id) use ($request): string {
             $this->service->reactivate($id, $request->string('why'));
             return 'School reopened.';
+        });
+    }
+
+    /** Reopens an account its owner closed, while its data is still kept. It comes back suspended. */
+    public function reopenClosed(Request $request): Response
+    {
+        return $this->act($request, function (int $id) use ($request): string {
+            $this->closures->reopen($id, $request->string('why'));
+            return 'Account reopened as suspended. Reactivate it when ready.';
         });
     }
 

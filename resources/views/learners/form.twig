@@ -30,6 +30,21 @@
     {% include 'components/field.twig' with {name: 'provisional_licence_no', label: 'Provisional licence number', value: f.provisional_licence_no ?? '', maxlength: 30, autocomplete: 'off'} %}
     {% include 'components/date.twig' with {name: 'provisional_expires_on', label: 'Provisional licence expires', value: f.provisional_expires_on ?? ''} %}
   </div>
+  <fieldset class="flex flex-col gap-4 rounded-card border border-asphalt-200 p-4">
+    <legend class="px-1 text-sm font-semibold text-asphalt-800">Parent or guardian</legend>
+    <p class="text-sm text-asphalt-600">Needed when the learner is under 18. The law asks for a parent's or guardian's consent before a school keeps a child's details.</p>
+    <div class="grid gap-4 sm:grid-cols-3">
+      {% include 'components/field.twig' with {name: 'guardian_first_name', label: 'First name', value: f.guardian_first_name ?? '', autocomplete: 'off'} %}
+      {% include 'components/field.twig' with {name: 'guardian_middle_name', label: 'Middle name', value: f.guardian_middle_name ?? '', autocomplete: 'off'} %}
+      {% include 'components/field.twig' with {name: 'guardian_last_name', label: 'Last name', value: f.guardian_last_name ?? '', autocomplete: 'off'} %}
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% include 'components/phone.twig' with {name: 'guardian_phone', label: 'Phone', value: f.guardian_phone ?? ''} %}
+      {% include 'components/select.twig' with {name: 'guardian_relationship_id', label: 'Who they are to the learner', options: guardianOptions, value: f.guardian_relationship_id ?? '', placeholder: 'Choose one'} %}
+    </div>
+    {% set consent_given = old ? (old.guardian_consent ?? '') == '1' : (learner.guardian_consent_at ?? null) is not null %}
+    {% include 'components/checkbox.twig' with {name: 'guardian_consent', label: 'The parent or guardian agreed to the school keeping these details', checked: consent_given, hint: learner and learner.guardian_consent_at ? 'Recorded ' ~ learner.guardian_consent_at|local_date ~ '.' : null} only %}
+  </fieldset>
   <div>{% include 'components/button.twig' with {label: learner ? 'Save learner' : 'Add learner'} only %}</div>
 </form>
 {% endblock %}

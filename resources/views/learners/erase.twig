@@ -1,0 +1,27 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Erase a learner's details{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: "Erase " ~ learner|person_name ~ "'s details", subtitle: learner.learner_no, back_href: path('learners.show', {school: school.slug, id: learner.id}), back_label: 'Back'} %}{% endembed %}
+<div class="flex max-w-2xl flex-col gap-4">
+  {% if learner.erased_at %}
+    <p class="text-sm text-asphalt-700">This learner's details were already erased.</p>
+  {% else %}
+    <div class="rounded-card border border-danger-700 bg-danger-100 p-4 text-sm text-danger-800">
+      <p class="font-semibold">This can't be undone.</p>
+      <ul class="mt-2 list-disc pl-5">
+        <li>Their name, phone, email, ID, date of birth, licence details and guardian details are removed.</li>
+        <li>Messages sent to them, lesson notes and payment notes are cleared, and their own link stops working.</li>
+        <li>Their payments, receipts and amounts stay, under learner number {{ learner.learner_no }}, so your books still add up.</li>
+      </ul>
+      <p class="mt-2">Use this when the learner asks for their details to be erased, or when the school no longer needs to keep them.</p>
+    </div>
+    <form method="post" action="{{ path('learners.erase.submit', {school: school.slug, id: learner.id}) }}" class="flex flex-col gap-4">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/form_errors.twig' %}
+      {% include 'components/field.twig' with {name: 'reason', label: 'Reason', value: old.reason ?? '', required: true, maxlength: 255, hint: 'For example: the learner asked on 3 March. This goes in the activity log.'} %}
+      {% include 'components/field.twig' with {name: 'confirm', label: 'Type ' ~ learner.learner_no ~ ' to confirm', value: '', required: true, autocomplete: 'off'} %}
+      <div>{% include 'components/button.twig' with {label: 'Erase details for good', style: 'danger'} only %}</div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

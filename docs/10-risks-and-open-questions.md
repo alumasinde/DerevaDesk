@@ -11,7 +11,7 @@ The biggest risk is that small owners won't pay monthly; validation in Phase 0 a
 | A competitor such as Zinen drops its price | Win on self-serve set-up, M-Pesa matching and support in person |
 | SMS costs eat the margin | Bill SMS at cost plus margin; offer WhatsApp later |
 | M-Pesa callbacks fail or arrive late | Store raw callbacks, retry, and keep a manual match screen |
-| Learner ID and phone data leaks | Encrypt backups, limit staff access by role, follow the Data Protection Act |
+| Learner ID and phone data leaks | Backups are encrypted (`BACKUP_ENCRYPTION_KEY_FILE`), staff access is limited by role, learners can be erased on request, closed schools are erased after `RETENTION_DAYS_AFTER_CLOSURE` (see [Privacy and consent](15-privacy-and-consent.md)) |
 
 ## Open questions
 

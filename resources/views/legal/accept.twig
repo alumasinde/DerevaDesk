@@ -1,0 +1,22 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}New terms{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: pending ? 'Please accept the new terms' : 'Terms accepted', subtitle: pending ? 'We changed the terms of service or the privacy policy. Read them, then accept them for ' ~ school.name ~ ' to carry on.' : 'Your school has accepted the versions in force.'} %}{% endembed %}
+{% if pending %}
+<form method="post" action="{{ path('legal.accept.submit', {school: school.slug}) }}" class="flex max-w-xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  <ul class="list-disc space-y-1 pl-5 text-sm">
+    <li><a href="{{ path('legal.terms') }}" target="_blank" rel="noopener" class="font-medium text-brand-700 underline">Terms of service</a>, version {{ versions.terms }}</li>
+    <li><a href="{{ path('legal.privacy') }}" target="_blank" rel="noopener" class="font-medium text-brand-700 underline">Privacy policy</a>, version {{ versions.privacy }}</li>
+  </ul>
+  {% set termsError = (errors|default({}))['accept_terms'] ?? null %}
+  <div>
+    {% include 'components/checkbox.twig' with {name: 'accept_terms', label: 'I accept these versions for ' ~ school.name} only %}
+    {% if termsError %}<p class="text-sm text-danger-700">{{ termsError }}</p>{% endif %}
+  </div>
+  <div>{% include 'components/button.twig' with {label: 'Accept and carry on'} only %}</div>
+  <p class="text-sm text-asphalt-600">If you do not agree, you can close your account from the Subscription page, or call {{ app.support_phone }}.</p>
+</form>
+{% endif %}
+{% endblock %}

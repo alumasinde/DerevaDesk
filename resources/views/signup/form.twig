@@ -17,6 +17,21 @@
   {% include 'components/select.twig' with {name: 'plan_id', label: 'Plan', required: true, value: f.plan_id ?? defaultPlan, options: plans|map(p => {value: p.id, label: p.name ~ ' · ' ~ p.price_per_branch|money ~ ' a month per branch · ' ~ p.description}), hint: 'Free for the trial. You can change plan any time.'} %}
   {% include 'components/field.twig' with {name: 'password', label: 'Password', type: 'password', required: true, autocomplete: 'new-password', hint: 'At least 10 characters.'} %}
   {% include 'components/field.twig' with {name: 'password_confirmation', label: 'Password again', type: 'password', required: true, autocomplete: 'new-password'} %}
+  {% set termsError = (errors|default({}))['accept_terms'] ?? null %}
+  <div>
+    <label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2">
+      <input type="checkbox" name="accept_terms" value="1" {{ (f.accept_terms ?? '') == '1' ? 'checked' }} required
+             {% if termsError %}aria-invalid="true" aria-describedby="accept_terms-error"{% endif %}
+             class="mt-1 h-5 w-5 shrink-0 rounded border-asphalt-300 accent-brand-600">
+      <span class="text-sm text-asphalt-800">
+        I own this school or may sign up for it, and I accept the
+        <a href="{{ path('legal.terms') }}" target="_blank" rel="noopener" class="font-medium text-brand-700 underline">terms of service</a>
+        and the <a href="{{ path('legal.privacy') }}" target="_blank" rel="noopener" class="font-medium text-brand-700 underline">privacy policy</a>.
+      </span>
+    </label>
+    {% if termsError %}<p id="accept_terms-error" class="text-sm text-danger-700">{{ termsError }}</p>{% endif %}
+  </div>
+  {% include 'components/checkbox.twig' with {name: 'marketing_opt_in', label: 'Send me product news and offers', hint: 'Optional. You can turn this off any time on your account page.', checked: (f.marketing_opt_in ?? '') == '1'} only %}
   {% include 'components/button.twig' with {label: 'Send my code', full: true} only %}
 </form>
 <p class="mt-4 text-sm text-asphalt-600">Already have an account? <a href="{{ path('login') }}" class="font-medium text-brand-700 underline">Log in</a></p>

@@ -15,6 +15,7 @@ use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InstructorController;
 use App\Controllers\LearnerController;
+use App\Controllers\LegalController;
 use App\Controllers\LearnerPortalController;
 use App\Controllers\LessonController;
 use App\Controllers\MpesaController;
@@ -48,6 +49,8 @@ return static function (Router $r): void {
     $r->get('/health', [HealthController::class, 'show'], 'health');
     $r->get('/status', [StatusController::class, 'show'], 'status', ['throttle:status,120,60']);
     $r->get('/status.json', [StatusController::class, 'json'], 'status.json', ['throttle:status,120,60']);
+    $r->get('/terms', [LegalController::class, 'terms'], 'legal.terms');
+    $r->get('/privacy', [LegalController::class, 'privacy'], 'legal.privacy');
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
@@ -92,6 +95,7 @@ return static function (Router $r): void {
         $r->post('/schools/{id}/plan', [PlatformSchoolController::class, 'changePlan'], 'platform.schools.plan', ['can:platform.schools.change_plan']);
         $r->post('/schools/{id}/suspend', [PlatformSchoolController::class, 'suspend'], 'platform.schools.suspend', ['can:platform.schools.suspend']);
         $r->post('/schools/{id}/reactivate', [PlatformSchoolController::class, 'reactivate'], 'platform.schools.reactivate', ['can:platform.schools.reactivate']);
+        $r->post('/schools/{id}/reopen-closed', [PlatformSchoolController::class, 'reopenClosed'], 'platform.schools.reopen_closed', ['can:platform.schools.reopen_closed']);
         $r->post('/schools/{id}/invoice', [PlatformSchoolController::class, 'issueInvoice'], 'platform.schools.invoice', ['can:platform.invoices.issue']);
         $r->post('/schools/{id}/credit', [PlatformSchoolController::class, 'adjustCredit'], 'platform.schools.credit', ['can:platform.sms_credit.adjust']);
         $r->post('/schools/{id}/notes', [PlatformSchoolController::class, 'addNote'], 'platform.schools.notes', ['can:platform.support.notes_manage']);
@@ -154,12 +158,17 @@ return static function (Router $r): void {
 
         $r->get('/account/password', [AccountController::class, 'editPassword'], 'account.password');
         $r->post('/account/password', [AccountController::class, 'updatePassword'], 'account.password.update', ['throttle:password,10,300']);
+        $r->post('/account/marketing', [AccountController::class, 'updateMarketing'], 'account.marketing');
+        $r->get('/terms/accept', [LegalController::class, 'showAccept'], 'legal.accept', ['can:subscription.accept_terms']);
+        $r->post('/terms/accept', [LegalController::class, 'accept'], 'legal.accept.submit', ['can:subscription.accept_terms']);
 
         $r->get('/subscription', [SubscriptionController::class, 'show'], 'subscription.show', ['can:subscription.view']);
         $r->post('/subscription/plan', [SubscriptionController::class, 'changePlan'], 'subscription.plan', ['can:subscription.change_plan']);
         $r->get('/subscription/invoices/{id}', [SubscriptionController::class, 'invoice'], 'subscription.invoice', ['can:subscription.view']);
         $r->post('/subscription/invoices/{id}/pay', [SubscriptionController::class, 'pay'], 'subscription.pay', ['can:subscription.pay', 'throttle:stk,10,60']);
         $r->get('/subscription/stk/{id}', [SubscriptionController::class, 'stkStatus'], 'subscription.stk', ['can:subscription.pay']);
+        $r->get('/subscription/close', [SubscriptionController::class, 'showClose'], 'subscription.close', ['can:subscription.close']);
+        $r->post('/subscription/close', [SubscriptionController::class, 'close'], 'subscription.close.submit', ['can:subscription.close']);
 
         $r->get('/branches', [BranchController::class, 'index'], 'branches.index', ['can:branches.view']);
         $r->get('/branches/new', [BranchController::class, 'create'], 'branches.create', ['can:branches.create']);
@@ -251,6 +260,8 @@ return static function (Router $r): void {
         $r->post('/learners/{id}', [LearnerController::class, 'update'], 'learners.update', ['can:learners.update']);
         $r->post('/learners/{id}/delete', [LearnerController::class, 'delete'], 'learners.delete', ['can:learners.delete']);
         $r->post('/learners/{id}/restore', [LearnerController::class, 'restore'], 'learners.restore', ['can:learners.restore']);
+        $r->get('/learners/{id}/erase', [LearnerController::class, 'showErase'], 'learners.erase', ['can:learners.erase']);
+        $r->post('/learners/{id}/erase', [LearnerController::class, 'erase'], 'learners.erase.submit', ['can:learners.erase']);
 
         $r->get('/learners/{learnerId}/enrol', [EnrolmentController::class, 'create'], 'enrolments.create', ['can:enrolments.create']);
         $r->post('/learners/{learnerId}/enrol', [EnrolmentController::class, 'store'], 'enrolments.store', ['can:enrolments.create']);

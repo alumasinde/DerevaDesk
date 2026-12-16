@@ -109,6 +109,19 @@ DerevaDesk runs in Docker for local development and CI, with GitHub Actions for 
 - [x] Platform portal: add a school, delete it safely (typed name, reason, soft delete, logged) and restore it
 - [x] Public status page: app, M-Pesa callbacks, SMS sending
 
+## Privacy and consent
+
+- [x] Terms of service and privacy policy pages at /terms and /privacy, filled in from .env (empty values show as marked placeholders)
+- [x] Unticked consent box on sign-up; the versions each owner accepted are recorded, and a copy of the links goes by SMS
+- [x] Owners accept a new version once when LEGAL_TERMS_VERSION or LEGAL_PRIVACY_VERSION changes
+- [x] Marketing messages are opt-in (unticked on sign-up), with a switch on each user's account page
+- [x] Learners under 18 need a parent or guardian on record and their consent
+- [x] Erase a learner's personal details on request (typed learner number, reason, logged; payments and receipts kept)
+- [x] Owner closes the school's account (typed name, reason, logged); platform staff can reopen it while the data is kept
+- [x] Retention job erases a closed school's personal details after RETENTION_DAYS_AFTER_CLOSURE (off when empty)
+- [x] Database backups encrypted with AES-256; bin/decrypt-backup restores them
+- [ ] Fill in the legal placeholders in .env and set the first versions (owner's decision; see docs/15-privacy-and-consent.md)
+
 ## Later features
 
 - [ ] Online theory tests in English and Swahili

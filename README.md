@@ -53,6 +53,7 @@ Code follows Repository → Service → Controller layers, with SQL only in repo
 | [Lessons and fleet](docs/12-lessons-and-fleet.md) | Cars, instructors, booking with clash checks and travel buffers, diary, instructor view, learner link |
 | [Compliance and reports](docs/13-compliance-and-reports.md) | Expiry alerts, instructors per branch, dashboards, reports, CSV exports, plan car limit |
 | [Self-serve and billing](docs/14-self-serve-and-billing.md) | Plans, trials, invoices, M-Pesa billing, suspension, platform portal, sign-up, status page |
+| [Privacy and consent](docs/15-privacy-and-consent.md) | Terms and privacy pages, consent on sign-up, guardian consent, erasing a learner, closing an account, retention, encrypted backups |
 
 The [docs index](docs/README.md) lists the same files with a reading order.
 

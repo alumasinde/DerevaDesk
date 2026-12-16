@@ -53,7 +53,7 @@ final class SchoolService
     /**
      * @param array{name: string, slug?: string, phone?: string|null, email?: string|null, plan?: string, branch?: string, town?: string|null,
      *              setup_done?: bool,
-     *              owner: array{first_name: string, middle_name?: string|null, last_name: string, phone: string, email?: string|null, password?: string, password_hash?: string, temporary?: bool}} $data
+     *              owner: array{first_name: string, middle_name?: string|null, last_name: string, phone: string, email?: string|null, password?: string, password_hash?: string, temporary?: bool, marketing_opt_in?: bool}} $data
      * @return array{school_id: int, branch_id: int, owner_id: int, slug: string, roles: array<string, int>}
      */
     public function create(array $data): array
@@ -106,6 +106,8 @@ final class SchoolService
                 'email' => $ownerEmail,
                 'password_hash' => $data['owner']['password_hash'] ?? password_hash($data['owner']['password'], PASSWORD_DEFAULT),
                 'must_change_password' => ($data['owner']['temporary'] ?? false) ? 1 : 0,
+                'marketing_opt_in' => ($data['owner']['marketing_opt_in'] ?? false) ? 1 : 0,
+                'marketing_opt_in_changed_at' => ($data['owner']['marketing_opt_in'] ?? false) ? $this->db->now() : null,
             ]);
             $this->roles->assignForNewSchool($schoolId, $ownerId, $roles['owner']);
 

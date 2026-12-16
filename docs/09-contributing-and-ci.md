@@ -103,10 +103,24 @@ One VPS runs [`docker-compose.prod.yml`](../docker-compose.prod.yml): the produc
 
 ## Backups
 
-`bin/backup-db` dumps the database with `--single-transaction`, gzips it into `BACKUP_DIR` (default `storage/backups`, readable only by the owner), keeps `BACKUP_KEEP_DAYS` days of local copies and, when `BACKUP_REMOTE` is set, copies each file off the server with [rclone](https://rclone.org) (for example to Backblaze B2 or S3). Run it daily from cron:
+`bin/backup-db` dumps the database with `--single-transaction`, gzips it, encrypts it with AES-256 using the key in `BACKUP_ENCRYPTION_KEY_FILE`, and writes it to `BACKUP_DIR` (default `storage/backups`, readable only by the owner) as `.sql.gz.enc`. It keeps `BACKUP_KEEP_DAYS` days of local copies and, when `BACKUP_REMOTE` is set, copies each file off the server with [rclone](https://rclone.org) (for example to Backblaze B2 or S3). Run it daily from cron:
 
 ```
 15 0 * * * /srv/derevadesk/bin/backup-db >> /var/log/derevadesk-backup.log 2>&1
 ```
 
-00:15 UTC is 03:15 in Nairobi. `bin/deploy` also takes a backup before every migration. Test a restore every month: `gunzip -c file.sql.gz | mariadb -u root -p derevadesk_restore_check`.
+00:15 UTC is 03:15 in Nairobi. `bin/deploy` also takes a backup before every migration, so it stops too until a key is set.
+
+Set up the key once on the server, and keep a copy somewhere safe off it (a password manager, for example). Without the key no backup can be restored:
+
+```
+openssl rand -base64 48 > /srv/derevadesk-backup.key && chmod 600 /srv/derevadesk-backup.key
+```
+
+Then set `BACKUP_ENCRYPTION_KEY_FILE=/srv/derevadesk-backup.key` in `.env`. `bin/backup-db` refuses to run without a key; on a laptop you can set `BACKUP_ALLOW_UNENCRYPTED=true` instead, never in production.
+
+`bin/decrypt-backup FILE [KEY_FILE]` writes a backup's SQL to standard output. Test a restore every month:
+
+```
+bin/decrypt-backup storage/backups/derevadesk-20270101T001500Z.sql.gz.enc | mariadb -u root -p derevadesk_restore_check
+```

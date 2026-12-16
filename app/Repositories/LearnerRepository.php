@@ -80,11 +80,12 @@ final class LearnerRepository extends TenantRepository
     public function find(int $id, bool $withDeleted = false): ?array
     {
         return $this->db->one(
-            'SELECT l.*, b.name AS branch_name, g.name AS gender_name, dt.name AS id_document_type_name
+            'SELECT l.*, b.name AS branch_name, g.name AS gender_name, dt.name AS id_document_type_name, gr.name AS guardian_relationship_name
                FROM learners l
                JOIN branches b ON b.id = l.branch_id
                LEFT JOIN genders g ON g.id = l.gender_id
                LEFT JOIN id_document_types dt ON dt.id = l.id_document_type_id
+               LEFT JOIN guardian_relationships gr ON gr.id = l.guardian_relationship_id
               WHERE l.id = ? AND l.school_id = ?' . ($withDeleted ? '' : ' AND l.deleted_at IS NULL'),
             [$id, $this->schoolId()],
         );

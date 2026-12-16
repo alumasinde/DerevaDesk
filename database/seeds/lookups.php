@@ -124,6 +124,21 @@ return [
         ['add_note', 'Support note added'],
         ['signup', 'Signed up'],
         ['maintenance', 'Maintenance mode changed'],
+        ['erase', 'Erased'],
+        ['close_account', 'Account closed'],
+        ['reopen', 'Reopened'],
+        ['accept_terms', 'Terms accepted'],
+        ['marketing_change', 'Marketing choice changed'],
+        ['retention_erase', 'Erased after closure'],
+    ],
+    'legal_document_types' => [
+        ['terms', 'Terms of service'],
+        ['privacy', 'Privacy policy'],
+    ],
+    'guardian_relationships' => [
+        ['parent', 'Parent'],
+        ['guardian', 'Legal guardian'],
+        ['relative', 'Other relative'],
     ],
     'mpesa_environments' => [
         ['sandbox', 'Sandbox (testing)', 'Daraja sandbox. No real money moves.'],

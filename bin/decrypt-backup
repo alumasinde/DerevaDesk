@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Decrypts a backup made by bin/backup-db and writes the plain SQL to stdout.
+# Uses the key in BACKUP_ENCRYPTION_KEY_FILE, or the key file given as the
+# second argument. To restore into the database (see docs/09-contributing-and-ci.md):
+#   bin/decrypt-backup storage/backups/derevadesk-20270101T001500Z.sql.gz.enc \
+#     | docker compose -f docker-compose.prod.yml exec -T mariadb sh -c \
+#       'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot "$MARIADB_DATABASE"'
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bin/decrypt-backup BACKUP_FILE [KEY_FILE]" >&2
+  exit 1
+fi
+file="$1"
+key_file="${2:-$({ grep -E '^BACKUP_ENCRYPTION_KEY_FILE=' .env 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')}"
+
+case "$file" in
+  *.sql.gz.enc)
+    if [ -z "$key_file" ] || [ ! -s "$key_file" ]; then
+      echo "No key: set BACKUP_ENCRYPTION_KEY_FILE in .env or give the key file as the second argument." >&2
+      exit 1
+    fi
+    openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$key_file" < "$file" | gunzip
+    ;;
+  *.sql.gz) gunzip -c "$file" ;;
+  *) echo "Not a backup file from bin/backup-db: $file" >&2; exit 1 ;;
+esac

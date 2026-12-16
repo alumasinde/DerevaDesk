@@ -90,4 +90,12 @@
     {% endblock %}
   {% endembed %}
 </section>
+
+{% if can('subscription.close') %}
+<section class="mt-8 border-t border-asphalt-200 pt-6">
+  <h2 class="mb-1 font-semibold">Close your account</h2>
+  <p class="mb-3 text-sm text-asphalt-600">Stop using {{ app.name }} and close {{ school.name }}'s account. Export your learner and payment lists first if you want a copy.</p>
+  {% include 'components/button.twig' with {label: 'Close account', style: 'secondary', href: path('subscription.close', {school: school.slug})} only %}
+</section>
+{% endif %}
 {% endblock %}

@@ -40,6 +40,7 @@ final class SignupService
         private readonly SmsSender $sender,
         private readonly Config $config,
         private readonly AuditService $audit,
+        private readonly LegalService $legal,
     ) {
     }
 
@@ -102,6 +103,9 @@ final class SignupService
         if ($values['email'] !== null && $this->users->emailTakenAcrossSchools($values['email'])) {
             $v->error('email', 'That email already has an account. Log in instead, or leave it blank.');
         }
+        if (!$v->boolean('accept_terms')) {
+            $v->error('accept_terms', 'Tick the box to accept the terms of service and privacy policy. You can read both first.');
+        }
         foreach (AuthService::passwordErrors((string) ($input['password'] ?? ''), (string) ($input['password_confirmation'] ?? ''), 'password') as $field => $message) {
             $v->error($field, $message);
         }
@@ -115,6 +119,10 @@ final class SignupService
 
         $id = $this->signups->create($values + [
             'password_hash' => password_hash((string) $input['password'], PASSWORD_DEFAULT),
+            'terms_version' => $this->legal->versions()['terms'],
+            'privacy_version' => $this->legal->versions()['privacy'],
+            'terms_accepted_at' => $this->db->now(),
+            'marketing_opt_in' => $v->boolean('marketing_opt_in') ? 1 : 0,
             'ip' => mb_substr($ip, 0, 45),
         ]);
         $this->sendCode($id);
@@ -205,22 +213,56 @@ final class SignupService
                         'phone' => (string) $signup['phone'],
                         'email' => $signup['email'],
                         'password_hash' => (string) $signup['password_hash'],
+                        'marketing_opt_in' => (int) $signup['marketing_opt_in'] === 1,
                     ],
                 ]);
             } catch (ValidationException $e) {
                 // Someone took the phone or email between the form and the code.
                 return ['error' => (string) (reset($e->errors) ?: 'That phone or email already has an account.')];
             }
+            // The versions the owner ticked on the form, kept for the school with when and from where.
+            $this->legal->record(
+                (int) $school['school_id'],
+                (int) $school['owner_id'],
+                (string) ($signup['terms_version'] ?? LegalService::DRAFT),
+                (string) ($signup['privacy_version'] ?? LegalService::DRAFT),
+                (string) ($signup['terms_accepted_at'] ?? $this->db->now()),
+                $signup['ip'] === null ? null : (string) $signup['ip'],
+            );
             // The password now lives on the owner's account; keep no copy here.
             $this->signups->update($id, ['completed_at' => $this->db->now(), 'code_hash' => null, 'code_expires_at' => null, 'password_hash' => '']);
             $this->audit->record('signup', 'school', $school['school_id'], ['plan' => $plan['code'] ?? null], $school['school_id'], $school['owner_id']);
-            return ['school' => $school];
+            return ['school' => $school, 'phone' => $signup['phone'], 'terms_version' => $signup['terms_version'] ?? LegalService::DRAFT, 'privacy_version' => $signup['privacy_version'] ?? LegalService::DRAFT];
         });
         if (isset($outcome['error'])) {
             throw ValidationException::single('code', $outcome['error']);
         }
         $school = $outcome['school'];
+        $this->sendCopyOfTerms((string) $outcome['phone'], (string) $outcome['terms_version'], (string) $outcome['privacy_version']);
         return ['school_id' => (int) $school['school_id'], 'owner_id' => (int) $school['owner_id'], 'slug' => (string) $school['slug']];
+    }
+
+    /**
+     * Sends the owner a link to the terms and privacy policy they accepted, so they keep a copy
+     * (Consumer Protection Act, 2012, s.33). The school is made already, so a failed SMS changes nothing.
+     */
+    private function sendCopyOfTerms(string $phone, string $termsVersion, string $privacyVersion): void
+    {
+        $url = rtrim($this->config->string('APP_URL'), '/');
+        $message = sprintf(
+            '%s: Your school is ready. Terms you accepted (version %s): %s/terms Privacy policy (version %s): %s/privacy',
+            $this->config->string('APP_NAME', 'DerevaDesk'),
+            $termsVersion,
+            $url,
+            $privacyVersion,
+            $url,
+        );
+        $sender = $this->config->string('SMS_SENDER_ID', '');
+        try {
+            $this->sender->send($phone, $message, $sender === '' ? null : $sender);
+        } catch (\Throwable) {
+            // Best effort: the pages are public and linked from every sign-in page.
+        }
     }
 
     /** The school's address from its name, with a number added when taken. */

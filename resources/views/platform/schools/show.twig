@@ -90,6 +90,18 @@
       <div>{% include 'components/button.twig' with {label: 'Reopen school'} only %}</div>
     </form>
   </section>
+  {% elseif account.status_code == 'cancelled' and account.closed_at %}
+  <section>
+    <h2 class="mb-2 font-semibold">Closed by the owner</h2>
+    <p class="mb-3 text-sm text-asphalt-600">Closed {{ account.closed_at|local_date }}{% if account.close_reason %}: {{ account.close_reason }}{% endif %}.{% if account.data_erased_at %} Its personal data was erased {{ account.data_erased_at|local_date }}.{% endif %}</p>
+    {% if not account.data_erased_at and can('platform.schools.reopen_closed') %}
+    <form method="post" action="{{ path('platform.schools.reopen_closed', {id: account.id}) }}" class="flex flex-col gap-3" hx-confirm="Reopen {{ account.name }}'s account? It comes back suspended.">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/field.twig' with {name: 'why', label: 'Why', required: true, maxlength: 255, value: old.why ?? '', errors: errs} only %}
+      <div>{% include 'components/button.twig' with {label: 'Reopen account', style: 'secondary'} only %}</div>
+    </form>
+    {% endif %}
+  </section>
   {% elseif account.status_code in ['trial', 'active'] and can('platform.schools.suspend') %}
   <section>
     <h2 class="mb-2 font-semibold">Suspend the school</h2>

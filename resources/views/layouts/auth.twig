@@ -9,5 +9,9 @@
     {% block content %}{% endblock %}
   </div>
   {% if app.tagline %}<p class="mt-6 text-sm text-asphalt-600">{{ app.tagline }}</p>{% endif %}
+  <p class="mt-3 flex gap-4 text-sm text-asphalt-600">
+    <a href="{{ path('legal.terms') }}" class="underline">Terms</a>
+    <a href="{{ path('legal.privacy') }}" class="underline">Privacy</a>
+  </p>
 </main>
 {% endblock %}

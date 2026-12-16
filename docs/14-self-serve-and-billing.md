@@ -47,12 +47,14 @@ Schools pay to the platform's own M-Pesa shortcode, set in `.env` (`PLATFORM_MPE
 
 `/signup` opens a school on a free trial without anyone from the team. Turn it off with `SIGNUP_ENABLED=false`.
 
-1. The owner gives the school's name and town, their first, middle and last name, mobile number, email (optional), a password and a plan (`SIGNUP_DEFAULT_PLAN` is picked first). A phone or email that already has an account is refused, and nothing is made yet.
+1. The owner gives the school's name and town, their first, middle and last name, mobile number, email (optional), a password and a plan (`SIGNUP_DEFAULT_PLAN` is picked first). A phone or email that already has an account is refused, and nothing is made yet. They must tick an unticked box to accept the terms of service (`/terms`) and privacy policy (`/privacy`); a second, optional box asks for product news and offers, also unticked.
 2. A 6-digit code goes to that phone by SMS. It works for 10 minutes and allows 5 tries. A new code can be asked for once a minute, up to 3 per sign-up; a phone gets at most 6 codes a day and an address 20. Codes are kept only as hashes.
-3. The right code makes the school (with its address from its name, plus a number when taken), its main branch, the role templates and the owner, starts the trial, writes `signup` to the school's audit log and signs the owner in.
+3. The right code makes the school (with its address from its name, plus a number when taken), its main branch, the role templates and the owner, starts the trial, records the terms and privacy versions the owner accepted in `legal_acceptances`, writes `signup` to the school's audit log and signs the owner in. An SMS with links to both documents and their versions follows, as the copy of the terms the Consumer Protection Act asks for (best effort).
 4. Unconfirmed sign-ups are cleared after 48 hours by the `billing` job; a confirmed one keeps no password or code.
 
 Sign-up codes go straight to the SMS provider, not through a school's SMS log, so they are never billed to a school.
+
+How the terms, consent and closing an account work is in [Privacy and consent](15-privacy-and-consent.md).
 
 ## Set-up checklist
 

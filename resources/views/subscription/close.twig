@@ -1,0 +1,24 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Close your account{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Close ' ~ school.name ~ "'s account", back_href: path('subscription.show', {school: school.slug}), back_label: 'Subscription'} %}{% endembed %}
+<div class="flex max-w-2xl flex-col gap-4">
+  <div class="rounded-card border border-danger-700 bg-danger-100 p-4 text-sm text-danger-800">
+    <p class="font-semibold">The account closes as soon as you confirm.</p>
+    <ul class="mt-2 list-disc pl-5">
+      <li>Nobody at {{ school.name }} can log in after this, and no more invoices are made.</li>
+      <li>There is no refund for the rest of a month already paid.</li>
+      {% if open is not empty %}<li>Invoices already issued and not paid stay owed.</li>{% endif %}
+      <li>{% if retentionDays %}Your data is kept for {{ retentionDays }} days in case you change your mind, then names, phone numbers and other personal details are erased for good. Invoices and payment records are kept, as the law requires.{% else %}Your data is kept in case you change your mind. Contact support to reopen the account or to have the data erased.{% endif %}</li>
+    </ul>
+    <p class="mt-2">If you want a copy of your learners and payments, export them before you close.</p>
+  </div>
+  <form method="post" action="{{ path('subscription.close.submit', {school: school.slug}) }}" class="flex flex-col gap-4">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    {% include 'components/form_errors.twig' %}
+    {% include 'components/field.twig' with {name: 'close_reason', label: 'Why are you closing?', value: old.close_reason ?? '', required: true, maxlength: 255} %}
+    {% include 'components/field.twig' with {name: 'confirm_name', label: 'Type ' ~ school.name ~ ' to confirm', value: '', required: true, autocomplete: 'off'} %}
+    <div>{% include 'components/button.twig' with {label: 'Close the account now', style: 'danger'} only %}</div>
+  </form>
+</div>
+{% endblock %}

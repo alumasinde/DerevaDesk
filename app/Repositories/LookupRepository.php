@@ -19,6 +19,7 @@ final class LookupRepository extends Repository
         'mpesa_environments', 'mpesa_shortcode_types', 'mpesa_callback_types', 'mpesa_stk_statuses',
         'refund_methods', 'sms_statuses', 'sms_types', 'lesson_types', 'lesson_statuses', 'alert_types',
         'invoice_statuses', 'invoice_line_types', 'status_components', 'status_levels', 'status_incident_states',
+        'legal_document_types', 'guardian_relationships',
     ];
 
     /** @var array<string, list<array<string, mixed>>> */

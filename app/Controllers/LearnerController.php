@@ -86,6 +86,7 @@ final class LearnerController
             'branchOptions' => $this->branches->options($this->auth->branchScope($permission)),
             'genderOptions' => $this->lookups->options('genders'),
             'idTypeOptions' => $this->lookups->options('id_document_types'),
+            'guardianOptions' => $this->lookups->options('guardian_relationships'),
             'nav' => 'learners',
         ];
     }
@@ -172,5 +173,23 @@ final class LearnerController
         $id = $request->routeInt('id');
         $this->service->restore($id);
         return $this->page->redirect($request, 'learners.show', ['id' => $id], 'Learner restored.');
+    }
+
+    /** The page that asks the user to confirm erasing a learner's details. */
+    public function showErase(Request $request): Response
+    {
+        $learner = $this->service->find($request->routeInt('id'), 'learners.erase', true);
+        return $this->page->render('learners/erase.twig', ['learner' => $learner, 'nav' => 'learners']);
+    }
+
+    public function erase(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->service->erase($id, $request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'learners/erase.twig', ['learner' => $this->service->find($id, 'learners.erase', true), 'nav' => 'learners'], $e);
+        }
+        return $this->page->redirect($request, 'learners.index', [], "The learner's details were erased. Their payments are kept under their learner number.");
     }
 }

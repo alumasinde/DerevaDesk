@@ -54,6 +54,7 @@ return [
         'learners.restore' => ['Restore deleted learners', 0],
         'learners.send_link' => ['Send the learner link by SMS', 0],
         'learners.export' => ['Export learners', 1],
+        'learners.erase' => ['Erase a learner\'s personal details for good (payments are kept)', 1],
     ]],
     'enrolments' => ['Enrolments', 0, [
         'enrolments.view' => ['View enrolments', 0],
@@ -152,6 +153,8 @@ return [
         'subscription.view' => ['View the subscription', 0],
         'subscription.pay' => ['Pay the subscription', 1],
         'subscription.change_plan' => ['Change plan', 1],
+        'subscription.accept_terms' => ['Accept new terms and privacy policy for the school', 1],
+        'subscription.close' => ['Close the school\'s account', 1],
     ]],
     'audit' => ['Audit log', 0, [
         'audit.view' => ['View the audit log', 1],
@@ -165,6 +168,7 @@ return [
         'platform.schools.reactivate' => ['Reactivate schools', 0],
         'platform.schools.delete' => ['Delete schools', 1],
         'platform.schools.restore' => ['Bring back deleted schools', 1],
+        'platform.schools.reopen_closed' => ['Reopen a school its owner closed, before its data is erased', 1],
         'platform.schools.impersonate' => ['Open a school as support', 1],
     ]],
     'platform.billing' => ['Plans and billing', 1, [

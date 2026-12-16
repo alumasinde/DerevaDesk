@@ -29,7 +29,7 @@ return [
         'platform' => false,
         'permissions' => ['all_except' => [
             'roles.create', 'roles.update', 'roles.delete',
-            'subscription.*', 'mpesa.credentials_manage', 'audit.*',
+            'subscription.*', 'mpesa.credentials_manage', 'audit.*', 'learners.erase',
             'settings.manage', 'settings.branding_manage', 'settings.reminders_manage', 'settings.setup',
             'branches.create', 'branches.delete', 'branches.restore',
             'dashboard.view_all_branches', 'diary.view_all_branches', 'compliance.school_licence_update',

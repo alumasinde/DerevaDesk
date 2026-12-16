@@ -47,6 +47,7 @@ final class SignupTest extends IntegrationTestCase
             'email' => '',
             'password' => 'fake-password-123',
             'password_confirmation' => 'fake-password-123',
+            'accept_terms' => '1',
         ];
     }
 
@@ -103,6 +104,11 @@ final class SignupTest extends IntegrationTestCase
         self::assertSame('', $signup['password_hash']);
         self::assertNull($signup['code_hash']);
         self::assertSame(1, (int) $this->db->value("SELECT COUNT(*) FROM audit_log a JOIN audit_actions x ON x.id = a.audit_action_id WHERE x.code = 'signup' AND a.school_id = ?", [$school['id']]));
+        // The owner accepted the terms and privacy policy on the form; both versions are on record, and a copy went by SMS.
+        $accepted = $this->db->all('SELECT t.code, a.version FROM legal_acceptances a JOIN legal_document_types t ON t.id = a.legal_document_type_id WHERE a.school_id = ? ORDER BY t.code', [$school['id']]);
+        self::assertSame([['code' => 'privacy', 'version' => 'draft'], ['code' => 'terms', 'version' => 'draft']], $accepted);
+        self::assertSame('0', (string) $this->db->value('SELECT marketing_opt_in FROM users WHERE school_id = ?', [$school['id']]));
+        self::assertStringContainsString('/terms', end($this->sender->sent)['message']);
 
         // The owner is signed in and sees the checklist; the dashboard points to it.
         $setup = $this->get('/s/' . $school['slug'] . '/app/setup');
@@ -129,6 +135,9 @@ final class SignupTest extends IntegrationTestCase
         $this->assertStatus(422, $this->request('POST', '/signup', $this->form(['school_name' => ''])));
         $this->assertStatus(422, $this->request('POST', '/signup', $this->form(['phone' => '12345'])));
         $this->assertStatus(422, $this->request('POST', '/signup', $this->form(['plan_id' => '999'])));
+        $unticked = $this->request('POST', '/signup', $this->form(['accept_terms' => '']));
+        $this->assertStatus(422, $unticked);
+        self::assertStringContainsString('Tick the box to accept', $unticked->body);
         self::assertSame([], $this->sender->sent);
         // Without a sign-up in the session, the code page sends people back to the form.
         $this->assertStatus(303, $this->get('/signup/confirm'));

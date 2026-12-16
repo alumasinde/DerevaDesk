@@ -14,6 +14,7 @@ use App\Core\Session;
 use App\Core\TenantContext;
 use App\Repositories\PermissionRepository;
 use App\Repositories\SchoolRepository;
+use App\Services\LegalService;
 use App\Services\PermissionLoader;
 use App\Services\PlanFeatures;
 
@@ -31,7 +32,14 @@ final class ResolveTenant implements Middleware
     /** What a suspended school can still open. */
     private const SUSPENDED_ROUTES = [
         'subscription.show', 'subscription.invoice', 'subscription.pay', 'subscription.stk',
-        'account.password', 'account.password.update', 'logout',
+        'account.password', 'account.password.update', 'logout', 'legal.accept', 'legal.accept.submit',
+        'subscription.close', 'subscription.close.submit',
+    ];
+
+    /** What a school owner can open before accepting a newer version of the terms or privacy policy. */
+    private const ACCEPT_ROUTES = [
+        'legal.accept', 'legal.accept.submit', 'account.password', 'account.password.update', 'logout',
+        'subscription.close', 'subscription.close.submit',
     ];
 
     public function __construct(
@@ -43,6 +51,7 @@ final class ResolveTenant implements Middleware
         private readonly Router $router,
         private readonly Session $session,
         private readonly PermissionRepository $permissionRepository,
+        private readonly LegalService $legal,
     ) {
     }
 
@@ -68,6 +77,13 @@ final class ResolveTenant implements Middleware
                 return Response::redirect($this->router->url('subscription.show', ['school' => (string) $school['slug']]), $request);
             }
             throw new HttpException(403, 'This school account is suspended. The school owner can restore it from the Subscription page.');
+        }
+        // When the terms or privacy policy have a newer version (LEGAL_*_VERSION), the person who may
+        // accept them for the school sees that page first. Others carry on as before.
+        if ($this->auth->can('subscription.accept_terms')
+            && !in_array($request->attribute('route_name'), self::ACCEPT_ROUTES, true)
+            && $this->legal->needsAcceptance((int) $school['id'])) {
+            return Response::redirect($this->router->url('legal.accept', ['school' => (string) $school['slug']]), $request);
         }
         return $next($request);
     }

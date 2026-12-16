@@ -4,11 +4,13 @@
 {% embed 'components/page_header.twig' with {title: learner|person_name, subtitle: learner.learner_no ~ ' · ' ~ learner.branch_name, back_href: path('learners.index', {school: school.slug}), back_label: 'Learners'} %}
   {% block actions %}
     {% if learner.deleted_at %}
-      {% if can('learners.restore') %}{% include 'components/confirm.twig' with {action: path('learners.restore', {school: school.slug, id: learner.id}), label: 'Restore', style: 'secondary', message: 'Restore this learner?'} %}{% endif %}
+      {% if can('learners.restore') and not learner.erased_at %}{% include 'components/confirm.twig' with {action: path('learners.restore', {school: school.slug, id: learner.id}), label: 'Restore', style: 'secondary', message: 'Restore this learner?'} %}{% endif %}
+      {% if can('learners.erase') and not learner.erased_at %}{% include 'components/button.twig' with {label: 'Erase details', style: 'danger', href: path('learners.erase', {school: school.slug, id: learner.id})} only %}{% endif %}
     {% else %}
       {% if can('enrolments.create') %}{% include 'components/button.twig' with {label: 'Enrol on a course', href: path('enrolments.create', {school: school.slug, learnerId: learner.id})} only %}{% endif %}
       {% if can('learners.update') %}{% include 'components/button.twig' with {label: 'Edit', style: 'secondary', href: path('learners.edit', {school: school.slug, id: learner.id})} only %}{% endif %}
       {% if can('learners.delete') %}{% include 'components/confirm.twig' with {action: path('learners.delete', {school: school.slug, id: learner.id}), label: 'Delete', message: 'Delete this learner? You can restore them later.'} %}{% endif %}
+      {% if can('learners.erase') %}{% include 'components/button.twig' with {label: 'Erase details', style: 'danger', href: path('learners.erase', {school: school.slug, id: learner.id})} only %}{% endif %}
     {% endif %}
   {% endblock %}
 {% endembed %}
@@ -26,7 +28,12 @@
           <dt class="text-asphalt-600">Born</dt><dd>{{ learner.date_of_birth ? learner.date_of_birth|date('j M Y') : 'Not given' }}</dd>
         {% endif %}
         <dt class="text-asphalt-600">Provisional</dt><dd>{{ learner.provisional_licence_no ?? 'Not given' }}{% if learner.provisional_expires_on %}, expires {{ learner.provisional_expires_on|date('j M Y') }}{% endif %}</dd>
+        {% if learner.guardian_first_name and can('learners.view_contact') %}
+          <dt class="text-asphalt-600">Guardian</dt><dd>{{ [learner.guardian_first_name, learner.guardian_middle_name, learner.guardian_last_name]|filter(n => n)|join(' ') }}{% if learner.guardian_relationship_name %} ({{ learner.guardian_relationship_name }}){% endif %}, {{ learner.guardian_phone|phone }}</dd>
+          <dt class="text-asphalt-600">Consent</dt><dd>{{ learner.guardian_consent_at ? 'Given, recorded ' ~ learner.guardian_consent_at|local_date : 'Not recorded' }}</dd>
+        {% endif %}
         <dt class="text-asphalt-600">Added</dt><dd>{{ learner.created_at|local_date }}</dd>
+        {% if learner.erased_at %}<dt class="text-asphalt-600">Erased</dt><dd>{{ learner.erased_at|local_date }}</dd>{% endif %}
       </dl>
       {% if can('learners.send_link') and not learner.deleted_at and enrolments is not empty %}
         <div class="mt-4 border-t border-asphalt-200 pt-3 text-sm">

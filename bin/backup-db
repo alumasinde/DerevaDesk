@@ -1,32 +1,60 @@
 #!/usr/bin/env bash
-# Daily database backup. Dumps to BACKUP_DIR (gzip), copies the file off the
-# server with rclone when BACKUP_REMOTE is set, and keeps BACKUP_KEEP_DAYS of
-# local copies. Example crontab line (00:15 UTC is 03:15 in Nairobi):
+# Daily database backup. Dumps to BACKUP_DIR (gzip, then AES-256 encrypted with
+# the key in BACKUP_ENCRYPTION_KEY_FILE), copies the file off the server with
+# rclone when BACKUP_REMOTE is set, and keeps BACKUP_KEEP_DAYS of local copies.
+# It refuses to run without a key unless BACKUP_ALLOW_UNENCRYPTED=true.
+# Restore with bin/decrypt-backup (see docs/09-contributing-and-ci.md).
+# Example crontab line (00:15 UTC is 03:15 in Nairobi):
 #   15 0 * * * /srv/derevadesk/bin/backup-db >> /var/log/derevadesk-backup.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-env_value() { grep -E "^$1=" .env 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
+env_value() { { grep -E "^$1=" .env 2>/dev/null || true; } | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'; }
 
 db_name="$(env_value DB_DATABASE)"; db_name="${db_name:-derevadesk}"
 dir="$(env_value BACKUP_DIR)"; dir="${dir:-storage/backups}"
 keep="$(env_value BACKUP_KEEP_DAYS)"; keep="${keep:-14}"
 remote="$(env_value BACKUP_REMOTE)"
+key_file="$(env_value BACKUP_ENCRYPTION_KEY_FILE)"
+allow_plain="$(env_value BACKUP_ALLOW_UNENCRYPTED)"
+
+if [ -n "$key_file" ]; then
+  if [ ! -s "$key_file" ]; then
+    echo "BACKUP_ENCRYPTION_KEY_FILE is set to $key_file but that file is missing or empty." >&2
+    exit 1
+  fi
+  if ! command -v openssl >/dev/null 2>&1; then
+    echo "openssl is needed to encrypt backups. Install it and run again." >&2
+    exit 1
+  fi
+  # Same cipher settings as bin/decrypt-backup.
+  encrypt() { openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$key_file"; }
+  ext="sql.gz.enc"
+elif [ "$allow_plain" = "true" ]; then
+  encrypt() { cat; }
+  ext="sql.gz"
+  echo "Warning: BACKUP_ENCRYPTION_KEY_FILE is not set, so this backup is not encrypted." >&2
+else
+  echo "Backups are encrypted, and BACKUP_ENCRYPTION_KEY_FILE is not set. Make a key with:" >&2
+  echo "  openssl rand -base64 48 > /srv/derevadesk-backup.key && chmod 600 /srv/derevadesk-backup.key" >&2
+  echo "then set BACKUP_ENCRYPTION_KEY_FILE in .env. Keep a copy of the key somewhere safe off the server." >&2
+  exit 1
+fi
 
 mkdir -p "$dir"
 chmod 700 "$dir"
-file="$dir/${db_name}-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+file="$dir/${db_name}-$(date -u +%Y%m%dT%H%M%SZ).$ext"
 
 if docker compose -f docker-compose.prod.yml ps --status running --services 2>/dev/null | grep -qx mariadb; then
   docker compose -f docker-compose.prod.yml exec -T mariadb sh -c \
     'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb-dump --single-transaction --routines --triggers --default-character-set=utf8mb4 -uroot "$MARIADB_DATABASE"' \
-    | gzip > "$file.part"
+    | gzip | encrypt > "$file.part"
 else
   # A managed or external database: use the mysqldump client on this server.
   db_port="$(env_value DB_PORT)"
   MYSQL_PWD="$(env_value DB_PASSWORD)" mysqldump --single-transaction --routines --triggers --default-character-set=utf8mb4 \
     -h "$(env_value DB_HOST)" -P "${db_port:-3306}" -u "$(env_value DB_USERNAME)" "$db_name" \
-    | gzip > "$file.part"
+    | gzip | encrypt > "$file.part"
 fi
 mv "$file.part" "$file"
 chmod 600 "$file"
@@ -39,4 +67,4 @@ else
   echo "Warning: BACKUP_REMOTE is not set, so this backup is only on this server." >&2
 fi
 
-find "$dir" -name '*.sql.gz' -type f -mtime +"$keep" -delete
+find "$dir" -type f \( -name '*.sql.gz' -o -name '*.sql.gz.enc' \) -mtime +"$keep" -delete

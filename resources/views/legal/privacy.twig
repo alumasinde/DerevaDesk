@@ -1,0 +1,99 @@
+{# Privacy policy, from the reviewed draft (docs/15-privacy-and-consent.md). Values come from .env;
+   one not set yet shows as its placeholder. Change the text here, then raise LEGAL_PRIVACY_VERSION. #}
+{% extends 'legal/layout.twig' %}
+{% import 'legal/macros.twig' as legal %}
+{% block title %}Privacy policy{% endblock %}
+{% block document %}
+<h1 class="text-2xl font-semibold text-asphalt-900">Privacy policy</h1>
+<p class="mt-1 text-sm text-asphalt-600">Version {{ legal.v(values, 'PRIVACY_VERSION') }}, effective {{ legal.v(values, 'PRIVACY_EFFECTIVE_DATE') }}.</p>
+<h2 id="1-who-this-policy-is-for" class="mt-8 text-lg font-semibold text-asphalt-900">1. Who this policy is for</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">This policy explains how {{ legal.v(values, 'COMPANY_NAME') }} (“we”) handles personal data in {{ legal.v(values, 'APP_NAME') }}, under the Data Protection Act, 2019 and its regulations.</p>
+<p class="mt-3 leading-relaxed text-asphalt-800">We play two roles:</p>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li><strong>Data controller</strong> for the data we collect to run our business: school owners and staff accounts, sign-ups, invoices and payments to us, support conversations and our own staff.</li>
+  <li><strong>Data processor</strong> for the data each school keeps about its learners, instructors and staff. The school is the controller of that data and decides why it is collected. If you are a learner, your school is the first place to go with a question or request, and we will help them answer it.</li>
+</ul>
+<p class="mt-3 leading-relaxed text-asphalt-800">Our registration with the Office of the Data Protection Commissioner (ODPC) is {{ legal.v(values, 'ODPC_REGISTRATION_NO') }}.</p>
+<h2 id="2-what-we-hold" class="mt-8 text-lg font-semibold text-asphalt-900">2. What we hold</h2>
+<div class="mt-3 overflow-x-auto"><table class="w-full border-collapse text-left text-sm">
+  <thead><tr><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Who</th><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Data</th><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Where it comes from</th></tr></thead>
+  <tbody>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">School owners signing up</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">School name and town, first, middle and last name, mobile number, email (optional), password (kept only as a hash), plan, the IP address of the sign-up, the SMS code (kept only as a hash)</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">The owner</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">School staff and instructors</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Names, phone, email, roles and branches, sign-in times, NTSA instructor licence number and expiry</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">The school</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Learners</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">First, middle and last name, phone, learner number, parent’s or guardian’s name and phone for learners under 18, ID document type and number, date of birth and sex (both optional), provisional licence number and expiry, course, payment plan, payments, balance, lessons and notes, NTSA test date and result</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">The school and the learner</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Payments</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">M-Pesa receipt, amount, payer’s phone and name as M-Pesa sends them, time</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Safaricom, through the school’s or our Daraja account</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Messages</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Every SMS sent, with the phone number, text and cost. Texts that carried a code or a link are masked once sent</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">The app</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Activity</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Audit log of changes, exports and support views, with the user, time and IP address</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">The app</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Schools as customers</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Plan, invoices, payments to us, SMS credit, support notes</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Us</td></tr>
+  </tbody></table></div>
+<p class="mt-3 leading-relaxed text-asphalt-800">The app also stores the school’s cars, branches and compliance dates, which are not personal data.</p>
+<p class="mt-3 leading-relaxed text-asphalt-800">Sex is sensitive personal data under the Act, so the field is optional and the school should only fill it in when it has a reason to. ID numbers are shown only to staff whose role allows it.</p>
+<h2 id="3-why-we-use-it-and-our-lawful-basis" class="mt-8 text-lg font-semibold text-asphalt-900">3. Why we use it and our lawful basis</h2>
+<div class="mt-3 overflow-x-auto"><table class="w-full border-collapse text-left text-sm">
+  <thead><tr><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Purpose</th><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Lawful basis (section 30 of the Act)</th></tr></thead>
+  <tbody>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Opening a school’s account, signing people in, checking phone numbers by SMS code</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Performing our contract with the school</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Running the school’s records, payments, lessons, reminders and alerts</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">The school’s instructions, as its processor</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Billing schools, sending invoices and reminders, suspending unpaid accounts</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Performing our contract</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Keeping the service secure, the audit log, rate limits, preventing fraud</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Our legitimate interest in a safe service</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Keeping tax and accounting records</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Legal obligation</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Telling school owners about new features or offers</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Consent: only people who tick the box get them, and they can turn it off at any time on their account page</td></tr>
+  </tbody></table></div>
+<p class="mt-3 leading-relaxed text-asphalt-800">We do not sell personal data, and we do not use learners’ data for our own marketing.</p>
+<h2 id="4-who-we-share-it-with" class="mt-8 text-lg font-semibold text-asphalt-900">4. Who we share it with</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">We share data only with providers who help us run the service, under written contracts that require them to protect it:</p>
+<div class="mt-3 overflow-x-auto"><table class="w-full border-collapse text-left text-sm">
+  <thead><tr><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Provider</th><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">What for</th><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Where</th></tr></thead>
+  <tbody>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'HOSTING_PROVIDER') }}</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Servers and database</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'HOSTING_COUNTRY') }}</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'BACKUP_PROVIDER') }}</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Off-site copies of the database</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'BACKUP_COUNTRY') }}</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'SMS_PROVIDER_NAME') }}</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Sending SMS</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'SMS_PROVIDER_COUNTRY') }}</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'EMAIL_PROVIDER') }}</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Sending email</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'EMAIL_PROVIDER_COUNTRY') }}</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Safaricom PLC</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">M-Pesa payments to us, and to schools through their own accounts</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Kenya</td></tr>
+  </tbody></table></div>
+<p class="mt-3 leading-relaxed text-asphalt-800">We may also share data when the law requires it, for example with the ODPC, the Kenya Revenue Authority or a court order.</p>
+<p class="mt-3 leading-relaxed text-asphalt-800">Where data is kept outside Kenya, we do so only with the safeguards sections 48 and 49 of the Act require. Because sex is sensitive data, it leaves Kenya only with the learner’s consent and confirmed safeguards.</p>
+<h2 id="5-how-long-we-keep-it" class="mt-8 text-lg font-semibold text-asphalt-900">5. How long we keep it</h2>
+<div class="mt-3 overflow-x-auto"><table class="w-full border-collapse text-left text-sm">
+  <thead><tr><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">Data</th><th scope="col" class="border-b border-asphalt-300 px-2 py-2 font-semibold">How long</th></tr></thead>
+  <tbody>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Sign-ups that were never confirmed</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">48 hours, then deleted</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">SMS codes and learner link codes</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">Kept only as hashes, until they expire</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">School records, audit log and SMS log</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">While the school’s account is open. Records a school deletes are hidden at once and kept so they can be restored, unless the school or the person asks us to erase them</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">School records after the account closes</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'RETENTION_DAYS_AFTER_CLOSURE') }} days, so the school can reopen or ask for an export, then deleted or anonymised</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Invoices and payments to us</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'BILLING_RECORD_YEARS') }} years, for tax law</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Database backups</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">{{ legal.v(values, 'BACKUP_KEEP_DAYS') }} days, then overwritten</td></tr>
+    <tr><td class="border-b border-asphalt-200 px-2 py-2 align-top">Status page readings (no personal data)</td><td class="border-b border-asphalt-200 px-2 py-2 align-top">90 days</td></tr>
+  </tbody></table></div>
+<h2 id="5a-how-we-protect-it" class="mt-8 text-lg font-semibold text-asphalt-900">5a. How we protect it</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>Connections to the app are encrypted, and each school’s M-Pesa keys are encrypted at rest.</li>
+  <li>Staff see only what their role allows. ID numbers, exports and refunds need their own permissions.</li>
+  <li>Every change that matters, every export and every support view is written to the audit log.</li>
+  <li>Sign-in and SMS codes are limited in number and time to stop guessing.</li>
+  <li>We back up the database daily, encrypt each backup before it is stored, and keep copies off the server.</li>
+  <li>Our staff can open a school’s pages only in a read-only support view, which the school can see in its audit log.</li>
+</ul>
+<h2 id="6-your-rights" class="mt-8 text-lg font-semibold text-asphalt-900">6. Your rights</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">Under section 26 of the Act you can ask to:</p>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>be told how your data is used;</li>
+  <li>see a copy of it (we answer within 7 days);</li>
+  <li>correct it (within 14 days);</li>
+  <li>delete it, or limit how it is used (within 14 days);</li>
+  <li>object to its use, including for marketing (within 14 days);</li>
+  <li>get it in a machine-readable file to move elsewhere (within 30 days).</li>
+</ul>
+<p class="mt-3 leading-relaxed text-asphalt-800">The times come from the Data Protection (General) Regulations, 2021. If you are a learner or a school’s staff member, send your request to your school; we will help them answer it. Anyone can also write to us at {{ legal.v(values, 'PRIVACY_EMAIL') }}. We may ask you to confirm who you are before we act.</p>
+<h2 id="7-children" class="mt-8 text-lg font-semibold text-asphalt-900">7. Children</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">Some learners may be under 18. The school must get a parent’s or guardian’s consent before it records a learner under 18, as section 33 of the Act requires, and must only record what it needs. When a learner’s date of birth shows they are under 18, the app asks for the parent’s or guardian’s name and phone and for the school to confirm their consent. Owners who sign up must be 18 or older.</p>
+<h2 id="8-cookies" class="mt-8 text-lg font-semibold text-asphalt-900">8. Cookies</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">The app uses one cookie to keep you signed in. It sets no advertising or tracking cookies.</p>
+<h2 id="9-if-something-goes-wrong" class="mt-8 text-lg font-semibold text-asphalt-900">9. If something goes wrong</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">If a breach puts personal data at risk, we will tell the ODPC within 72 hours for data we control, and affected schools within 48 hours for data we process for them. We will tell affected people when the risk to them is real, and say what they can do.</p>
+<h2 id="10-complaints" class="mt-8 text-lg font-semibold text-asphalt-900">10. Complaints</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">Please tell us first at {{ legal.v(values, 'PRIVACY_EMAIL') }}. You can also complain to the Office of the Data Protection Commissioner at any time. The ODPC has 90 days to investigate a complaint.</p>
+<h2 id="11-changes-and-contact" class="mt-8 text-lg font-semibold text-asphalt-900">11. Changes and contact</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">We will tell school owners about changes to this policy at least 30 days before they apply, by SMS, email and in the app.</p>
+<p class="mt-3 leading-relaxed text-asphalt-800">Our data protection contact is {{ legal.v(values, 'DATA_PROTECTION_OFFICER') }}, {{ legal.v(values, 'COMPANY_NAME') }}, {{ legal.v(values, 'COMPANY_ADDRESS') }}, {{ legal.v(values, 'PRIVACY_EMAIL') }}.</p>
+{% endblock %}

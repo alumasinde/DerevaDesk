@@ -1,0 +1,103 @@
+{# Terms of service, from the reviewed draft (docs/15-privacy-and-consent.md). Values come from .env;
+   one not set yet shows as its placeholder. Change the text here, then raise LEGAL_TERMS_VERSION. #}
+{% extends 'legal/layout.twig' %}
+{% import 'legal/macros.twig' as legal %}
+{% block title %}Terms of service{% endblock %}
+{% block document %}
+<h1 class="text-2xl font-semibold text-asphalt-900">Terms of service</h1>
+<p class="mt-1 text-sm text-asphalt-600">Version {{ legal.v(values, 'TERMS_VERSION') }}, effective {{ legal.v(values, 'TERMS_EFFECTIVE_DATE') }}.</p>
+<h2 id="1-who-we-are-and-who-these-terms-are-for" class="mt-8 text-lg font-semibold text-asphalt-900">1. Who we are and who these terms are for</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">{{ legal.v(values, 'APP_NAME') }} is a web app for running a driving school in Kenya. It is provided by {{ legal.v(values, 'COMPANY_NAME') }}, {{ legal.v(values, 'COMPANY_REGISTRATION_NO') }}, of {{ legal.v(values, 'COMPANY_ADDRESS') }} (“we”, “us”).</p>
+<p class="mt-3 leading-relaxed text-asphalt-800">These terms are an agreement between us and the driving school that signs up (“the school”, “you”). The person who signs up confirms that they are the owner of the school or are allowed to accept these terms for it. Learners do not accept these terms; the school is responsible for how it uses the app with its learners.</p>
+<p class="mt-3 leading-relaxed text-asphalt-800">By ticking the box on the sign-up page and confirming the SMS code, you accept these terms and the privacy policy that goes with them. You can read, print and save both before you sign up, and we send you a link to both by SMS once your school is ready. We keep a record of the version you accepted and when.</p>
+<h2 id="2-the-service" class="mt-8 text-lg font-semibold text-asphalt-900">2. The service</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>The app lets a school enrol learners, set fees and payment plans, take payments by M-Pesa, book lessons, track cars and instructors, get compliance alerts, send SMS and export records as CSV files.</li>
+  <li>What you can use depends on your plan. Plans, prices and limits are shown on the sign-up page and on the Subscription page in the app.</li>
+  <li>We may change, add or remove features. If we remove a feature your plan includes, we will tell you at least 30 days before, and you may cancel without paying for the remaining period.</li>
+  <li>We aim to keep the app running all the time but do not promise it will never be down. We show the app’s health on our status page at {{ legal.v(values, 'APP_STATUS_URL') }} and give notice of planned maintenance where we can.</li>
+</ul>
+<h2 id="3-your-account-and-your-staff" class="mt-8 text-lg font-semibold text-asphalt-900">3. Your account and your staff</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>You give true details when you sign up and keep them up to date.</li>
+  <li>You decide who on your staff gets an account and which roles and permissions they hold. You are responsible for what your staff do in the app.</li>
+  <li>Keep passwords private. Tell us at {{ legal.v(values, 'SUPPORT_EMAIL') }} straight away if you think someone has got into your account.</li>
+</ul>
+<h2 id="4-free-trial-fees-and-paying" class="mt-8 text-lg font-semibold text-asphalt-900">4. Free trial, fees and paying</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>A new school gets a free trial of {{ legal.v(values, 'BILLING_TRIAL_DAYS') }} days. No payment details are needed for the trial.</li>
+  <li>After the trial, you pay a monthly fee for each live branch at the price of your plan, plus the SMS you sent that month at the provider’s cost plus {{ legal.v(values, 'BILLING_SMS_MARGIN_PERCENT') }}%. Messages we send about your own invoices are not charged.</li>
+  <li>We send each invoice by SMS {{ legal.v(values, 'BILLING_INVOICE_DAYS_AHEAD') }} days before the month it covers, and it is due on the first day of that month. You pay to our M-Pesa Paybill {{ legal.v(values, 'PLATFORM_MPESA_SHORTCODE') }} with the invoice number as the account, or from the app.</li>
+  <li>Prices are in Kenya shillings and {{ legal.v(values, 'VAT_STATEMENT') }}. We will give you at least 30 days’ notice of a price change. A plan change you make applies to features at once and to the price from the next invoice.</li>
+  <li>Fees for a month you have started are not refunded if you cancel part way through.</li>
+</ul>
+<h2 id="5-if-an-invoice-is-not-paid" class="mt-8 text-lg font-semibold text-asphalt-900">5. If an invoice is not paid</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>If an invoice is still unpaid {{ legal.v(values, 'BILLING_GRACE_DAYS') }} days after its due date, we suspend the school and tell you by SMS.</li>
+  <li>While suspended, your staff can only see the Subscription page and pay. Your learners’ links stop working and other SMS wait. Your data is kept, and M-Pesa payments your learners make to your own Paybill are still recorded.</li>
+  <li>Paying the overdue invoice reopens the school, usually within a minute.</li>
+  <li>If a school stays suspended for {{ legal.v(values, 'SUSPENSION_CLOSE_DAYS') }} days, we may close the account as described in section 11, after telling you by SMS and email at least 14 days before.</li>
+</ul>
+<h2 id="6-learner-payments-and-m-pesa" class="mt-8 text-lg font-semibold text-asphalt-900">6. Learner payments and M-Pesa</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>Your learners pay your school directly, to your own Paybill or Till. That money never passes through our account, and we are not a payment service provider or a bank.</li>
+  <li>You connect your own Safaricom Daraja account. You are responsible for that account and its agreement with Safaricom. We keep your keys encrypted and use them only to request payments and receive payment notices for your school.</li>
+  <li>The app matches payments to learners automatically where it can and leaves the rest for your staff to place. Check your balances against your M-Pesa statements. We are not responsible for money paid to the wrong account, for refunds you make or for disputes between you and your learners.</li>
+</ul>
+<h2 id="7-sms" class="mt-8 text-lg font-semibold text-asphalt-900">7. SMS</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>The app sends SMS on your behalf: receipts, fee reminders, lesson notices, one-time codes and compliance alerts. You choose which reminders are on.</li>
+  <li>You must only send messages your learners and staff would expect from you. Do not use the app to send marketing to people who have not agreed to it, and give anyone who asks a way to stop marketing messages.</li>
+  <li>Delivery depends on mobile networks. We do not promise every message arrives on time.</li>
+</ul>
+<h2 id="8-your-data" class="mt-8 text-lg font-semibold text-asphalt-900">8. Your data</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>You own the records you put in the app, including your learners’, staff and payment records.</li>
+  <li>You are the data controller for that personal data under the Data Protection Act, 2019. We process it for you, as your data processor, under the data processing terms in section 9.</li>
+  <li>You must have a lawful reason to collect each piece of data, tell your learners and staff how you use it, and get a parent’s or guardian’s consent before you record a learner under 18. The app asks for the guardian and their consent when a learner’s date of birth shows they are under 18.</li>
+  <li>You can export your learners, payments and reports as CSV files at any time, subject to the permissions you give your staff. Staff with the permission can erase a learner who asks to be forgotten: their personal details are removed for good, and the amounts and receipt numbers of their payments are kept for your accounts.</li>
+  <li>We may use counts that cannot identify any person or school (for example the number of lessons booked across all schools) to run and improve the service.</li>
+</ul>
+<h2 id="9-data-processing-terms" class="mt-8 text-lg font-semibold text-asphalt-900">9. Data processing terms</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">These terms are the written contract between the school (controller) and us (processor) that section 42 of the Data Protection Act, 2019 and regulation 24 of the Data Protection (General) Regulations, 2021 require.</p>
+<ol class="mt-3 list-decimal space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li><strong>What we process:</strong> the personal data of your staff, instructors and learners that you or the app enter, for the purpose of providing the service. The privacy policy lists the kinds of data.</li>
+  <li><strong>Your instructions:</strong> we process it only to run the service for you, on your documented instructions (these terms and what you do in the app), unless Kenyan law requires otherwise. If we think an instruction breaks the law, we will tell you.</li>
+  <li><strong>Confidentiality:</strong> only our staff who need to support you can reach your data, and they are bound to keep it confidential.</li>
+  <li><strong>Security:</strong> we use measures that fit the risk, including encryption of connections and of your M-Pesa keys, role-based permissions, an audit log of changes, rate limits on sign-in and codes, and daily backups that are encrypted before they are stored.</li>
+  <li><strong>Support access:</strong> our staff may open your school’s pages read-only to help you. They cannot change records, see exports or settings forms, or move money in that view. The start and end of each view are written to your school’s audit log.</li>
+  <li><strong>Sub-processors:</strong> we use the providers listed in the privacy policy (hosting, backups, SMS, email). You authorise them now. We will tell you at least 30 days before adding or replacing one, and you may object or cancel. We remain responsible for them.</li>
+  <li><strong>Helping you:</strong> we will help you answer requests from your learners and staff to see, correct, delete or move their data, and with any impact assessment or ODPC inquiry, within the time the law allows.</li>
+  <li><strong>Breaches:</strong> we will tell you without delay, and within 48 hours of becoming aware of it, of any breach that affects your data, with what we know and what we are doing. You decide whether to tell the Data Commissioner (within 72 hours) and your learners.</li>
+  <li><strong>Audits:</strong> we will give you the information you reasonably need to show that we meet these terms, and allow an audit on reasonable notice, no more than once a year unless there has been a breach.</li>
+  <li><strong>At the end:</strong> when the agreement ends, we keep your data for {{ legal.v(values, 'RETENTION_DAYS_AFTER_CLOSURE') }} days, so you can reopen the account or ask us for an export, then delete or anonymise it, except records the law requires us to keep. Copies in backups expire within {{ legal.v(values, 'BACKUP_KEEP_DAYS') }} days after that.</li>
+</ol>
+<h2 id="10-acceptable-use" class="mt-8 text-lg font-semibold text-asphalt-900">10. Acceptable use</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">You must not use the app to break the law, to send spam or misleading messages, to store data you have no right to hold, to try to reach another school’s data, to probe or overload the system, or to resell the service without our written agreement.</p>
+<h2 id="11-ending-the-agreement" class="mt-8 text-lg font-semibold text-asphalt-900">11. Ending the agreement</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>The school’s owner can close the account at any time from the Subscription page in the app. It closes straight away, and fees for a month already started are not refunded (section 4).</li>
+  <li>We can end the agreement on 30 days’ notice, or straight away if you seriously break these terms or the law.</li>
+  <li>After the end, you can ask us to reopen the account or send you an export for {{ legal.v(values, 'RETENTION_DAYS_AFTER_CLOSURE') }} days. We then delete or anonymise it as section 9 says.</li>
+  <li>If a school is closed by mistake, we can restore it within that period.</li>
+</ul>
+<h2 id="12-compliance-with-ntsa-and-other-rules" class="mt-8 text-lg font-semibold text-asphalt-900">12. Compliance with NTSA and other rules</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">The app helps you track licences, insurance, inspections and instructor numbers. It does not make your school compliant. You remain responsible for meeting the rules of NTSA, the Traffic Act and any other authority, and for checking what the app shows against your documents.</p>
+<h2 id="13-our-liability" class="mt-8 text-lg font-semibold text-asphalt-900">13. Our liability</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>We provide the service with reasonable skill and care. Apart from that and what Kenyan law does not let us exclude, we give no other promises about the service.</li>
+  <li>We are not liable for loss of profit, business or data that you could have avoided by keeping your own records or exports, or for indirect loss.</li>
+  <li>Our total liability to you in any 12 months is limited to the fees you paid us in those 12 months.</li>
+  <li>Nothing in these terms limits liability for fraud, or for death or injury caused by negligence, or any right you have under the Consumer Protection Act, 2012 that cannot be removed by contract.</li>
+</ul>
+<h2 id="14-changes-to-these-terms" class="mt-8 text-lg font-semibold text-asphalt-900">14. Changes to these terms</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">We will tell you of a change by SMS and email, and in the app, at least 30 days before it takes effect, unless the law requires a faster change. The next time you sign in after that, you will be asked to accept the new version. If you do not agree, you may cancel before the change takes effect.</p>
+<h2 id="15-law-and-disputes" class="mt-8 text-lg font-semibold text-asphalt-900">15. Law and disputes</h2>
+<ul class="mt-3 list-disc space-y-2 pl-5 leading-relaxed text-asphalt-800">
+  <li>These terms are governed by the laws of Kenya.</li>
+  <li>If we disagree, we will first try to settle it by talking, within 30 days of one of us raising it in writing.</li>
+  <li>If that fails, either of us may go to the courts of Kenya at {{ legal.v(values, 'DISPUTE_VENUE') }}.</li>
+</ul>
+<h2 id="16-contact" class="mt-8 text-lg font-semibold text-asphalt-900">16. Contact</h2>
+<p class="mt-3 leading-relaxed text-asphalt-800">{{ legal.v(values, 'COMPANY_NAME') }}, {{ legal.v(values, 'COMPANY_ADDRESS') }}. Email {{ legal.v(values, 'SUPPORT_EMAIL') }}, phone or WhatsApp {{ legal.v(values, 'SUPPORT_PHONE') }}, {{ legal.v(values, 'SUPPORT_HOURS') }}.</p>
+{% endblock %}

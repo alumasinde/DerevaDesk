@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
+use App\Core\Router;
+use App\Core\Session;
 use App\Core\TenantContext;
 use App\Core\ValidationException;
 use App\Mpesa\PlatformMpesa;
 use App\Repositories\BillingCallbackRepository;
 use App\Repositories\InvoiceRepository;
 use App\Repositories\SchoolRepository;
+use App\Services\AccountClosureService;
+use App\Services\AuthService;
 use App\Services\BillingPaymentService;
 use App\Services\BillingService;
 use App\Services\PlanService;
@@ -30,6 +35,11 @@ final class SubscriptionController
         private readonly BillingPaymentService $payments,
         private readonly PlanService $plans,
         private readonly PlatformMpesa $platformMpesa,
+        private readonly AccountClosureService $closures,
+        private readonly AuthService $authService,
+        private readonly Auth $auth,
+        private readonly Session $session,
+        private readonly Router $router,
     ) {
     }
 
@@ -68,6 +78,32 @@ final class SubscriptionController
             return $this->page->invalid($request, 'subscription/show.twig', $this->data($request), $e);
         }
         return $this->page->redirect($request, 'subscription.show', [], "You're on the {$plan['name']} plan now. The next invoice uses its price.");
+    }
+
+    /** The page where the owner closes the school's account. */
+    public function showClose(Request $request): Response
+    {
+        return $this->page->render('subscription/close.twig', $this->closeData());
+    }
+
+    /** Closes the account at once and logs the user out. */
+    public function close(Request $request): Response
+    {
+        try {
+            $this->closures->close($this->schoolId(), $request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'subscription/close.twig', $this->closeData(), $e);
+        }
+        $this->authService->logout($this->auth->id(), $this->schoolId());
+        $this->session->flash('Your school account is closed. Contact support if you change your mind.');
+        return Response::hardRedirect($this->router->url('login'), $request);
+    }
+
+    /** @return array<string, mixed> */
+    private function closeData(): array
+    {
+        $school = $this->schools->findByIdAcrossSchoolsForPlatform($this->schoolId()) ?? throw HttpException::notFound();
+        return ['account' => $school, 'open' => $this->invoices->openOwn(), 'retentionDays' => $this->closures->retentionDays(), 'nav' => 'subscription'];
     }
 
     /** @return array<string, mixed> */

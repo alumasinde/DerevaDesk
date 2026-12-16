@@ -51,23 +51,26 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | `sms_types` | `sms_log.sms_type_id` | receipt, reminder, alert, one_time_code, billing, other |
 | `invoice_statuses` | `invoices.invoice_status_id` | open, paid, void |
 | `invoice_line_types` | `invoice_lines.invoice_line_type_id` | subscription, sms, sms_credit, adjustment |
-| `audit_actions` | `audit_log.audit_action_id` | create, update, delete, restore, login, logout, match, reverse, export, permission_change |
+| `audit_actions` | `audit_log.audit_action_id` | create, update, delete, restore, login, logout, match, reverse, export, permission_change, erase, close_account, reopen, accept_terms, marketing_change, retention_erase (and others) |
+| `legal_document_types` | `legal_acceptances.legal_document_type_id` | terms, privacy |
+| `guardian_relationships` | `learners.guardian_relationship_id` | parent, guardian, relative |
 | `permission_modules` | `permissions.permission_module_id` | one row per module in the [permission catalogue](11-roles-and-permissions.md) |
 
-These lookups are system-wide (no `school_id`) because the app's logic depends on their codes. Platform admins can rename them and change their order, and add or switch off values on the open lists (licence classes, genders, ID documents, refund methods); schools cannot add values. If a school needs its own list later (for example expense categories), that table gets a `school_id` and its own management screen.
+These lookups are system-wide (no `school_id`) because the app's logic depends on their codes. Platform admins can rename them and change their order, and add or switch off values on the open lists (licence classes, genders, ID documents, refund methods, guardian relationships); schools cannot add values. If a school needs its own list later (for example expense categories), that table gets a `school_id` and its own management screen.
 
 ## Tables and key fields
 
 | Table | Key fields |
 | --- | --- |
-| schools | name, slug, NTSA licence no., licence expiry, plan, status, trial end, paid until, suspension, set-up finished |
+| schools | name, slug, NTSA licence no., licence expiry, plan, status, trial end, paid until, suspension, set-up finished, closed at, closed by, close reason, data erased at |
 | branches | school_id, name, town, phone |
-| users | school_id, first_name, middle_name, last_name, phone, email, password_hash |
+| users | school_id, first_name, middle_name, last_name, phone, email, password_hash, marketing_opt_in (off by default) and when it changed, erased_at |
 | roles, permissions, role_permissions, user_roles | Dynamic, DB-driven RBAC (see [Roles and permissions](11-roles-and-permissions.md)) |
 | instructors | user_id, branch_id, NTSA instructor licence no., expiry, active |
 | vehicles | branch_id, plate, licence class, insurance expiry, inspection expiry, active |
 | courses | school_id, licence class, name, price, lessons, theory_hours |
-| learners | school_id, branch_id, first_name, middle_name, last_name, phone, ID no., provisional licence no., expiry |
+| learners | school_id, branch_id, first_name, middle_name, last_name, phone, ID no., date of birth, provisional licence no., expiry, guardian first, middle and last name, guardian phone, guardian relationship, guardian consent at and by whom, erased at, erased by, erase reason |
+| legal_acceptances | school_id, user_id, document type (terms or privacy), version, accepted_at, IP (one row per document each time an owner accepts) |
 | enrolments | learner_id, course_id, start date, NTSA test date, status, balance |
 | payment_plans | enrolment_id, plan type, deposit, instalment amount, count, due day |
 | payments | enrolment_id, amount, method, M-Pesa receipt, paid_at, matched_by |
@@ -84,7 +87,7 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | billing_callbacks | raw payload of callbacks to the platform shortcode, matched invoice, needs review, duplicate |
 | billing_stk_requests | school_id, invoice_id, phone, amount, status, checkout request id |
 | sms_credit_entries | school_id, amount (+ granted, − used), reason, invoice_id |
-| signups | school name, town, plan, owner's first, middle and last name, phone, email, password hash, SMS code hash, expiry, tries, codes sent, IP, completed at (not tenant data: no school yet; unfinished rows are cleared after 48 hours) |
+| signups | school name, town, plan, owner's first, middle and last name, phone, email, password hash, SMS code hash, expiry, tries, codes sent, IP, terms and privacy versions accepted, accepted at, marketing opt-in, completed at (not tenant data: no school yet; unfinished rows are cleared after 48 hours) |
 | status_samples | status component, status level, sampled at (one reading every 5 minutes, kept 90 days; no school) |
 | status_incidents | title, body, status component (null = whole service), status level, incident state, started, resolved, by whom (no school) |
 | support_notes | school_id, body, created_by_user_id (platform staff notes on a school, never shown to the school) |

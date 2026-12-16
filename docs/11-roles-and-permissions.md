@@ -59,7 +59,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Staff | `staff.view`, `staff.create`, `staff.update`, `staff.deactivate`, `staff.delete`, `staff.restore`, `staff.reset_password` |
 | Roles | `roles.view`, `roles.create`, `roles.update`, `roles.delete`, `roles.assign` |
 | Courses | `courses.view`, `courses.create`, `courses.update`, `courses.delete`, `courses.restore`, `courses.set_price` |
-| Learners | `learners.view`, `learners.view_contact`, `learners.view_id_number`, `learners.create`, `learners.update`, `learners.delete`, `learners.restore`, `learners.send_link`, `learners.export` |
+| Learners | `learners.view`, `learners.view_contact`, `learners.view_id_number`, `learners.create`, `learners.update`, `learners.delete`, `learners.restore`, `learners.erase`, `learners.send_link`, `learners.export` |
 | Enrolments | `enrolments.view`, `enrolments.create`, `enrolments.update`, `enrolments.change_status`, `enrolments.apply_discount`, `enrolments.transfer_branch`, `enrolments.record_test_result`, `enrolments.delete` |
 | Payment plans | `payment_plans.view`, `payment_plans.create`, `payment_plans.update` |
 | Payments | `payments.view`, `payments.record`, `payments.edit_reference`, `payments.reverse`, `payments.refund`, `payments.resend_receipt`, `payments.export` |
@@ -72,14 +72,14 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Reports | `reports.cash_daily`, `reports.balances`, `reports.lessons_per_instructor`, `reports.collections_trend`, `reports.pass_rates`, `reports.export` |
 | SMS | `sms.view_log`, `sms.send_manual`, `sms.templates_manage`, `sms.credit_view` |
 | Settings | `settings.view`, `settings.manage`, `settings.branding_manage`, `settings.reminders_manage`, `settings.setup` (the set-up checklist after sign-up) |
-| Subscription | `subscription.view`, `subscription.pay`, `subscription.change_plan` |
+| Subscription | `subscription.view`, `subscription.pay`, `subscription.change_plan`, `subscription.accept_terms`, `subscription.close` |
 | Audit | `audit.view`, `audit.export` |
 
 ### Platform admin portal
 
 | Module | Permissions |
 | --- | --- |
-| Schools | `platform.schools.view`, `platform.schools.create`, `platform.schools.update`, `platform.schools.suspend`, `platform.schools.reactivate`, `platform.schools.delete`, `platform.schools.restore`, `platform.schools.impersonate` |
+| Schools | `platform.schools.view`, `platform.schools.create`, `platform.schools.update`, `platform.schools.suspend`, `platform.schools.reactivate`, `platform.schools.delete`, `platform.schools.restore`, `platform.schools.reopen_closed`, `platform.schools.impersonate` |
 | Plans and billing | `platform.plans.view`, `platform.plans.manage`, `platform.invoices.view`, `platform.invoices.issue`, `platform.invoices.record_payment`, `platform.invoices.void`, `platform.payments.match`, `platform.schools.change_plan`, `platform.trials.extend` |
 | SMS credit | `platform.sms_credit.view`, `platform.sms_credit.adjust` |
 | Support | `platform.support.view`, `platform.support.notes_manage` |
@@ -91,6 +91,8 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 Platform roles follow the same rules as school roles: nobody can give or take away a permission they don't hold, nobody can change their own roles, switch off their own account or edit a role they hold, and the locked Platform admin role always has every platform permission and can't be edited or deleted. At least one active platform user must always hold both `platform.staff.assign_roles` and `platform.roles.update`; a change that would leave nobody is refused. The seed sets up the three platform roles once; changes made in the portal survive later seeds.
 
 `platform.schools.delete` is a soft delete: the school stops working at once but nothing is erased, and `platform.schools.restore` brings it back suspended. See [Self-serve and billing](14-self-serve-and-billing.md#platform-portal).
+
+`learners.erase` removes a learner's personal details for good after a typed confirmation and a reason; payments and receipts stay. `subscription.accept_terms` is who accepts a new version of the terms and privacy policy for the school, and `subscription.close` closes the school's account. All three are sensitive, held by the owner only by default (the Branch manager template leaves them out), and `platform.schools.reopen_closed` lets platform staff reopen an account its owner closed while its data is kept. See [Privacy and consent](15-privacy-and-consent.md).
 
 `platform.schools.impersonate` opens a school as a read-only support session by default, shows a banner while active, and writes the start and end to both the platform and the school audit log.
 
