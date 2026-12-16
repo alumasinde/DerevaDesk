@@ -40,6 +40,62 @@
   document.addEventListener('DOMContentLoaded', function () { showFlashes(); });
   document.addEventListener('htmx:afterSettle', function (e) { showFlashes(e.target); });
 
+  // Diary drag and drop: drop a booked lesson on a half-hour slot. The lower half
+  // of a slot means quarter past. The server checks clashes; the grid then reloads.
+  var dragging = null;
+  function slotFrom(e) {
+    var el = e.target.closest && e.target.closest('[data-diary] [data-slot]');
+    return el && dragging ? el : null;
+  }
+  document.addEventListener('dragstart', function (e) {
+    var lesson = e.target.closest && e.target.closest('[data-drop-url]');
+    if (!lesson) return;
+    dragging = lesson.getAttribute('data-drop-url');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', dragging);
+    lesson.classList.add('opacity-50');
+  });
+  document.addEventListener('dragend', function (e) {
+    var lesson = e.target.closest && e.target.closest('[data-drop-url]');
+    if (lesson) lesson.classList.remove('opacity-50');
+    document.querySelectorAll('[data-slot].bg-brand-100').forEach(function (el) { el.classList.remove('bg-brand-100'); });
+    dragging = null;
+  });
+  document.addEventListener('dragover', function (e) {
+    var slot = slotFrom(e);
+    if (!slot) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    document.querySelectorAll('[data-slot].bg-brand-100').forEach(function (el) { if (el !== slot) el.classList.remove('bg-brand-100'); });
+    slot.classList.add('bg-brand-100');
+  });
+  document.addEventListener('drop', function (e) {
+    var slot = slotFrom(e);
+    if (!slot) return;
+    e.preventDefault();
+    var url = dragging;
+    var rect = slot.getBoundingClientRect();
+    var parts = slot.getAttribute('data-slot').split(' ');
+    var hm = parts[1].split(':');
+    var minutes = parseInt(hm[0], 10) * 60 + parseInt(hm[1], 10) + (e.clientY - rect.top > rect.height / 2 ? 15 : 0);
+    var start = parts[0] + ' ' + String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+    var body = new URLSearchParams();
+    body.set('starts_at', start);
+    body.set(slot.getAttribute('data-column') === 'car' ? 'vehicle_id' : 'instructor_id', slot.getAttribute('data-key'));
+    var token = document.querySelector('meta[name="csrf-token"]');
+    fetch(url, {
+      method: 'POST',
+      headers: { 'X-CSRF-Token': token ? token.content : '', 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+      body: body.toString(),
+      credentials: 'same-origin'
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        toast(data.message || (res.ok ? 'Lesson moved.' : 'That move did not work.'), res.ok ? 'success' : 'error');
+        if (res.ok && window.htmx) window.htmx.ajax('GET', window.location.href, { target: '#diary-grid', swap: 'innerHTML' });
+      });
+    }).catch(function () { toast('No connection. Check your internet and try again.', 'error'); });
+  });
+
   // Mobile menu toggle.
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-toggle]');

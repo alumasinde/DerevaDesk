@@ -1,0 +1,49 @@
+{# The day grid. Lesson blocks are positioned in px from 06:00; a half-hour row is 48px (h-12). #}
+{% set tones = {
+  booked: 'border-brand-600 bg-brand-50 text-brand-900',
+  done: 'border-success-700 bg-success-100 text-success-800',
+  missed: 'border-warning-700 bg-warning-100 text-warning-800',
+} %}
+{% if columns is empty %}
+  {% include 'components/empty.twig' with {title: view == 'car' ? 'No cars on the road here.' : 'No instructors here yet.', text: view == 'car' ? 'Add a car, or switch to instructors.' : 'Add an instructor, or switch to cars.', action_label: '', action_href: null} only %}
+{% else %}
+  <p class="mb-2 text-sm text-asphalt-600">{{ count }} {{ count == 1 ? 'lesson' : 'lessons' }}{% if canMove %} · drag a booked lesson to move it, or open it and choose Move{% endif %}</p>
+  <div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white" data-diary>
+    <div class="grid min-w-max" style="grid-template-columns: 3.5rem repeat({{ columns|length }}, minmax(9.5rem, 1fr));">
+      <div class="sticky left-0 z-20 border-b border-r border-asphalt-200 bg-white"></div>
+      {% for col in columns %}
+        <div class="border-b border-r border-asphalt-200 px-2 py-2 last:border-r-0">
+          <p class="truncate text-sm font-semibold">{{ col.label }}</p>
+          <p class="truncate text-xs text-asphalt-500">{{ col.sub }}</p>
+        </div>
+      {% endfor %}
+      <div class="sticky left-0 z-10 border-r border-asphalt-200 bg-white">
+        {% for t in times %}<div class="h-12 border-b border-asphalt-100 pr-1 pt-0.5 text-right text-xs text-asphalt-500 num">{{ t ends with ':00' ? t : '' }}</div>{% endfor %}
+      </div>
+      {% for col in columns %}
+        <div class="relative border-r border-asphalt-200 last:border-r-0">
+          {% for t in times %}
+            {% if col.key is not null and canBook %}
+              <a href="{{ path('lessons.create', {school: school.slug}) }}?date={{ date }}&amp;time={{ t }}&amp;{{ view == 'car' ? 'vehicle' : 'instructor' }}={{ col.key }}"
+                 class="block h-12 border-b {{ t ends with ':00' ? 'border-asphalt-100' : 'border-dashed border-asphalt-100' }} hover:bg-brand-50"
+                 aria-label="Book {{ t }} with {{ col.label }}" data-slot="{{ date }} {{ t }}" data-column="{{ view }}" data-key="{{ col.key }}"></a>
+            {% else %}
+              <div class="h-12 border-b border-asphalt-100" {% if col.key is not null %}data-slot="{{ date }} {{ t }}" data-column="{{ view }}" data-key="{{ col.key }}"{% endif %}></div>
+            {% endif %}
+          {% endfor %}
+          {% for l in col.lessons %}
+            {% set movable = canMove and l.status_code == 'booked' %}
+            <a href="{{ path('lessons.show', {school: school.slug, id: l.id}) }}"
+               class="absolute inset-x-1 overflow-hidden rounded-md border-l-4 px-1.5 py-1 text-xs shadow-sm {{ tones[l.status_code] ?? tones.booked }}{{ movable ? ' cursor-grab' : '' }}"
+               style="top: {{ l.top }}px; height: {{ l.height }}px;"
+               {% if movable %}draggable="true" data-drop-url="{{ path('lessons.drop', {school: school.slug, id: l.id}) }}"{% endif %}>
+              <span class="block font-semibold num">{{ l.from }}–{{ l.to }}</span>
+              <span class="block truncate">{{ l|person_short }}</span>
+              <span class="block truncate opacity-80">{{ view == 'car' ? l|person_short('instructor_') : (l.plate ?? l.type_name) }}{% if l.status_code != 'booked' %} · {{ l.status_name }}{% endif %}</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}

@@ -8,6 +8,7 @@ use App\Controllers\AuthController;
 use App\Controllers\BranchController;
 use App\Controllers\CourseController;
 use App\Controllers\DashboardController;
+use App\Controllers\DiaryController;
 use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
 use App\Controllers\InstructorController;
@@ -103,6 +104,7 @@ return static function (Router $r): void {
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
 
+        $r->get('/diary', [DiaryController::class, 'show'], 'diary.show', ['can:diary.view_branch|diary.view_all_branches']);
         $r->get('/lessons/new', [LessonController::class, 'create'], 'lessons.create', ['can:lessons.book']);
         $r->post('/lessons', [LessonController::class, 'store'], 'lessons.store', ['can:lessons.book']);
         $r->get('/lessons/{id}', [LessonController::class, 'show'], 'lessons.show', ['can:lessons.view|lessons.view_own']);

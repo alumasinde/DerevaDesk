@@ -21,6 +21,7 @@
       {% if item.deleted_at %}
         {% if can('vehicles.restore') %}{% include 'components/confirm.twig' with {action: path('vehicles.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item.plate ~ '?'} %}{% endif %}
       {% else %}
+        {% if can('diary.view_branch|diary.view_all_branches') and not item.deleted_at %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('diary.show', {school: school.slug, view: 'car', branch: item.branch_id}) }}">Diary</a>{% endif %}
         {% if can('vehicles.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('vehicles.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
         {% if can('vehicles.set_off_road') %}
           <form method="post" action="{{ path('vehicles.road', {school: school.slug, id: item.id}) }}" class="inline">

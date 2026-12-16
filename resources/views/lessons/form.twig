@@ -2,7 +2,7 @@
 {% set f = old ?: defaults %}
 {% block title %}Book a lesson{% endblock %}
 {% block content %}
-{% embed 'components/page_header.twig' with {title: 'Book a lesson', subtitle: enrolment ? enrolment|person_name ~ ' · ' ~ enrolment.course_name : 'Choose the learner, then the time, instructor and car.', back_href: enrolment and can('learners.view') ? path('learners.show', {school: school.slug, id: enrolment.learner_id}) : null, back_label: 'Learner'} %}{% endembed %}
+{% embed 'components/page_header.twig' with {title: 'Book a lesson', subtitle: enrolment ? enrolment|person_name ~ ' · ' ~ enrolment.course_name : 'Choose the learner, then the time, instructor and car.', back_href: enrolment and can('learners.view') ? path('learners.show', {school: school.slug, id: enrolment.learner_id}) : (can('diary.view_branch|diary.view_all_branches') ? path('diary.show', {school: school.slug, date: defaults.date}) : null), back_label: enrolment and can('learners.view') ? 'Learner' : 'Diary'} %}{% endembed %}
 <form method="post" action="{{ path('lessons.store', {school: school.slug}) }}" class="flex max-w-lg flex-col gap-4">
   <input type="hidden" name="_token" value="{{ csrf_token }}">
   {% include 'components/form_errors.twig' %}

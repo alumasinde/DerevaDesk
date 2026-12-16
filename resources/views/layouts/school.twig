@@ -5,6 +5,7 @@
 {% set menu = [
   {key: 'dashboard', label: 'Dashboard', route: 'school.dashboard', perm: 'dashboard.view|dashboard.view_all_branches|dashboard.view_own'},
   {key: 'learners', label: 'Learners', route: 'learners.index', perm: 'learners.view'},
+  {key: 'diary', label: 'Diary', route: 'diary.show', perm: 'diary.view_branch|diary.view_all_branches'},
   {key: 'payments', label: 'Payments', route: 'payments.index', perm: 'payments.view'},
   {key: 'mpesa', label: 'M-Pesa', route: 'mpesa.index', perm: 'mpesa.callbacks_view'},
   {key: 'sms', label: 'SMS', route: 'sms.index', perm: 'sms.view_log'},

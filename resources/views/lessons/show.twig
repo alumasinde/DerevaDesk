@@ -2,7 +2,7 @@
 {% block title %}Lesson · {{ lesson|person_short }}{% endblock %}
 {% set tone = {booked: 'brand', done: 'success', missed: 'warning', cancelled: 'neutral'}[lesson.status_code] ?? 'neutral' %}
 {% block content %}
-{% embed 'components/page_header.twig' with {title: lesson.type_name ~ ' lesson', subtitle: lesson.starts_at|local_day ~ ', ' ~ lesson.starts_at|local_time ~ ' to ' ~ lesson.ends_at|local_time, back_href: may.learner ? path('learners.show', {school: school.slug, id: lesson.learner_id}) : null, back_label: 'Learner'} %}
+{% embed 'components/page_header.twig' with {title: lesson.type_name ~ ' lesson', subtitle: lesson.starts_at|local_day ~ ', ' ~ lesson.starts_at|local_time ~ ' to ' ~ lesson.ends_at|local_time, back_href: can('diary.view_branch|diary.view_all_branches') ? path('diary.show', {school: school.slug, date: lesson.starts_at|local_date('Y-m-d')}) : (may.learner ? path('learners.show', {school: school.slug, id: lesson.learner_id}) : null), back_label: can('diary.view_branch|diary.view_all_branches') ? 'Diary' : 'Learner'} %}
   {% block actions %}
     {% if may.move %}{% include 'components/button.twig' with {label: 'Move', style: 'secondary', href: path('lessons.move.form', {school: school.slug, id: lesson.id})} only %}{% endif %}
     {% if may.missed %}{% include 'components/confirm.twig' with {action: path('lessons.missed', {school: school.slug, id: lesson.id}), label: 'Mark missed', style: 'secondary', message: 'Mark this lesson as missed by the learner?'} %}{% endif %}

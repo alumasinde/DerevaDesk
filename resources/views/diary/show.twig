@@ -1,0 +1,29 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Diary · {{ date|date('D j M') }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Diary', subtitle: date|date('l j F Y') ~ (date == today ? ' · today' : '')} %}
+  {% block actions %}
+    {% if canBook %}{% include 'components/button.twig' with {label: 'Book lesson', href: path('lessons.create', {school: school.slug}) ~ '?date=' ~ date} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+{% set base = path('diary.show', {school: school.slug}) %}
+<form class="mb-4 flex flex-wrap items-end gap-2" action="{{ base }}" hx-get="{{ base }}" hx-target="#main" hx-select="#main" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change">
+  <nav class="flex items-center gap-1" aria-label="Day">
+    <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 text-sm hover:bg-asphalt-100" href="{{ path('diary.show', {school: school.slug}|merge(query_with(query, {date: prev}))) }}" aria-label="Previous day">&larr;</a>
+    <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 text-sm hover:bg-asphalt-100" href="{{ path('diary.show', {school: school.slug}|merge(query_with(query, {date: today}))) }}">Today</a>
+    <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 text-sm hover:bg-asphalt-100" href="{{ path('diary.show', {school: school.slug}|merge(query_with(query, {date: next}))) }}" aria-label="Next day">&rarr;</a>
+  </nav>
+  <input type="date" name="date" value="{{ date }}" aria-label="Date" class="min-h-11 rounded-lg border border-asphalt-300 bg-white px-3 text-base">
+  <div class="flex rounded-lg border border-asphalt-300 bg-white p-0.5" role="radiogroup" aria-label="Columns">
+    {% for option in [{value: 'instructor', label: 'Instructors'}, {value: 'car', label: 'Cars'}] %}
+      <label class="flex min-h-10 cursor-pointer items-center rounded-md px-3 text-sm has-[:checked]:bg-brand-600 has-[:checked]:text-white">
+        <input type="radio" name="view" value="{{ option.value }}" class="sr-only" {{ view == option.value ? 'checked' }}>{{ option.label }}
+      </label>
+    {% endfor %}
+  </div>
+  {% if branchOptions|length > 1 %}
+    {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: branchId ?? ''} %}
+  {% endif %}
+</form>
+<div id="diary-grid">{% include 'diary/_grid.twig' %}</div>
+{% endblock %}
