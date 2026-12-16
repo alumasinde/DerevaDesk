@@ -23,9 +23,9 @@ Exit: two signed pilots and notes from five owners. If owners will not pay month
 
 Work list (Proposed order):
 
-1. Project skeleton: front controller, router, PDO, `.env`, Twig, Tailwind build, error pages, Monolog, CI on MariaDB and MySQL 8.
-2. Migrations runner and the first tables: schools, branches, users, RBAC tables, audit_log.
-3. Login, sessions, CSRF, rate limits, tenant middleware, permission middleware.
+1. Project skeleton: front controller, router, PDO, `.env` with configurable names, Twig with the `app` global, Tailwind build with the brand tokens, error pages, Monolog, CI on MariaDB and MySQL 8.
+2. Migrations runner and the first tables: lookup tables and their seeds, schools, branches, users (split names), RBAC tables with the permission catalogue and role templates, settings, audit_log.
+3. Login, sessions, CSRF, rate limits, tenant middleware, permission middleware, and the owner's role editor (create roles, tick permissions, assign by branch).
 4. Component library: button, search, table, form fields, feedback.
 5. Courses, learners, enrolments and payment plans.
 6. Manual payments (cash, bank) with receipts and balances.

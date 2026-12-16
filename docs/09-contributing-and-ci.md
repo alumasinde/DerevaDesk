@@ -31,6 +31,11 @@ The Tailwind standalone CLI avoids needing Node.js on servers and in CI.
 - Prepared statements only. No values concatenated into SQL.
 - CSRF on every state-changing route.
 - Soft deletes; no hard deletes from the app.
+- No `ENUM` or `SET` columns. A set of values is a lookup table with a foreign key, referenced in code by its `code` through constants.
+- People's names are `first_name`, `middle_name`, `last_name`; full names are built only by the `PersonName` helper or its Twig filter.
+- Every route and service action checks a permission code from the [catalogue](11-roles-and-permissions.md), never a role name. A new action means a new permission in the seed.
+- No product name, company name, contact or sender ID typed into code or templates; use `{{ app.* }}` values from `.env` or the school's settings.
+- Colours come from the brand tokens in `resources/css/app.css`, never raw hex values in templates.
 - Reuse components from `resources/views/components` instead of styling a page by hand.
 - Queries must work on both MariaDB 10.11 and MySQL 8 (see [Data model](06-data-model.md#mariadb-1011-and-mysql-8-portability)).
 

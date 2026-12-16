@@ -27,7 +27,12 @@ Most of Kenya's 1,391 driving schools are small. They track learners in exercise
 | Composer | Twig, phpdotenv, Monolog, PHPUnit, an SMS client; nothing heavier |
 | CI | GitHub Actions: lint, migrate and test on MariaDB and MySQL 8, Tailwind build |
 
-Code follows Repository → Service → Controller layers, with SQL only in repositories, DB-driven RBAC, CSRF on every state-changing route, and soft deletes everywhere.
+Code follows Repository → Service → Controller layers, with SQL only in repositories, CSRF on every state-changing route, and soft deletes everywhere. Other house rules:
+
+- No `ENUM` columns: sets of values live in lookup tables with foreign keys.
+- People's names are stored as `first_name`, `middle_name` and `last_name`.
+- Roles are dynamic per school, built from granular `module.action` permissions.
+- Product name, company name, support contacts and SMS sender ID come from `.env`, never hard-coded.
 
 ## Docs
 
@@ -37,12 +42,13 @@ Code follows Repository → Service → Controller layers, with SQL only in repo
 | [Users, roles and portals](docs/02-users-roles-portals.md) | The five school roles and the seven portals |
 | [Features](docs/03-features.md) | MVP scope and later features |
 | [UX and dashboard](docs/04-ux-and-dashboard.md) | UX rules, the owner dashboard, per-portal screens |
-| [UI components](docs/05-ui-components.md) | Reusable Twig components, HTMX patterns, error pages |
-| [Data model](docs/06-data-model.md) | Tables, key fields, MariaDB and MySQL 8 portability rules |
+| [UI components](docs/05-ui-components.md) | Reusable Twig components, HTMX patterns, error pages, brand colours and fonts |
+| [Data model](docs/06-data-model.md) | Tables, lookup tables, key fields, MariaDB and MySQL 8 portability rules |
 | [Architecture and conventions](docs/07-architecture.md) | Layers, routing, multi-tenancy, M-Pesa flow, jobs, security, speed |
 | [Build plan](docs/08-build-plan.md) | Phases 0 to 5 and what each delivers |
 | [Contributing and CI](docs/09-contributing-and-ci.md) | Local setup, coding rules, commits, GitHub Actions |
 | [Risks and open questions](docs/10-risks-and-open-questions.md) | Risks with fallbacks, open questions, sources |
+| [Roles and permissions](docs/11-roles-and-permissions.md) | Dynamic roles, scopes, and the full permission catalogue |
 
 The [docs index](docs/README.md) lists the same files with a reading order.
 
