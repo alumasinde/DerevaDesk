@@ -1,0 +1,97 @@
+# Roles and permissions
+
+DerevaDesk uses dynamic, database-driven RBAC. **Permissions** are fixed by the system: each one guards a specific action in the code. **Roles** are dynamic: each school creates, renames and edits its own roles and picks which permissions each one holds. Nothing about roles is hard-coded.
+
+## How it works
+
+- A permission is a code in the form `module.action`, for example `payments.record`. The code checks permissions, never role names.
+- A school starts with copies of the default role templates (below). The owner can edit them, delete them, or add new roles such as "Front desk" or "Senior instructor".
+- A user can hold several roles. Their permissions are the union of those roles.
+- Each role assignment has a scope: all branches, or one branch. A clerk at Thika gets the Accounts clerk role scoped to Thika; an area manager gets Branch manager scoped to all branches.
+- Some permissions have an `_own` variant (for example `lessons.view_own`) that limits the action to records linked to the user, such as an instructor's own lessons.
+- Learners do not log in and have no roles. The learner portal is reached by a signed SMS link with a one-time code, and shows only that learner's records.
+
+## Safety rules
+
+- Every school keeps at least one active user holding `roles.manage` and `settings.manage`. The app refuses a change that would remove the last one.
+- A user cannot grant a permission they do not hold themselves, and cannot edit their own roles.
+- The template marked as the owner role is `is_locked`: it cannot be deleted and always holds every school permission.
+- Every role, permission and assignment change is written to `audit_log`.
+- Permission checks run on the server, in route middleware and again in services for data scope. The UI hides buttons a user cannot use, but hiding is never the protection.
+- A user's effective permissions are cached for the session and cleared when any of their roles or assignments change.
+
+## Tables
+
+| Table | Columns (Proposed) |
+| --- | --- |
+| permission_modules | lookup shape (see [Data model](06-data-model.md#lookup-tables)), plus `is_platform` TINYINT(1) |
+| permissions | `id`, `permission_module_id`, `code` (unique, `module.action`), `name`, `description`, `is_sensitive` TINYINT(1), `is_platform` TINYINT(1), `sort_order` |
+| roles | `id`, `school_id` (NULL for platform roles and templates), `name`, `description`, `is_template` TINYINT(1), `is_locked` TINYINT(1), `is_platform` TINYINT(1) |
+| role_permissions | `role_id`, `permission_id` |
+| user_roles | `id`, `user_id`, `role_id`, `branch_id` NULL (NULL means all branches), `granted_by_user_id`, `granted_at` |
+
+Permissions marked `is_sensitive` (personal ID numbers, refunds, reversals, exports, role changes) are shown with a warning on the role editor, so owners think before granting them.
+
+## Default role templates (Proposed)
+
+Copied into each school at sign-up. Schools change them freely after that, except the locked owner role.
+
+| Template | Scope | Holds |
+| --- | --- | --- |
+| Owner (locked) | All branches | Every school permission |
+| Branch manager | One branch | Everything in their branch except roles, billing, Daraja credentials and audit log |
+| Accounts clerk | One branch | Learners view, payments (except refund and reverse), M-Pesa matching, receipts, balances and cash reports |
+| Instructor | One branch | `dashboard.view_own`, `lessons.view_own`, `lessons.complete_own`, `lessons.note_own`, `learners.view_contact` for their own learners |
+| Viewer | All branches | Read-only access to dashboards and reports, no personal ID numbers |
+
+Platform templates for the DerevaDesk team: **Platform admin** (all `platform.*`), **Support** (schools view, support notes, impersonation with audit), **Billing** (plans, invoices, SMS credit).
+
+## Permission catalogue (Proposed)
+
+The full list the app checks. Each module is a row in `permission_modules`; each line is a row in `permissions`.
+
+### School portals
+
+| Module | Permissions |
+| --- | --- |
+| Dashboard | `dashboard.view`, `dashboard.view_all_branches`, `dashboard.view_own` |
+| Branches | `branches.view`, `branches.create`, `branches.update`, `branches.delete`, `branches.restore` |
+| Staff | `staff.view`, `staff.create`, `staff.update`, `staff.deactivate`, `staff.delete`, `staff.restore`, `staff.reset_password` |
+| Roles | `roles.view`, `roles.create`, `roles.update`, `roles.delete`, `roles.assign` |
+| Courses | `courses.view`, `courses.create`, `courses.update`, `courses.delete`, `courses.restore`, `courses.set_price` |
+| Learners | `learners.view`, `learners.view_contact`, `learners.view_id_number`, `learners.create`, `learners.update`, `learners.delete`, `learners.restore`, `learners.send_link`, `learners.export` |
+| Enrolments | `enrolments.view`, `enrolments.create`, `enrolments.update`, `enrolments.change_status`, `enrolments.apply_discount`, `enrolments.transfer_branch`, `enrolments.record_test_result`, `enrolments.delete` |
+| Payment plans | `payment_plans.view`, `payment_plans.create`, `payment_plans.update` |
+| Payments | `payments.view`, `payments.record`, `payments.edit_reference`, `payments.reverse`, `payments.refund`, `payments.resend_receipt`, `payments.export` |
+| M-Pesa | `mpesa.stk_push`, `mpesa.callbacks_view`, `mpesa.match`, `mpesa.unmatch`, `mpesa.credentials_manage` |
+| Lessons | `lessons.view`, `lessons.view_own`, `lessons.book`, `lessons.update`, `lessons.reschedule`, `lessons.cancel`, `lessons.complete`, `lessons.complete_own`, `lessons.note_own`, `lessons.mark_missed`, `lessons.override_clash` |
+| Diary | `diary.view_branch`, `diary.view_all_branches` |
+| Instructors | `instructors.view`, `instructors.create`, `instructors.update`, `instructors.deactivate`, `instructors.delete`, `instructors.restore` |
+| Vehicles | `vehicles.view`, `vehicles.create`, `vehicles.update`, `vehicles.set_off_road`, `vehicles.delete`, `vehicles.restore` |
+| Compliance | `compliance.view`, `compliance.alerts_view`, `compliance.alerts_resolve`, `compliance.school_licence_update` |
+| Reports | `reports.cash_daily`, `reports.balances`, `reports.lessons_per_instructor`, `reports.collections_trend`, `reports.pass_rates`, `reports.export` |
+| SMS | `sms.view_log`, `sms.send_manual`, `sms.templates_manage`, `sms.credit_view` |
+| Settings | `settings.view`, `settings.manage`, `settings.branding_manage`, `settings.reminders_manage` |
+| Subscription | `subscription.view`, `subscription.pay`, `subscription.change_plan` |
+| Audit | `audit.view`, `audit.export` |
+
+### Platform admin portal
+
+| Module | Permissions |
+| --- | --- |
+| Schools | `platform.schools.view`, `platform.schools.create`, `platform.schools.update`, `platform.schools.suspend`, `platform.schools.reactivate`, `platform.schools.delete`, `platform.schools.impersonate` |
+| Plans and billing | `platform.plans.view`, `platform.plans.manage`, `platform.invoices.view`, `platform.invoices.manage`, `platform.trials.extend` |
+| SMS credit | `platform.sms_credit.view`, `platform.sms_credit.adjust` |
+| Support | `platform.support.view`, `platform.support.notes_manage` |
+| Lookups | `platform.lookups.view`, `platform.lookups.manage` |
+| Platform staff | `platform.staff.view`, `platform.staff.manage`, `platform.roles.manage` |
+| System | `platform.health.view`, `platform.status_page.manage`, `platform.maintenance.toggle`, `platform.audit.view` |
+
+`platform.schools.impersonate` opens a school as a read-only support session by default, shows a banner while active, and writes the start and end to both the platform and the school audit log.
+
+## Adding a permission
+
+1. Add it to the permissions seed with its module, code, name and description.
+2. Guard the route with the permission middleware and the service with a scope check.
+3. Decide which default templates get it; existing schools' roles are not changed automatically, so the release note tells owners about the new permission.
+4. Add a test that a user without it gets 403.

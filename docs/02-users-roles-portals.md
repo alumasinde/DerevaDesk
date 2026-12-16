@@ -2,7 +2,7 @@
 
 ## School roles
 
-Five roles cover a school. Permissions live in the database (`roles`, `permissions`, `role_permissions`, `user_roles`), so a school can be given a new role or permission without a code change.
+Five roles cover a school. Roles are dynamic: they live in the database (`roles`, `permissions`, `role_permissions`, `user_roles`), each school can edit them or add its own, and the code checks granular permissions, never role names. The full design and permission catalogue are in [Roles and permissions](11-roles-and-permissions.md).
 
 | Role | Uses it to | Main screen |
 | --- | --- | --- |
@@ -14,18 +14,18 @@ Five roles cover a school. Permissions live in the database (`roles`, `permissio
 
 Learners get SMS and a tracking link rather than an account, because most will not install an app for a six-week course.
 
-Platform staff (the DerevaDesk team) are a separate group of users with no `school_id`. They use the platform admin portal only.
+The five roles below are the starting templates every school gets. Platform staff (the DerevaDesk team) are a separate group of users with no `school_id` and platform roles. They use the platform admin portal only.
 
 ### Scope of each role
 
-- **Owner:** every branch of their school. Can manage staff, settings, plans and Daraja credentials.
-- **Branch manager and accounts clerk:** one branch (`users.branch_id`). Everything they list or change is limited to that branch in the repository layer, not only in the UI.
+- **Owner:** every branch of their school. Can manage staff, roles, settings, plans and Daraja credentials.
+- **Branch manager and accounts clerk:** one branch (the role assignment's `branch_id`). Everything they list or change is limited to that branch in the repository layer, not only in the UI.
 - **Instructor:** their own lessons and the learners on them.
 - **Learner:** their own enrolments, reached through a signed link and a one-time code sent by SMS.
 
-### Permission naming (Proposed)
+### Permissions
 
-Permissions use `area.action`, for example `learners.view`, `learners.create`, `payments.record`, `payments.match`, `lessons.book`, `lessons.complete`, `vehicles.manage`, `reports.view`, `settings.manage`. Default role-to-permission sets are seeded per school and can be edited by the owner.
+Permissions use `module.action`, for example `learners.view`, `learners.create`, `payments.record`, `payments.refund`, `lessons.book`, `settings.manage`. There are about 130 of them across every portal; see the [permission catalogue](11-roles-and-permissions.md#permission-catalogue-proposed).
 
 ## Portals
 
