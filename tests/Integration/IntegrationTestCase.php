@@ -129,6 +129,8 @@ abstract class IntegrationTestCase extends TestCase
     protected function signIn(int $userId): void
     {
         $this->sessionData['user_id'] = $userId;
+        // A real sign-in stamps the session afresh; switching users in a test does the same.
+        unset($this->sessionData['pw_stamp'], $this->sessionData['last_seen']);
     }
 
     /** @param array<string, mixed> $body */
