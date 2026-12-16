@@ -1,0 +1,2 @@
+{# A health level as a badge. Options: level (ok|degraded|down). #}
+{% include 'components/badge.twig' with {label: {ok: 'Working', degraded: 'Slow or partly working', down: 'Not working'}[level] ?? level, tone: {ok: 'success', degraded: 'warning', down: 'danger'}[level] ?? 'neutral'} only %}

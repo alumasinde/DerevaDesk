@@ -1,0 +1,14 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Edit {{ account.name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Edit ' ~ account.name, back_href: path('platform.schools.show', {id: account.id}), back_label: account.name} %}{% endembed %}
+<form method="post" action="{{ path('platform.schools.update', {id: account.id}) }}" class="flex max-w-md flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'name', label: 'School name', required: true, maxlength: 150, value: old.name ?? account.name, errors: errors|default({})} only %}
+  {% include 'components/phone.twig' with {name: 'phone', label: 'School phone', value: old.phone ?? account.phone, errors: errors|default({})} %}
+  {% include 'components/field.twig' with {name: 'email', label: 'School email', type: 'email', value: old.email ?? account.email, errors: errors|default({})} only %}
+  <p class="text-sm text-asphalt-600">The school's address (/s/{{ account.slug }}) can't change, so links and M-Pesa account numbers keep working.</p>
+  <div>{% include 'components/button.twig' with {label: 'Save'} only %}</div>
+</form>
+{% endblock %}

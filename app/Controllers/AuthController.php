@@ -30,8 +30,8 @@ final class AuthController
     {
         $userId = $this->session->get('user_id');
         $user = is_int($userId) ? $this->users->findForSessionAcrossSchools($userId) : null;
-        if ($user !== null && $user['school_slug'] !== null) {
-            return Response::redirect($this->router->url('school.dashboard', ['school' => $user['school_slug']]), $request);
+        if ($user !== null) {
+            return Response::redirect($this->landing($user), $request);
         }
         return Response::redirect($this->router->url('login'), $request);
     }
@@ -48,16 +48,20 @@ final class AuthController
         } catch (ValidationException $e) {
             return $this->view->page('auth/login.twig', ['errors' => $e->errors, 'old' => ['identifier' => $request->string('identifier')]], [], 422);
         }
-        if ($user['school_slug'] === null) {
-            // Platform staff: their portal arrives in phase 5.
-            $this->session->clear();
-            return $this->view->page('auth/login.twig', ['errors' => ['_form' => 'The platform portal is not ready yet.']], [], 422);
-        }
         $intended = (string) $this->session->get('intended', '');
         $this->session->forget('intended');
-        $prefix = '/s/' . $user['school_slug'] . '/app';
-        $target = str_starts_with($intended, $prefix) ? $intended : $this->router->url('school.dashboard', ['school' => $user['school_slug']]);
+        // Platform staff (no school) land in the platform portal, school staff in their school.
+        $prefix = $user['school_slug'] === null ? '/platform' : '/s/' . $user['school_slug'] . '/app';
+        $target = str_starts_with($intended, $prefix) ? $intended : $this->landing($user);
         return Response::hardRedirect($target, $request);
+    }
+
+    /** @param array<string, mixed> $user */
+    private function landing(array $user): string
+    {
+        return $user['school_slug'] === null
+            ? $this->router->url('platform.overview')
+            : $this->router->url('school.dashboard', ['school' => $user['school_slug']]);
     }
 
     public function logout(Request $request): Response

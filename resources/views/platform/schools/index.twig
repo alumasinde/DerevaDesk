@@ -1,0 +1,11 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Schools{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Schools'} %}{% endembed %}
+<form class="mb-4 flex flex-wrap gap-2" hx-boost="false" action="{{ path('platform.schools') }}">
+  {% include 'components/search.twig' with {action: path('platform.schools'), target: '#results', value: query.q ?? '', placeholder: 'Name, address or phone'} %}
+  {% include 'components/select.twig' with {name: 'status', label: '', placeholder: 'Any status', options: statusOptions, value: query.status ?? '', hx_get: path('platform.schools'), hx_target: '#results'} %}
+  {% include 'components/select.twig' with {name: 'plan', label: '', placeholder: 'Any plan', options: planOptions, value: query.plan ?? '', hx_get: path('platform.schools'), hx_target: '#results'} %}
+</form>
+<div id="results">{% include 'platform/schools/_table.twig' %}</div>
+{% endblock %}

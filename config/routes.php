@@ -21,6 +21,9 @@ use App\Controllers\MpesaController;
 use App\Controllers\MpesaHookController;
 use App\Controllers\MpesaSettingsController;
 use App\Controllers\PaymentController;
+use App\Controllers\PlatformBillingController;
+use App\Controllers\PlatformController;
+use App\Controllers\PlatformSchoolController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
@@ -56,6 +59,43 @@ return static function (Router $r): void {
     $r->post('/hooks/{token}/stk', [MpesaHookController::class, 'stk'], 'hooks.stk', $hook);
     $r->post('/hooks/{token}/c2b/confirm', [MpesaHookController::class, 'confirm'], 'hooks.c2b.confirm', $hook);
     $r->post('/hooks/{token}/c2b/validate', [MpesaHookController::class, 'validate'], 'hooks.c2b.validate', $hook);
+
+    // The platform portal, for platform staff (users with no school). Anyone else gets a 404.
+    $r->group('/platform', ['auth', 'platform'], static function (Router $r): void {
+        $r->get('', [PlatformController::class, 'overview'], 'platform.overview');
+        $r->get('/account/password', [PlatformController::class, 'editPassword'], 'platform.password');
+        $r->post('/account/password', [PlatformController::class, 'updatePassword'], 'platform.password.update', ['throttle:password,10,300']);
+        $r->post('/support/end', [PlatformController::class, 'endSupport'], 'platform.support.end');
+
+        $r->get('/schools', [PlatformSchoolController::class, 'index'], 'platform.schools', ['can:platform.schools.view']);
+        $r->get('/schools/{id}', [PlatformSchoolController::class, 'show'], 'platform.schools.show', ['can:platform.schools.view']);
+        $r->get('/schools/{id}/edit', [PlatformSchoolController::class, 'edit'], 'platform.schools.edit', ['can:platform.schools.update']);
+        $r->post('/schools/{id}', [PlatformSchoolController::class, 'update'], 'platform.schools.update', ['can:platform.schools.update']);
+        $r->post('/schools/{id}/trial', [PlatformSchoolController::class, 'extendTrial'], 'platform.schools.trial', ['can:platform.trials.extend']);
+        $r->post('/schools/{id}/plan', [PlatformSchoolController::class, 'changePlan'], 'platform.schools.plan', ['can:platform.schools.change_plan']);
+        $r->post('/schools/{id}/suspend', [PlatformSchoolController::class, 'suspend'], 'platform.schools.suspend', ['can:platform.schools.suspend']);
+        $r->post('/schools/{id}/reactivate', [PlatformSchoolController::class, 'reactivate'], 'platform.schools.reactivate', ['can:platform.schools.reactivate']);
+        $r->post('/schools/{id}/invoice', [PlatformSchoolController::class, 'issueInvoice'], 'platform.schools.invoice', ['can:platform.invoices.issue']);
+        $r->post('/schools/{id}/credit', [PlatformSchoolController::class, 'adjustCredit'], 'platform.schools.credit', ['can:platform.sms_credit.adjust']);
+        $r->post('/schools/{id}/notes', [PlatformSchoolController::class, 'addNote'], 'platform.schools.notes', ['can:platform.support.notes_manage']);
+        $r->post('/notes/{id}/delete', [PlatformSchoolController::class, 'deleteNote'], 'platform.notes.delete', ['can:platform.support.notes_manage']);
+        $r->post('/schools/{id}/support', [PlatformSchoolController::class, 'support'], 'platform.schools.support', ['can:platform.schools.impersonate']);
+
+        $r->get('/plans', [PlatformBillingController::class, 'plans'], 'platform.plans', ['can:platform.plans.view']);
+        $r->get('/plans/{id}/edit', [PlatformBillingController::class, 'editPlan'], 'platform.plans.edit', ['can:platform.plans.manage']);
+        $r->post('/plans/{id}', [PlatformBillingController::class, 'updatePlan'], 'platform.plans.update', ['can:platform.plans.manage']);
+        $r->get('/invoices', [PlatformBillingController::class, 'invoices'], 'platform.invoices', ['can:platform.invoices.view']);
+        $r->get('/invoices/{id}', [PlatformBillingController::class, 'invoice'], 'platform.invoices.show', ['can:platform.invoices.view']);
+        $r->post('/invoices/{id}/payments', [PlatformBillingController::class, 'recordPayment'], 'platform.invoices.pay', ['can:platform.invoices.record_payment']);
+        $r->post('/invoices/{id}/void', [PlatformBillingController::class, 'void'], 'platform.invoices.void', ['can:platform.invoices.void']);
+        $r->get('/payments', [PlatformBillingController::class, 'payments'], 'platform.payments', ['can:platform.invoices.view|platform.payments.match']);
+        $r->post('/payments/{id}/match', [PlatformBillingController::class, 'match'], 'platform.payments.match', ['can:platform.payments.match']);
+        $r->post('/payments/{id}/dismiss', [PlatformBillingController::class, 'dismiss'], 'platform.payments.dismiss', ['can:platform.payments.match']);
+
+        $r->get('/health', [PlatformController::class, 'health'], 'platform.health', ['can:platform.health.view']);
+        $r->post('/maintenance', [PlatformController::class, 'maintenance'], 'platform.maintenance', ['can:platform.maintenance.toggle']);
+        $r->get('/audit', [PlatformController::class, 'audit'], 'platform.audit', ['can:platform.audit.view']);
+    });
 
     // The staff app of a school. The public school page will live at /s/{school}.
     $r->group('/s/{school}/app', ['auth', 'tenant'], static function (Router $r): void {

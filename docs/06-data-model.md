@@ -84,6 +84,7 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | billing_callbacks | raw payload of callbacks to the platform shortcode, matched invoice, needs review, duplicate |
 | billing_stk_requests | school_id, invoice_id, phone, amount, status, checkout request id |
 | sms_credit_entries | school_id, amount (+ granted, − used), reason, invoice_id |
+| support_notes | school_id, body, created_by_user_id (platform staff notes on a school, never shown to the school) |
 | job_runs | job name, last started and finished, last summary or error (one row per job) |
 | audit_log | school_id, user_id, action, subject, at |
 

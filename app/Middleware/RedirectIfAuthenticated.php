@@ -10,7 +10,7 @@ use App\Core\Router;
 use App\Core\Session;
 use App\Repositories\UserRepository;
 
-/** Sends a signed-in user away from the login page to their school. */
+/** Sends a signed-in user away from the login page to their school, or platform staff to the platform portal. */
 final class RedirectIfAuthenticated implements Middleware
 {
     public function __construct(private readonly Session $session, private readonly UserRepository $users, private readonly Router $router)
@@ -21,8 +21,11 @@ final class RedirectIfAuthenticated implements Middleware
     {
         $userId = $this->session->get('user_id');
         $user = is_int($userId) ? $this->users->findForSessionAcrossSchools($userId) : null;
-        if ($user !== null && $user['school_slug'] !== null) {
-            return Response::redirect($this->router->url('school.dashboard', ['school' => $user['school_slug']]), $request);
+        if ($user !== null) {
+            $target = $user['school_slug'] === null
+                ? $this->router->url('platform.overview')
+                : $this->router->url('school.dashboard', ['school' => $user['school_slug']]);
+            return Response::redirect($target, $request);
         }
         return $next($request);
     }

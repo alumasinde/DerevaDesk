@@ -18,7 +18,7 @@ use App\Repositories\UserRepository;
  */
 final class Authenticate implements Middleware
 {
-    private const PASSWORD_ROUTES = ['account.password', 'account.password.update', 'logout'];
+    private const PASSWORD_ROUTES = ['account.password', 'account.password.update', 'platform.password', 'platform.password.update', 'logout'];
 
     public function __construct(
         private readonly Session $session,
@@ -44,7 +44,10 @@ final class Authenticate implements Middleware
         $this->log->userId = (int) $user['id'];
 
         if ((int) $user['must_change_password'] === 1 && !in_array($request->attribute('route_name'), self::PASSWORD_ROUTES, true)) {
-            return Response::redirect($this->router->url('account.password', ['school' => (string) $user['school_slug']]), $request);
+            $target = $user['school_slug'] === null
+                ? $this->router->url('platform.password')
+                : $this->router->url('account.password', ['school' => (string) $user['school_slug']]);
+            return Response::redirect($target, $request);
         }
         return $next($request);
     }

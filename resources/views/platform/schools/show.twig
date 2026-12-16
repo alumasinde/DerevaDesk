@@ -1,0 +1,176 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}{{ account.name }}{% endblock %}
+{% set errs = errors|default({}) %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: account.name, subtitle: account.plan_name ~ ' plan · /s/' ~ account.slug, back_href: path('platform.schools'), back_label: 'Schools'} %}
+  {% block actions %}
+    {% if can('platform.schools.update') %}{% include 'components/button.twig' with {label: 'Edit details', style: 'secondary', href: path('platform.schools.edit', {id: account.id})} only %}{% endif %}
+    {% if can('platform.schools.impersonate') %}
+      <form method="post" action="{{ path('platform.schools.support', {id: account.id}) }}" hx-boost="false">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/button.twig' with {label: 'Open as support (read-only)', style: 'secondary'} only %}
+      </form>
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+{% include 'components/form_errors.twig' %}
+
+{% if account.status_code == 'suspended' %}
+  <p class="mb-4 rounded-lg border border-danger-700 bg-danger-100 px-4 py-3 text-sm text-danger-800">
+    Suspended {{ account.suspended_at|local_date }}{% if account.suspension_reason %}: {{ account.suspension_reason }}{% endif %}.
+    {{ account.suspended_by_billing ? 'The billing job did this; paying the overdue invoice reopens the school.' : 'Platform staff did this.' }}
+  </p>
+{% endif %}
+
+<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="rounded-card border border-asphalt-200 bg-white p-4">
+    <p class="text-sm text-asphalt-600">Status</p>
+    <p class="mt-1">{% include 'platform/schools/_status.twig' with {code: account.status_code, name: account.status_name} only %}</p>
+    <p class="mt-1 text-xs text-asphalt-500">{% if account.status_code == 'trial' %}Trial until {{ account.trial_ends_on|local_date }}{% else %}Paid until {{ coveredUntil|local_date }}{% endif %}</p>
+  </div>
+  {% include 'components/stat.twig' with {label: 'Branches · cars', value: usage.branches ~ ' · ' ~ usage.vehicles} only %}
+  {% include 'components/stat.twig' with {label: 'Learners · staff', value: usage.learners ~ ' · ' ~ usage.users} only %}
+  {% if can('platform.invoices.view') or can('platform.sms_credit.view') %}
+    {% include 'components/stat.twig' with {label: 'SMS credit', value: credit|money} only %}
+  {% endif %}
+</div>
+
+<section class="mb-8 grid gap-1 text-sm">
+  <h2 class="mb-1 font-semibold">Contact</h2>
+  <p>School phone: {{ account.phone ? account.phone|phone : 'none' }}{% if account.email %} · {{ account.email }}{% endif %}</p>
+  {% if owner %}<p>Owner: {{ owner|person_name }}, {{ owner.phone|phone }}{% if owner.email %} · {{ owner.email }}{% endif %}</p>{% endif %}
+  <p class="text-asphalt-600">Joined {{ account.created_at|local_date }}</p>
+</section>
+
+<div class="grid gap-8 lg:grid-cols-2">
+  {% if can('platform.trials.extend') and not account.paid_until and account.status_code in ['trial', 'suspended'] %}
+  <section>
+    <h2 class="mb-2 font-semibold">Extend the trial</h2>
+    <form method="post" action="{{ path('platform.schools.trial', {id: account.id}) }}" class="flex flex-col gap-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/field.twig' with {name: 'trial_ends_on', label: 'New last day of the trial', type: 'date', required: true, min: today, value: old.trial_ends_on ?? '', errors: errs} only %}
+      {% include 'components/field.twig' with {name: 'trial_reason', label: 'Why', required: true, maxlength: 255, value: old.trial_reason ?? '', errors: errs} only %}
+      <div>{% include 'components/button.twig' with {label: 'Extend trial', style: 'secondary'} only %}</div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if can('platform.schools.change_plan') %}
+  <section>
+    <h2 class="mb-2 font-semibold">Plan</h2>
+    {% if errs.plan is defined %}<p class="mb-2 text-sm text-danger-700">{{ errs.plan }}</p>{% endif %}
+    <ul class="grid gap-2">
+      {% for p in plans %}
+        <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border {{ p.id == account.plan_id ? 'border-brand-600' : 'border-asphalt-200' }} bg-white p-3 text-sm">
+          <span><span class="font-medium">{{ p.name }}</span> · {{ p.price_per_branch|money }} a branch</span>
+          {% if p.id == account.plan_id %}
+            {% include 'components/badge.twig' with {label: 'Current', tone: 'brand'} only %}
+          {% elseif p.misfit %}
+            <span class="text-warning-800">{{ p.misfit }}</span>
+          {% else %}
+            <form method="post" action="{{ path('platform.schools.plan', {id: account.id}) }}">
+              <input type="hidden" name="_token" value="{{ csrf_token }}">
+              <input type="hidden" name="plan" value="{{ p.code }}">
+              {% include 'components/button.twig' with {label: 'Move here', style: 'secondary', size: 'sm', hx_confirm: 'Move ' ~ account.name ~ ' to the ' ~ p.name ~ ' plan? Features change now and the price from the next invoice.'} only %}
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if account.status_code == 'suspended' and can('platform.schools.reactivate') %}
+  <section>
+    <h2 class="mb-2 font-semibold">Reopen the school</h2>
+    <form method="post" action="{{ path('platform.schools.reactivate', {id: account.id}) }}" class="flex flex-col gap-3" hx-confirm="Reopen {{ account.name }}? Its staff get the whole app back.">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/field.twig' with {name: 'why', label: 'Why', required: true, maxlength: 255, value: old.why ?? '', errors: errs} only %}
+      <div>{% include 'components/button.twig' with {label: 'Reopen school'} only %}</div>
+    </form>
+  </section>
+  {% elseif account.status_code in ['trial', 'active'] and can('platform.schools.suspend') %}
+  <section>
+    <h2 class="mb-2 font-semibold">Suspend the school</h2>
+    <form method="post" action="{{ path('platform.schools.suspend', {id: account.id}) }}" class="flex flex-col gap-3" hx-confirm="Suspend {{ account.name }}? Its staff keep only the Subscription page and learner links stop working.">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/field.twig' with {name: 'suspend_reason', label: 'Reason the owner will see', required: true, maxlength: 255, value: old.suspend_reason ?? '', errors: errs} only %}
+      <div>{% include 'components/button.twig' with {label: 'Suspend school', style: 'danger'} only %}</div>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if can('platform.sms_credit.view') %}
+  <section>
+    <h2 class="mb-2 font-semibold">SMS credit</h2>
+    {% if can('platform.sms_credit.adjust') %}
+      <form method="post" action="{{ path('platform.schools.credit', {id: account.id}) }}" class="mb-3 flex flex-col gap-3">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/field.twig' with {name: 'amount', label: 'Add or take off', prefix: app.currency|default('KES'), required: true, inputmode: 'decimal', hint: 'Like 500 to add or -500 to take off.', value: old.amount ?? '', errors: errs} only %}
+        {% include 'components/field.twig' with {name: 'reason', label: 'Reason', required: true, maxlength: 255, value: old.reason ?? '', errors: errs} only %}
+        <div>{% include 'components/button.twig' with {label: 'Change credit', style: 'secondary'} only %}</div>
+      </form>
+    {% endif %}
+    {% if creditEntries is empty %}
+      <p class="text-sm text-asphalt-600">No credit changes yet.</p>
+    {% else %}
+      <ul class="grid gap-1 text-sm">
+        {% for c in creditEntries %}<li><span class="num">{{ c.amount|money }}</span> · {{ c.reason }}{% if c.invoice_no %} ({{ c.invoice_no }}){% endif %} · {{ c.created_at|local_date }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+{% if can('platform.invoices.view') %}
+<section class="mt-8">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-semibold">Invoices</h2>
+    {% if can('platform.invoices.issue') and account.plan_id %}
+      <form method="post" action="{{ path('platform.schools.invoice', {id: account.id}) }}" hx-confirm="Issue the next invoice for {{ account.name }} now? The owner gets it by SMS.">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/button.twig' with {label: 'Issue next invoice now', style: 'secondary', size: 'sm'} only %}
+      </form>
+    {% endif %}
+  </div>
+  {% embed 'components/table.twig' with {page: recent, url: 'platform.schools.show', params: {id: account.id}, empty_title: 'No invoices yet.'} %}
+    {% block head %}<th class="px-3 py-2">Invoice</th><th class="px-3 py-2">Period</th><th class="px-3 py-2">Due</th><th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Total</th>{% endblock %}
+    {% block row %}
+      <td class="px-3 py-2"><a class="num text-brand-600 hover:underline" href="{{ path('platform.invoices.show', {id: item.id}) }}">{{ item.invoice_no }}</a></td>
+      <td class="px-3 py-2">{{ item.period_start|local_date }} to {{ item.period_end|local_date }}</td>
+      <td class="px-3 py-2">{{ item.due_on|local_date }}</td>
+      <td class="px-3 py-2">{% include 'components/badge.twig' with {label: item.status_name, tone: item.status_code == 'paid' ? 'success' : (item.status_code == 'open' ? 'warning' : 'neutral')} only %}</td>
+      <td class="px-3 py-2 text-right">{% include 'components/money.twig' with {amount: item.total} only %}</td>
+    {% endblock %}
+  {% endembed %}
+</section>
+{% endif %}
+
+{% if can('platform.support.view') %}
+<section class="mt-8 max-w-2xl">
+  <h2 class="mb-2 font-semibold">Support notes</h2>
+  {% if can('platform.support.notes_manage') %}
+    <form method="post" action="{{ path('platform.schools.notes', {id: account.id}) }}" class="mb-3 flex flex-col gap-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/textarea.twig' with {name: 'body', label: 'New note', required: true, maxlength: 2000, value: old.body ?? '', errors: errs, hint: 'Only platform staff see these notes.'} only %}
+      <div>{% include 'components/button.twig' with {label: 'Add note', style: 'secondary'} only %}</div>
+    </form>
+  {% endif %}
+  {% if notes is empty %}
+    <p class="text-sm text-asphalt-600">No notes yet.</p>
+  {% else %}
+    <ul class="grid gap-2">
+      {% for n in notes %}
+        <li class="rounded-lg border border-asphalt-200 bg-white p-3 text-sm">
+          <p class="whitespace-pre-line">{{ n.body }}</p>
+          <p class="mt-1 flex items-center justify-between gap-2 text-asphalt-500">
+            <span>{{ n.first_name ? n|person_name : 'Unknown' }} · {{ n.created_at|local_datetime }}</span>
+            {% if can('platform.support.notes_manage') %}{% include 'components/confirm.twig' with {action: path('platform.notes.delete', {id: n.id}), label: 'Delete', message: 'Delete this note?', style: 'secondary'} %}{% endif %}
+          </p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

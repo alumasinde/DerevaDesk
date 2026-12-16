@@ -43,6 +43,18 @@ Schools pay to the platform's own M-Pesa shortcode, set in `.env` (`PLATFORM_MPE
 - Paying the overdue invoice reopens the school within a minute (the matcher job) when the billing job suspended it. A school suspended by platform staff stays suspended until they reactivate it.
 - Billing SMS still go out while a school is suspended; other SMS for it wait.
 
+## Platform portal
+
+Platform staff (users with no school) sign in on the same page and land on `/platform`. What each person sees follows their platform role; the three templates are in [Roles and permissions](11-roles-and-permissions.md).
+
+- **Overview:** schools by status, trials ending this week, overdue invoices, subscription payments waiting to be matched and the health of the app, M-Pesa callbacks and SMS.
+- **Schools:** search by name, phone or status. A school's page shows its plan, trial, paid-until date, SMS credit, recent invoices and support notes. From there staff edit the name and contacts, extend a trial (with a reason), change the plan, suspend or reactivate (with a reason), issue an invoice now, add or take away SMS credit, and keep support notes.
+- **Support view:** `platform.schools.impersonate` opens the school's own pages read-only, with a yellow bar that says so and ends the view. It sees only pages that need a view permission, never exports, money changes or settings forms, and every form is refused. The start and end are written to both the platform and the school audit log.
+- **Plans:** edit prices, limits and features. **Invoices:** filter by status, record a payment taken by hand (cash, bank, Paybill or Till with a reference) or void an invoice with a reason. **Payments:** subscription payments that came in without a matching invoice, to match to an invoice or dismiss with a note.
+- **Health:** each background job's last run and whether it is late, stuck SMS and M-Pesa callbacks, and the maintenance switch. **Audit log:** everything platform staff did.
+
+Every change on these pages needs its own permission and is written to the audit log.
+
 ## Settings in `.env`
 
 ```dotenv

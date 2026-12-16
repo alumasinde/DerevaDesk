@@ -1,0 +1,43 @@
+{% set errs = errors|default({}) %}
+{% embed 'components/table.twig' with {page: payments, url: 'platform.payments', params: {}, empty_title: showAll ? 'No payments yet.' : 'Nothing to review.', empty_text: showAll ? null : 'Every payment is on an invoice.'} %}
+  {% block head %}<th class="px-3 py-2">Received</th><th class="px-3 py-2">Receipt</th><th class="px-3 py-2">Paid by</th><th class="px-3 py-2">Account typed</th><th class="px-3 py-2 text-right">Amount</th><th class="px-3 py-2">Placed on</th>{% endblock %}
+  {% block row %}
+    <td class="whitespace-nowrap px-3 py-2">{{ (item.transaction_at ?: item.created_at)|local_datetime }}</td>
+    <td class="num px-3 py-2">{{ item.receipt ?: '-' }}</td>
+    <td class="px-3 py-2">{{ item.payer_name ?: '-' }}</td>
+    <td class="num px-3 py-2">{{ item.account_ref ?: '-' }}</td>
+    <td class="px-3 py-2 text-right">{% include 'components/money.twig' with {amount: item.amount} only %}</td>
+    <td class="px-3 py-2">
+      {% if item.invoice_no %}
+        <a class="num text-brand-600 hover:underline" href="{{ path('platform.invoices.show', {id: item.invoice_id}) }}">{{ item.invoice_no }}</a> · {{ item.school_name }}
+      {% elseif item.needs_review and can('platform.payments.match') %}
+        <div class="flex flex-col gap-2">
+          {% if failedId|default(0) == item.id %}
+            {% for key in ['invoice_no', 'note'] %}{% if errs[key] is defined %}<p class="text-sm text-danger-700">{{ errs[key] }}</p>{% endif %}{% endfor %}
+          {% endif %}
+          <form method="post" action="{{ path('platform.payments.match', {id: item.id}) }}" class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            <label class="sr-only" for="inv-{{ item.id }}">Invoice number</label>
+            <input id="inv-{{ item.id }}" name="invoice_no" required placeholder="Invoice number" class="num min-h-11 w-36 rounded-lg border border-asphalt-300 px-3">
+            <input type="hidden" name="note" value="">
+            {% include 'components/button.twig' with {label: 'Place', size: 'sm'} only %}
+          </form>
+          <form method="post" action="{{ path('platform.payments.dismiss', {id: item.id}) }}" class="flex flex-wrap items-end gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            <label class="sr-only" for="note-{{ item.id }}">Why set aside</label>
+            <input id="note-{{ item.id }}" name="note" required placeholder="Why set aside" class="min-h-11 w-36 rounded-lg border border-asphalt-300 px-3">
+            {% include 'components/button.twig' with {label: 'Set aside', style: 'secondary', size: 'sm'} only %}
+          </form>
+        </div>
+      {% elseif item.needs_review %}
+        {% include 'components/badge.twig' with {label: 'To review', tone: 'warning'} only %}
+      {% elseif item.review_note %}
+        Set aside: {{ item.review_note }}
+      {% elseif item.is_duplicate %}
+        Repeat of an earlier callback
+      {% else %}
+        -
+      {% endif %}
+    </td>
+  {% endblock %}
+{% endembed %}

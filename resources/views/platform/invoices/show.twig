@@ -1,0 +1,64 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Invoice {{ invoice.invoice_no }}{% endblock %}
+{% set errs = errors|default({}) %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Invoice ' ~ invoice.invoice_no, subtitle: invoice.school_name ~ ' · ' ~ invoice.period_start|local_date ~ ' to ' ~ invoice.period_end|local_date, back_href: path('platform.invoices'), back_label: 'Invoices'} %}{% endembed %}
+{% include 'components/form_errors.twig' %}
+<article class="mb-6 max-w-2xl rounded-card border border-asphalt-200 bg-white p-6">
+  <p class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+    {% include 'components/badge.twig' with {label: invoice.status_name, tone: invoice.status_code == 'paid' ? 'success' : (invoice.status_code == 'open' ? 'warning' : 'neutral')} only %}
+    <span>{{ invoice.plan_name }} plan</span>
+    {% if can('platform.schools.view') %}<a class="text-brand-600 hover:underline" href="{{ path('platform.schools.show', {id: invoice.school_id}) }}">Open {{ invoice.school_name }}</a>{% endif %}
+  </p>
+  <table class="w-full text-left text-sm">
+    <thead class="text-asphalt-600"><tr><th class="py-1">Item</th><th class="py-1 text-right">Qty</th><th class="py-1 text-right">Amount</th></tr></thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for l in lines %}<tr><td class="py-2">{{ l.description }}</td><td class="num py-2 text-right">{{ l.quantity + 0 }}</td><td class="py-2 text-right">{% include 'components/money.twig' with {amount: l.amount} only %}</td></tr>{% endfor %}
+    </tbody>
+    <tfoot class="border-t border-asphalt-300 font-semibold">
+      <tr><td class="py-2" colspan="2">Total</td><td class="py-2 text-right">{% include 'components/money.twig' with {amount: invoice.total} only %}</td></tr>
+      <tr><td class="py-1 font-normal" colspan="2">Paid</td><td class="num py-1 text-right font-normal">{{ invoice.amount_paid|money }}</td></tr>
+    </tfoot>
+  </table>
+  <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+    <dt class="text-asphalt-600">Issued</dt><dd>{{ invoice.issued_at|local_date }}</dd>
+    <dt class="text-asphalt-600">Due</dt><dd>{{ invoice.due_on|local_date }}</dd>
+    {% if invoice.paid_at %}<dt class="text-asphalt-600">Paid</dt><dd>{{ invoice.paid_at|local_datetime }}</dd>{% endif %}
+    {% if invoice.void_reason %}<dt class="text-asphalt-600">Void</dt><dd>{{ invoice.void_reason }}</dd>{% endif %}
+  </dl>
+  {% if paid is not empty %}
+    <h2 class="mt-4 font-semibold">Payments</h2>
+    <ul class="mt-1 grid gap-1 text-sm">
+      {% for p in paid %}<li><span class="num">{{ p.amount|money }}</span> by {{ p.method_name }}{% if p.mpesa_receipt %} ({{ p.mpesa_receipt }}){% elseif p.reference %} ({{ p.reference }}){% endif %}, {{ p.paid_at|local_datetime }}{% if p.note %} · {{ p.note }}{% endif %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+</article>
+
+{% if invoice.status_code == 'open' %}
+<div class="grid max-w-4xl gap-8 md:grid-cols-2">
+  {% if can('platform.invoices.record_payment') %}
+  <section>
+    <h2 class="mb-2 font-semibold">Record a payment ({{ balance|money }} left)</h2>
+    <form method="post" action="{{ path('platform.invoices.pay', {id: invoice.id}) }}" class="flex flex-col gap-3">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/select.twig' with {name: 'payment_method_id', label: 'How it was paid', required: true, placeholder: 'Choose', options: methodOptions, value: old.payment_method_id ?? '', errors: errs} only %}
+      {% include 'components/field.twig' with {name: 'amount', label: 'Amount', prefix: 'KES', inputmode: 'decimal', required: true, value: old.amount ?? '', errors: errs} only %}
+      {% include 'components/field.twig' with {name: 'reference', label: 'M-Pesa receipt or bank reference', maxlength: 100, value: old.reference ?? '', errors: errs} only %}
+      {% include 'components/field.twig' with {name: 'note', label: 'Note', maxlength: 255, value: old.note ?? '', errors: errs} only %}
+      <div>{% include 'components/button.twig' with {label: 'Record payment'} only %}</div>
+    </form>
+  </section>
+  {% endif %}
+  {% if can('platform.invoices.void') and invoice.amount_paid == 0 %}
+  <section>
+    <h2 class="mb-2 font-semibold">Void the invoice</h2>
+    <form method="post" action="{{ path('platform.invoices.void', {id: invoice.id}) }}" class="flex flex-col gap-3" hx-confirm="Void {{ invoice.invoice_no }}? The school no longer owes it, and the billing job bills the month again.">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/field.twig' with {name: 'reason', label: 'Why', required: true, maxlength: 255, value: old.reason ?? '', errors: errs} only %}
+      <div>{% include 'components/button.twig' with {label: 'Void invoice', style: 'danger'} only %}</div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

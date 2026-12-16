@@ -70,4 +70,19 @@ final class PermissionRepository extends Repository
         );
         return array_map(static fn (array $r): array => ['code' => (string) $r['code'], 'branch_id' => $r['branch_id'] === null ? null : (int) $r['branch_id']], $rows);
     }
+
+    /**
+     * What platform support can see when they open a school: the non-sensitive school
+     * permissions that only read (codes whose action has "view" in it, and the reports).
+     *
+     * @return list<string>
+     */
+    public function supportViewCodes(): array
+    {
+        $codes = array_column($this->db->all('SELECT code FROM permissions WHERE is_platform = 0 AND is_sensitive = 0 AND deleted_at IS NULL'), 'code');
+        return array_values(array_filter($codes, static function (string $code): bool {
+            $action = substr($code, (int) strrpos($code, '.') + 1);
+            return str_contains($action, 'view') || (str_starts_with($code, 'reports.') && $action !== 'export');
+        }));
+    }
 }

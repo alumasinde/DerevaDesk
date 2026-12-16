@@ -1,0 +1,54 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Overview'} %}{% endembed %}
+
+<div class="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  {% include 'components/stat.twig' with {label: 'Schools on trial', value: counts.trial ?? 0} only %}
+  {% include 'components/stat.twig' with {label: 'Paying schools', value: counts.active ?? 0} only %}
+  {% include 'components/stat.twig' with {label: 'Suspended', value: counts.suspended ?? 0, tone: (counts.suspended ?? 0) > 0 ? 'danger' : 'default'} only %}
+  {% include 'components/stat.twig' with {label: 'Closed', value: counts.cancelled ?? 0} only %}
+</div>
+
+{% if can('platform.invoices.view') %}
+<div class="mb-6 grid gap-3 sm:grid-cols-3">
+  {% include 'components/stat.twig' with {label: 'Open invoices', value: invoiceSummary.open_count, hint: invoiceSummary.open_total|money ~ ' still to pay'} only %}
+  {% include 'components/stat.twig' with {label: 'Past their due date', value: invoiceSummary.overdue_count, tone: invoiceSummary.overdue_count > 0 ? 'danger' : 'default'} only %}
+  {% include 'components/stat.twig' with {label: 'Collected this month', value: collected|money} only %}
+</div>
+{% if toReview > 0 %}
+  <p class="mb-6 rounded-lg border border-warning-700 bg-warning-100 px-4 py-2 text-sm text-warning-800">{{ toReview }} subscription {{ toReview == 1 ? 'payment needs' : 'payments need' }} placing by hand. <a class="font-medium underline" href="{{ path('platform.payments') }}">Open payments</a></p>
+{% endif %}
+{% endif %}
+
+{% if can('platform.schools.view') %}
+<section class="mb-8">
+  <h2 class="mb-2 font-semibold">Trials ending in the next 7 days</h2>
+  {% if trials is empty %}
+    <p class="text-sm text-asphalt-600">None.</p>
+  {% else %}
+    <ul class="grid gap-2">
+      {% for s in trials %}
+        <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-asphalt-200 bg-white p-3 text-sm">
+          <a class="font-medium text-brand-600 hover:underline" href="{{ path('platform.schools.show', {id: s.id}) }}">{{ s.name }}</a>
+          <span>{{ s.plan_name }} · ends {{ s.trial_ends_on|local_date }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+{% endif %}
+
+<section>
+  <h2 class="mb-2 font-semibold">System</h2>
+  <ul class="grid gap-2 sm:grid-cols-3">
+    {% for key, c in components %}
+      <li class="rounded-lg border border-asphalt-200 bg-white p-3 text-sm">
+        <p class="mb-1 flex items-center justify-between gap-2 font-medium">{{ {app: 'App', mpesa: 'M-Pesa payments', sms: 'SMS sending'}[key] }} {% include 'platform/_level.twig' with {level: c.level} only %}</p>
+        <p class="text-asphalt-600">{{ c.detail }}</p>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if can('platform.health.view') %}<p class="mt-2 text-sm"><a class="text-brand-600 hover:underline" href="{{ path('platform.health') }}">See system health</a></p>{% endif %}
+</section>
+{% endblock %}

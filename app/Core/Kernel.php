@@ -21,6 +21,7 @@ final class Kernel
         'guest' => \App\Middleware\RedirectIfAuthenticated::class,
         'tenant' => \App\Middleware\ResolveTenant::class,
         'learner_tenant' => \App\Middleware\ResolveLearnerTenant::class,
+        'platform' => \App\Middleware\RequirePlatform::class,
         'can' => \App\Middleware\RequirePermission::class,
         'throttle' => \App\Middleware\RateLimit::class,
         'csrf' => \App\Middleware\VerifyCsrfToken::class,
@@ -108,11 +109,11 @@ final class Kernel
 
     private function dispatch(Request $request, Container $container): Response
     {
-        if (is_file($this->basePath . '/storage/maintenance')) {
-            throw new HttpException(503, '', ['Retry-After' => '120']);
-        }
         $methodNotAllowed = false;
         $match = $this->router->match($request->method, $request->path, $methodNotAllowed);
+        if (is_file($this->basePath . '/storage/maintenance') && !self::openInMaintenance($match['route']['name'] ?? null)) {
+            throw new HttpException(503, '', ['Retry-After' => '120']);
+        }
         if ($match === null) {
             throw $methodNotAllowed ? new HttpException(405) : HttpException::notFound();
         }
@@ -141,6 +142,21 @@ final class Kernel
             $core,
         );
         return $pipeline($request);
+    }
+
+    /**
+     * Maintenance mode (storage/maintenance, switched from the platform portal) closes the
+     * school and learner pages. The platform portal, signing in and out, the M-Pesa callbacks
+     * (so no payment is lost), /health and the status page stay open.
+     */
+    public static function openInMaintenance(?string $routeName): bool
+    {
+        if ($routeName === null) {
+            return false;
+        }
+        return in_array($routeName, ['login', 'login.submit', 'logout', 'health', 'status', 'status.json'], true)
+            || str_starts_with($routeName, 'platform.')
+            || str_starts_with($routeName, 'hooks.');
     }
 
     public function renderError(Throwable $e, Request $request, Container $container): Response

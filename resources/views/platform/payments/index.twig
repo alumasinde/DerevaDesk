@@ -1,0 +1,11 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Subscription payments', subtitle: showAll ? 'Every M-Pesa payment to the platform shortcode, newest first.' : 'Payments the matcher could not place on an invoice. Place each one or set it aside.'} %}
+  {% block actions %}
+    {% include 'components/button.twig' with {label: showAll ? 'Only those to review' : 'Show all payments', style: 'secondary', href: showAll ? path('platform.payments') : path('platform.payments') ~ '?show=all'} only %}
+  {% endblock %}
+{% endembed %}
+{% include 'components/form_errors.twig' %}
+<div id="results">{% include 'platform/payments/_table.twig' %}</div>
+{% endblock %}

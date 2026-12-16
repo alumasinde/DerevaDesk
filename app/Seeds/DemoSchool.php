@@ -109,11 +109,28 @@ final class DemoSchool
         }
 
         $this->fleet($created, $secondBranch, $enrolled);
+        $this->platformStaff();
 
         return sprintf(
-            "Demo school ready at /s/%s/app. Sign in with phone %s, accounts clerk %s or instructor %s, password %s.",
-            self::SLUG, self::OWNER_PHONE, '0700000003', '0700000004', self::PASSWORD,
+            "Demo school ready at /s/%s/app. Sign in with phone %s, accounts clerk %s or instructor %s, password %s.\n"
+            . "Demo platform staff at /platform: admin %s, support %s, billing %s, same password.",
+            self::SLUG, self::OWNER_PHONE, '0700000003', '0700000004', self::PASSWORD, '0700000090', '0700000091', '0700000092',
         );
+    }
+
+    /** Demo platform staff, one for each platform role template. */
+    private function platformStaff(): void
+    {
+        $platform = $this->container->get(\App\Services\PlatformService::class);
+        foreach ([['Demo', 'Admin', '0700000090', 'platform_admin'], ['Demo', 'Support', '0700000091', 'platform_support'], ['Demo', 'Billing', '0700000092', 'platform_billing']] as [$first, $last, $phone, $role]) {
+            if ($this->container->get(UserRepository::class)->phoneTakenAcrossSchools(\App\Support\Phone::normalise($phone) ?? $phone)) {
+                continue;
+            }
+            $platform->createStaff([
+                'first_name' => $first, 'last_name' => $last, 'phone' => $phone, 'email' => strtolower($last) . '@platform.demo.invalid',
+                'password' => self::PASSWORD, 'role' => $role, 'temporary' => false,
+            ]);
+        }
     }
 
     /**

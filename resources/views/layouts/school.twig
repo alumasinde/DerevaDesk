@@ -23,6 +23,15 @@
   {key: 'subscription', label: 'Subscription', route: 'subscription.show', perm: 'subscription.view'},
 ] %}
 {% block body %}
+{% if school.support_view|default(false) %}
+<div class="no-print flex flex-wrap items-center justify-center gap-3 bg-lane-400 px-4 py-2 text-sm text-asphalt-900">
+  <span>You're viewing {{ school.name }} as {{ app.name }} support. It's read-only.</span>
+  <form method="post" action="{{ path('platform.support.end') }}" hx-boost="false">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <button class="min-h-9 rounded-lg bg-asphalt-900 px-3 font-medium text-white hover:bg-asphalt-700">End support view</button>
+  </form>
+</div>
+{% endif %}
 <header class="no-print sticky top-0 z-30 bg-asphalt-800 text-white">
   <div class="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
     <button type="button" class="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-asphalt-700 lg:hidden" data-toggle="side-nav" aria-controls="side-nav" aria-expanded="false" aria-label="Menu">
@@ -33,7 +42,7 @@
       <span class="truncate">{{ school.name }}</span>
     </a>
     <div class="ml-auto flex items-center gap-1 text-sm">
-      <a href="{{ path('account.password', {school: school.slug}) }}" class="hidden rounded-lg px-3 py-2 hover:bg-asphalt-700 sm:inline">{{ user|person_short }}</a>
+      {% if not school.support_view|default(false) %}<a href="{{ path('account.password', {school: school.slug}) }}" class="hidden rounded-lg px-3 py-2 hover:bg-asphalt-700 sm:inline">{{ user|person_short }}</a>{% endif %}
       <form method="post" action="{{ path('logout') }}" hx-boost="false">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <button class="min-h-11 rounded-lg px-3 hover:bg-asphalt-700">Log out</button>

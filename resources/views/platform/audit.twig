@@ -1,0 +1,16 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Platform audit log', subtitle: 'What platform staff did, newest first. Each school also sees support changes in its own log.'} %}{% endembed %}
+<div id="results">
+{% embed 'components/table.twig' with {page: entries, url: 'platform.audit', params: {}, empty_title: 'Nothing logged yet.'} %}
+  {% block head %}<th class="px-3 py-2">When</th><th class="px-3 py-2">Who</th><th class="px-3 py-2">What</th><th class="px-3 py-2">Details</th>{% endblock %}
+  {% block row %}
+    <td class="whitespace-nowrap px-3 py-2">{{ item.at|local_datetime }}</td>
+    <td class="px-3 py-2">{{ item.first_name ? item|person_name : 'System' }}</td>
+    <td class="px-3 py-2">{{ item.action_name }} {{ item.subject_type|replace({'_': ' '}) }}{% if item.subject_id %} #{{ item.subject_id }}{% endif %}</td>
+    <td class="max-w-md break-words px-3 py-2 text-asphalt-600">{{ item.details }}</td>
+  {% endblock %}
+{% endembed %}
+</div>
+{% endblock %}

@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Auth;
+use App\Core\Request;
+use App\Core\Response;
+use App\Core\Router;
+use App\Core\ValidationException;
+use App\Repositories\InvoiceRepository;
+use App\Repositories\LookupRepository;
+use App\Repositories\PlanRepository;
+use App\Repositories\PlatformRepository;
+use App\Repositories\SchoolRepository;
+use App\Services\BillingService;
+use App\Services\PlanService;
+use App\Services\PlatformService;
+
+/** Schools in the platform portal: the list, one school's page and what staff can do to it. */
+final class PlatformSchoolController
+{
+    public function __construct(
+        private readonly Page $page,
+        private readonly Auth $auth,
+        private readonly Router $router,
+        private readonly SchoolRepository $schools,
+        private readonly InvoiceRepository $invoices,
+        private readonly PlanRepository $plans,
+        private readonly PlatformRepository $platform,
+        private readonly LookupRepository $lookups,
+        private readonly PlatformService $service,
+        private readonly BillingService $billing,
+        private readonly PlanService $planService,
+    ) {
+    }
+
+    public function index(Request $request): Response
+    {
+        $filters = ['q' => $request->string('q'), 'status' => $request->string('status'), 'plan' => $request->string('plan')];
+        $statuses = array_map(static fn (array $r): array => ['value' => $r['code'], 'label' => $r['name']], $this->lookups->all('school_statuses'));
+        $plans = array_map(static fn (array $p): array => ['value' => $p['code'], 'label' => $p['name']], $this->plans->all(false));
+        return $this->page->render('platform/schools/index.twig', [
+            'schools' => $this->schools->listAcrossSchoolsForPlatform($filters, $request->int('page', 1)),
+            'statusOptions' => $statuses,
+            'planOptions' => $plans,
+            'nav' => 'schools',
+        ], ['results' => 'platform/schools/_table.twig']);
+    }
+
+    public function show(Request $request): Response
+    {
+        return $this->page->render('platform/schools/show.twig', $this->data($request->routeInt('id')));
+    }
+
+    public function edit(Request $request): Response
+    {
+        return $this->page->render('platform/schools/edit.twig', ['account' => $this->service->school($request->routeInt('id')), 'nav' => 'schools']);
+    }
+
+    public function update(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->service->updateSchool($id, $request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'platform/schools/edit.twig', ['account' => $this->service->school($id), 'nav' => 'schools'], $e);
+        }
+        return $this->page->redirect($request, 'platform.schools.show', ['id' => $id], 'School details saved.');
+    }
+
+    public function extendTrial(Request $request): Response
+    {
+        return $this->act($request, fn (int $id): string => 'Trial now ends on ' . date('j M Y', (int) strtotime($this->service->extendTrial($id, $request->body))) . '.');
+    }
+
+    public function changePlan(Request $request): Response
+    {
+        return $this->act($request, fn (int $id): string => 'Moved to the ' . $this->planService->changeForSchool($id, $request->string('plan'))['name'] . ' plan.');
+    }
+
+    public function suspend(Request $request): Response
+    {
+        return $this->act($request, function (int $id) use ($request): string {
+            $this->service->suspend($id, $request->string('suspend_reason'));
+            return 'School suspended. Its staff now see only the Subscription page.';
+        });
+    }
+
+    public function reactivate(Request $request): Response
+    {
+        return $this->act($request, function (int $id) use ($request): string {
+            $this->service->reactivate($id, $request->string('why'));
+            return 'School reopened.';
+        });
+    }
+
+    public function issueInvoice(Request $request): Response
+    {
+        return $this->act($request, fn (int $id): string => 'Invoice ' . $this->billing->invoiceNumber($this->billing->issueNow($id)) . ' issued and sent to the owner by SMS.');
+    }
+
+    public function adjustCredit(Request $request): Response
+    {
+        return $this->act($request, function (int $id) use ($request): string {
+            $this->billing->adjustCredit($id, $request->body);
+            return 'SMS credit changed.';
+        });
+    }
+
+    public function addNote(Request $request): Response
+    {
+        return $this->act($request, function (int $id) use ($request): string {
+            $this->service->addNote($id, $request->string('body'));
+            return 'Note added.';
+        });
+    }
+
+    public function deleteNote(Request $request): Response
+    {
+        $schoolId = $this->service->deleteNote($request->routeInt('id'));
+        return $this->page->redirect($request, 'platform.schools.show', ['id' => $schoolId], 'Note deleted.');
+    }
+
+    /** Opens the school read-only, as its staff see it. */
+    public function support(Request $request): Response
+    {
+        $slug = $this->service->startSupportView($request->routeInt('id'));
+        return Response::hardRedirect($this->router->url('school.dashboard', ['school' => $slug]), $request);
+    }
+
+    /** Runs one action on the school, then back to its page with a toast, or the page again with the errors. */
+    private function act(Request $request, callable $action): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $message = $action($id);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'platform/schools/show.twig', $this->data($id), $e);
+        }
+        return $this->page->redirect($request, 'platform.schools.show', ['id' => $id], $message);
+    }
+
+    /** @return array<string, mixed> */
+    private function data(int $id): array
+    {
+        $school = $this->service->school($id);
+        $usage = $this->schools->usageAcrossSchools($id);
+        $canBilling = $this->auth->canAny('platform.invoices.view', 'platform.sms_credit.view');
+        return [
+            'account' => $school,
+            'usage' => $usage,
+            'owner' => $this->schools->ownerAcrossSchools($id),
+            'coveredUntil' => BillingService::coveredUntil($school),
+            'open' => $this->auth->can('platform.invoices.view') ? $this->invoices->openForSchoolAcrossSchools($id) : [],
+            'recent' => $this->auth->can('platform.invoices.view') ? $this->invoices->listAcrossSchools(['school' => $id], 1) : null,
+            'credit' => $canBilling ? $this->invoices->creditBalanceAcrossSchools($id) : '0',
+            'creditEntries' => $this->auth->can('platform.sms_credit.view') ? $this->invoices->creditEntriesAcrossSchools($id, 10) : [],
+            'notes' => $this->auth->can('platform.support.view') ? $this->platform->notes($id) : [],
+            'plans' => array_map(static fn (array $p): array => $p + ['misfit' => PlanService::misfit($p, $usage)], $this->planService->choices()),
+            'today' => $this->billing->today(),
+            'nav' => 'schools',
+        ];
+    }
+}

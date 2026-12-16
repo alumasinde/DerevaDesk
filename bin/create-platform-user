@@ -1,0 +1,54 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Adds a platform staff account (no school) for the platform portal at /platform.
+//
+//   bin/create-platform-user --first=Jane --last=Doe --phone=0712345678 [--middle=...] [--email=...] [--role=platform_admin]
+// Roles: platform_admin (everything), platform_support, platform_billing (docs/11-roles-and-permissions.md).
+// The temporary password is asked for on the terminal (or PLATFORM_USER_PASSWORD); they choose their own at first sign-in.
+
+use App\Core\ValidationException;
+use App\Services\PlatformService;
+
+$options = getopt('', ['first:', 'middle:', 'last:', 'phone:', 'email:', 'role:']);
+foreach (['first', 'last', 'phone'] as $required) {
+    if (!isset($options[$required]) || !is_string($options[$required]) || $options[$required] === '') {
+        fwrite(STDERR, "Missing --{$required}. See the comment at the top of bin/create-platform-user.\n");
+        exit(1);
+    }
+}
+
+$password = getenv('PLATFORM_USER_PASSWORD') ?: '';
+if ($password === '') {
+    fwrite(STDOUT, 'Temporary password (at least 10 characters): ');
+    if (function_exists('shell_exec') && stream_isatty(STDIN)) {
+        shell_exec('stty -echo');
+    }
+    $password = trim((string) fgets(STDIN));
+    if (function_exists('shell_exec') && stream_isatty(STDIN)) {
+        shell_exec('stty echo');
+    }
+    fwrite(STDOUT, "\n");
+}
+
+$makeContainer = require __DIR__ . '/console.php';
+$container = $makeContainer();
+try {
+    $container->get(PlatformService::class)->createStaff([
+        'first_name' => $options['first'],
+        'middle_name' => $options['middle'] ?? null,
+        'last_name' => $options['last'],
+        'phone' => $options['phone'],
+        'email' => $options['email'] ?? null,
+        'password' => $password,
+        'role' => $options['role'] ?? 'platform_admin',
+    ]);
+} catch (ValidationException $e) {
+    foreach ($e->errors as $field => $message) {
+        fwrite(STDERR, "{$field}: {$message}\n");
+    }
+    exit(1);
+}
+echo "Platform account created. They log in at /login, choose their own password, and land on /platform\n";

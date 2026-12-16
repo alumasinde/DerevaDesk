@@ -1,0 +1,2 @@
+{# A school's status as a badge. Options: code, name. #}
+{% include 'components/badge.twig' with {label: name, tone: {trial: 'info', active: 'success', suspended: 'danger', cancelled: 'neutral'}[code] ?? 'neutral'} only %}

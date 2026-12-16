@@ -1,0 +1,25 @@
+{% extends 'layouts/platform.twig' %}
+{% block title %}Edit {{ plan.name }}{% endblock %}
+{% set errs = errors|default({}) %}
+{% set posted = old is defined and old is not empty %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Edit the ' ~ plan.name ~ ' plan', back_href: path('platform.plans'), back_label: 'Plans'} %}{% endembed %}
+<form method="post" action="{{ path('platform.plans.update', {id: plan.id}) }}" class="flex max-w-md flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'name', label: 'Name', required: true, maxlength: 100, value: old.name ?? plan.name, errors: errs} only %}
+  {% include 'components/field.twig' with {name: 'description', label: 'Description', maxlength: 255, value: old.description ?? plan.description, errors: errs} only %}
+  {% include 'components/field.twig' with {name: 'price_per_branch', label: 'Price for each branch, each month', prefix: 'KES', inputmode: 'decimal', required: true, value: old.price_per_branch ?? (plan.price_per_branch + 0), errors: errs} only %}
+  {% include 'components/field.twig' with {name: 'max_branches', label: 'Most branches', type: 'number', min: 1, value: old.max_branches ?? plan.max_branches, hint: 'Leave empty for any number.', errors: errs} only %}
+  {% include 'components/field.twig' with {name: 'max_vehicles', label: 'Most cars', type: 'number', min: 1, value: old.max_vehicles ?? plan.max_vehicles, hint: 'Leave empty for any number.', errors: errs} only %}
+  <fieldset class="flex flex-col">
+    <legend class="text-sm font-medium text-asphalt-700">Features</legend>
+    {% include 'components/checkbox.twig' with {name: 'has_compliance', label: 'Compliance alerts', checked: posted ? old.has_compliance is defined : plan.has_compliance} only %}
+    {% include 'components/checkbox.twig' with {name: 'has_reports', label: 'Reports', checked: posted ? old.has_reports is defined : plan.has_reports} only %}
+    {% include 'components/checkbox.twig' with {name: 'has_owner_dashboard', label: 'Owner dashboard across branches', checked: posted ? old.has_owner_dashboard is defined : plan.has_owner_dashboard} only %}
+    {% include 'components/checkbox.twig' with {name: 'is_active', label: 'Offered to schools', hint: 'Schools already on it keep it when this is off.', checked: posted ? old.is_active is defined : plan.is_active} only %}
+  </fieldset>
+  <p class="text-sm text-asphalt-600">Turning a feature off takes it away from every school on this plan at once.</p>
+  <div>{% include 'components/button.twig' with {label: 'Save plan', hx_confirm: 'Save the plan? It changes features for every school on it now, and the price on their next invoice.'} only %}</div>
+</form>
+{% endblock %}
