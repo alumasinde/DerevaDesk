@@ -1,0 +1,2 @@
+{# Phone input: Kenyan mobile, stored as 2547..., shown as 0712 345 678. Same options as field. #}
+{% include 'components/field.twig' with {type: 'tel', inputmode: 'tel', autocomplete: 'tel', placeholder: '0712 345 678', value: value|default('')|phone} %}

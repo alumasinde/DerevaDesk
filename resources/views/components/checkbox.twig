@@ -1,0 +1,10 @@
+{# Checkbox with label. Options: name, label, checked (bool), value (default 1), hint, warning (bool: sensitive). #}
+<label class="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg py-2">
+  <input type="checkbox" name="{{ name }}" value="{{ value|default('1') }}" {{ checked|default(false) ? 'checked' }} {{ disabled|default(false) ? 'disabled' }}
+         class="mt-1 h-5 w-5 shrink-0 rounded border-asphalt-300 accent-brand-600">
+  <span class="text-sm">
+    <span class="font-medium text-asphalt-800">{{ label }}</span>
+    {% if warning|default(false) %}<span class="ml-1 rounded bg-warning-100 px-1.5 py-0.5 text-xs font-medium text-warning-800">Sensitive</span>{% endif %}
+    {% if hint is defined and hint %}<span class="block text-asphalt-500">{{ hint }}</span>{% endif %}
+  </span>
+</label>

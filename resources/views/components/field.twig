@@ -1,0 +1,21 @@
+{#
+  Text-like input with label, hint and inline error. Options:
+    name, label (required); type (text|email|password|number|date|tel, default text)
+    value, hint, required (bool), autocomplete, inputmode, placeholder, prefix (e.g. KES), maxlength
+    errors (hash of field => message), min, max, step, autofocus (bool)
+  Review note: `extra|raw` only joins attributes built here from escaped values.
+#}
+{% set id = 'f-' ~ name|replace({'[': '-', ']': ''}) %}
+{% set error = (errors|default({}))[name] ?? null %}
+{% set extra %}{% if required|default(false) %} required{% endif %}{% if autocomplete is defined %} autocomplete="{{ autocomplete }}"{% endif %}{% if inputmode is defined %} inputmode="{{ inputmode }}"{% endif %}{% if placeholder is defined %} placeholder="{{ placeholder }}"{% endif %}{% if maxlength is defined %} maxlength="{{ maxlength }}"{% endif %}{% if min is defined %} min="{{ min }}"{% endif %}{% if max is defined %} max="{{ max }}"{% endif %}{% if step is defined %} step="{{ step }}"{% endif %}{% if autofocus|default(false) %} autofocus{% endif %}{% if hint is defined %} aria-describedby="{{ id }}-hint"{% endif %}{% endset %}
+<div class="flex flex-col gap-1">
+  <label for="{{ id }}" class="text-sm font-medium text-asphalt-700">{{ label }}{% if not required|default(false) %} <span class="font-normal text-asphalt-500">(optional)</span>{% endif %}</label>
+  <div class="flex rounded-lg border {{ error ? 'border-danger-700' : 'border-asphalt-300' }} bg-white focus-within:ring-2 focus-within:ring-brand-600">
+    {% if prefix is defined %}<span class="flex items-center border-r border-asphalt-200 px-3 text-sm text-asphalt-600">{{ prefix }}</span>{% endif %}
+    <input id="{{ id }}" name="{{ name }}" type="{{ type|default('text') }}" value="{{ value|default('') }}"
+           class="num min-h-11 w-full rounded-lg bg-transparent px-3 text-base outline-none"
+           {% if error %}aria-invalid="true" aria-errormessage="{{ id }}-error"{% endif %}{{ extra|raw }}>
+  </div>
+  {% if hint is defined %}<p id="{{ id }}-hint" class="text-sm text-asphalt-500">{{ hint }}</p>{% endif %}
+  {% if error %}<p id="{{ id }}-error" class="text-sm text-danger-700">{{ error }}</p>{% endif %}
+</div>

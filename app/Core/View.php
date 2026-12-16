@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Core;
+
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
+
+/** Renders Twig pages and HTMX fragments with the request context every layout needs. */
+final class View
+{
+    public function __construct(
+        private readonly Environment $twig,
+        private readonly Request $request,
+        private readonly Session $session,
+        private readonly Csrf $csrf,
+        private readonly Auth $auth,
+        private readonly TenantContext $tenant,
+    ) {
+    }
+
+    public static function environment(Config $config, Router $router, string $basePath): Environment
+    {
+        $twig = new Environment(new FilesystemLoader($basePath . '/resources/views'), [
+            'cache' => $config->isProduction() ? $basePath . '/storage/cache/twig' : false,
+            'strict_variables' => !$config->isProduction(),
+            'autoescape' => 'html',
+        ]);
+        $identity = $config->identity();
+        $twig->addExtension(new TwigExtension($router, $basePath . '/public', $identity['timezone'], $identity['currency']));
+        $twig->addGlobal('app', $identity);
+        return $twig;
+    }
+
+    /** @param array<string, mixed> $data */
+    public function render(string $template, array $data = []): string
+    {
+        return $this->twig->render($template, $data + $this->context(true));
+    }
+
+    /** @param array<string, mixed> $data */
+    public function fragment(string $template, array $data = []): string
+    {
+        return $this->twig->render($template, $data + $this->context(false));
+    }
+
+    /**
+     * Full page, or only the fragment when HTMX targets the fragment's container.
+     *
+     * @param array<string, mixed> $data
+     * @param array<string, string> $fragments target id => fragment template
+     */
+    public function page(string $template, array $data = [], array $fragments = [], int $status = 200): Response
+    {
+        $target = $this->request->htmxTarget();
+        if ($target !== null && isset($fragments[$target])) {
+            return Response::html($this->fragment($fragments[$target], $data), $status);
+        }
+        return Response::html($this->render($template, $data), $status)->withHeader('Vary', 'HX-Request, HX-Target');
+    }
+
+    /** @return array<string, mixed> */
+    private function context(bool $withFlashes): array
+    {
+        return [
+            'request' => $this->request,
+            'query' => $this->request->query,
+            'csrf_token' => $this->csrf->token(),
+            'flashes' => $withFlashes ? $this->session->takeFlashes() : [],
+            'auth' => $this->auth,
+            'user' => $this->auth->user(),
+            'school' => $this->tenant->has() ? $this->tenant->school() : null,
+            'errors' => [],
+            'old' => [],
+        ];
+    }
+}

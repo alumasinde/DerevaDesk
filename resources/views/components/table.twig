@@ -1,0 +1,38 @@
+{#
+  Table that pages and sorts in place. Embed it and fill `head` (th cells) and `row` (td cells, gets `item`).
+  Options:
+    page      a Paginator (items, total, page, pages)
+    url       route name of the list
+    params    route params (e.g. {school: school.slug})
+    target    id of the container to swap (default 'results')
+    empty_title, empty_text, empty_action_label, empty_action_href
+  Paging links keep the current query string.
+#}
+{% set target = target|default('results') %}
+{% if page.total == 0 %}
+  {% include 'components/empty.twig' with {title: empty_title|default('Nothing here yet.'), text: empty_text|default(null), action_label: empty_action_label|default(''), action_href: empty_action_href|default(null)} only %}
+{% else %}
+<div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+  <table class="w-full text-left text-sm">
+    <thead class="border-b border-asphalt-200 bg-asphalt-50 text-asphalt-600">
+      <tr>{% block head %}{% endblock %}</tr>
+    </thead>
+    <tbody class="divide-y divide-asphalt-200">
+      {% for item in page.items %}
+        <tr class="hover:bg-asphalt-50">{% block row %}{% endblock %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<nav class="mt-3 flex items-center justify-between gap-3 text-sm text-asphalt-600" aria-label="Pages">
+  <span class="num">{{ page.from }} to {{ page.to }} of {{ page.total }}</span>
+  <span class="flex gap-2">
+    {% if page.hasPrevious %}
+      <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 hover:bg-asphalt-50" href="{{ path(url, params|merge(query_with(query, {page: page.page - 1}))) }}" hx-get="{{ path(url, params|merge(query_with(query, {page: page.page - 1}))) }}" hx-target="#{{ target }}" hx-push-url="true">Previous</a>
+    {% endif %}
+    {% if page.hasNext %}
+      <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 hover:bg-asphalt-50" href="{{ path(url, params|merge(query_with(query, {page: page.page + 1}))) }}" hx-get="{{ path(url, params|merge(query_with(query, {page: page.page + 1}))) }}" hx-target="#{{ target }}" hx-push-url="true">Next</a>
+    {% endif %}
+  </span>
+</nav>
+{% endif %}

@@ -1,0 +1,8 @@
+{# Empty state that names the next step. Options: title, text, action_label, action_href. #}
+<div class="rounded-card border border-dashed border-asphalt-300 bg-white px-6 py-10 text-center">
+  <p class="font-medium text-asphalt-800">{{ title }}</p>
+  {% if text is defined %}<p class="mt-1 text-sm text-asphalt-600">{{ text }}</p>{% endif %}
+  {% if action_href is defined and action_href %}
+    <div class="mt-4">{% include 'components/button.twig' with {label: action_label, href: action_href} only %}</div>
+  {% endif %}
+</div>

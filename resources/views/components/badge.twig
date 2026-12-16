@@ -1,0 +1,11 @@
+{# Status badge, always with a word. Options: label, tone (neutral|brand|success|warning|danger|info|lane). #}
+{% set tones = {
+  neutral: 'bg-asphalt-100 text-asphalt-700',
+  brand: 'bg-brand-50 text-brand-700',
+  success: 'bg-success-100 text-success-800',
+  warning: 'bg-warning-100 text-warning-800',
+  danger: 'bg-danger-100 text-danger-800',
+  info: 'bg-info-100 text-info-700',
+  lane: 'bg-lane-400 text-asphalt-900',
+} %}
+<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ tones[tone|default('neutral')] }}">{{ label }}</span>

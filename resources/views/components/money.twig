@@ -1,0 +1,2 @@
+{# Money in KES. Options: amount, overdue (bool: red, the only red balance), paid (bool: green when zero). #}
+<span class="num whitespace-nowrap {{ overdue|default(false) ? 'font-semibold text-danger-700' : (paid|default(false) ? 'text-success-700' : '') }}">{{ amount|money }}</span>

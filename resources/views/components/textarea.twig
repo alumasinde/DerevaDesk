@@ -1,0 +1,10 @@
+{# Multi-line text. Options: name, label, value, rows, required, errors, hint, maxlength. #}
+{% set id = 'f-' ~ name %}
+{% set error = (errors|default({}))[name] ?? null %}
+<div class="flex flex-col gap-1">
+  <label for="{{ id }}" class="text-sm font-medium text-asphalt-700">{{ label }}{% if not required|default(false) %} <span class="font-normal text-asphalt-500">(optional)</span>{% endif %}</label>
+  <textarea id="{{ id }}" name="{{ name }}" rows="{{ rows|default(3) }}" {% if maxlength is defined %}maxlength="{{ maxlength }}"{% endif %} {% if required|default(false) %}required{% endif %}
+            class="w-full rounded-lg border {{ error ? 'border-danger-700' : 'border-asphalt-300' }} bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-brand-600">{{ value|default('') }}</textarea>
+  {% if hint is defined %}<p class="text-sm text-asphalt-500">{{ hint }}</p>{% endif %}
+  {% if error %}<p class="text-sm text-danger-700">{{ error }}</p>{% endif %}
+</div>

@@ -1,0 +1,56 @@
+{# School portal layout: asphalt top bar, permission-gated menu, #main content.
+   Pages set `nav` to the menu key they belong to. #}
+{% extends 'layouts/base.twig' %}
+{% set nav = nav|default('') %}
+{% set menu = [
+  {key: 'dashboard', label: 'Dashboard', route: 'school.dashboard', perm: 'dashboard.view|dashboard.view_all_branches|dashboard.view_own'},
+  {key: 'learners', label: 'Learners', route: 'learners.index', perm: 'learners.view'},
+  {key: 'payments', label: 'Payments', route: 'payments.index', perm: 'payments.view'},
+  {key: 'courses', label: 'Courses', route: 'courses.index', perm: 'courses.view'},
+  {key: 'branches', label: 'Branches', route: 'branches.index', perm: 'branches.view'},
+  {key: 'staff', label: 'Staff', route: 'staff.index', perm: 'staff.view'},
+  {key: 'roles', label: 'Roles', route: 'roles.index', perm: 'roles.view'},
+  {key: 'settings', label: 'Settings', route: 'settings.edit', perm: 'settings.view'},
+  {key: 'audit', label: 'Audit log', route: 'audit.index', perm: 'audit.view'},
+] %}
+{% block body %}
+<header class="no-print sticky top-0 z-30 bg-asphalt-800 text-white">
+  <div class="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4">
+    <button type="button" class="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-asphalt-700 lg:hidden" data-toggle="side-nav" aria-controls="side-nav" aria-expanded="false" aria-label="Menu">
+      <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <a href="{{ path('school.dashboard', {school: school.slug}) }}" class="flex min-w-0 items-center gap-2 font-semibold">
+      <img src="{{ asset(app.icon_path) }}" alt="" class="h-7 w-7 shrink-0">
+      <span class="truncate">{{ school.name }}</span>
+    </a>
+    <div class="ml-auto flex items-center gap-1 text-sm">
+      <a href="{{ path('account.password', {school: school.slug}) }}" class="hidden rounded-lg px-3 py-2 hover:bg-asphalt-700 sm:inline">{{ user|person_short }}</a>
+      <form method="post" action="{{ path('logout') }}" hx-boost="false">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <button class="min-h-11 rounded-lg px-3 hover:bg-asphalt-700">Log out</button>
+      </form>
+    </div>
+  </div>
+</header>
+<div class="mx-auto flex max-w-7xl">
+  <nav id="side-nav" class="no-print fixed inset-x-0 top-14 z-20 hidden border-b border-asphalt-200 bg-white shadow lg:static lg:block lg:w-56 lg:shrink-0 lg:border-0 lg:bg-transparent lg:shadow-none" aria-label="Main">
+    <ul class="flex flex-col gap-1 p-3">
+      {% for item in menu %}
+        {% if can(item.perm) %}
+          <li>
+            <a href="{{ path(item.route, {school: school.slug}) }}"
+               class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium {{ nav == item.key ? 'bg-brand-600 text-white' : 'text-asphalt-700 hover:bg-asphalt-100' }}"
+               {% if nav == item.key %}aria-current="page"{% endif %}>{{ item.label }}</a>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </nav>
+  <main id="main" class="min-w-0 flex-1 px-4 py-5 lg:px-6">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+<footer class="no-print mx-auto max-w-7xl px-4 py-6 text-xs text-asphalt-500">
+  {{ app.name }}{% if app.company_name %} by {{ app.company_name }}{% endif %}{% if app.support_phone %} · Help: {{ app.support_phone }}{% endif %}
+</footer>
+{% endblock %}

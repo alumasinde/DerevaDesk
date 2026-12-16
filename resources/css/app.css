@@ -1,0 +1,52 @@
+@import "tailwindcss";
+@source "../views";
+@source "../../public/assets/js";
+
+/* Brand tokens: Road blue, lane yellow, asphalt. See docs/05-ui-components.md#brand-and-theme.
+   Pages and components use these names, never raw hex values. */
+@theme {
+  --color-brand-50: #EFF5FF;  --color-brand-100: #DCE8FD; --color-brand-200: #B9D1FB;
+  --color-brand-300: #8BB2F7; --color-brand-400: #5A8CF0; --color-brand-500: #3369E6;
+  --color-brand-600: #1F52CC; --color-brand-700: #1A42A6; --color-brand-800: #1B3984;
+  --color-brand-900: #1B3168; --color-brand-950: #111F45;
+
+  --color-lane-50: #FFFBEA;  --color-lane-100: #FFF4CC; --color-lane-200: #FFE68A;
+  --color-lane-300: #FFD447; --color-lane-400: #F5B800; --color-lane-500: #DB9F00;
+  --color-lane-600: #B07F00; --color-lane-700: #8A6300; --color-lane-800: #6E4F06;
+  --color-lane-900: #5C420B; --color-lane-950: #352500;
+
+  --color-asphalt-50: #F8FAFC;  --color-asphalt-100: #F1F5F9; --color-asphalt-200: #E2E8F0;
+  --color-asphalt-300: #CBD5E1; --color-asphalt-400: #94A3B8; --color-asphalt-500: #64748B;
+  --color-asphalt-600: #475569; --color-asphalt-700: #334155; --color-asphalt-800: #1E293B;
+  --color-asphalt-900: #0F172A; --color-asphalt-950: #020617;
+
+  --color-success-100: #DCFCE7; --color-success-700: #15803D; --color-success-800: #166534;
+  --color-warning-100: #FEF3C7; --color-warning-700: #B45309; --color-warning-800: #92400E;
+  --color-danger-100: #FEE2E2;  --color-danger-700: #B91C1C;  --color-danger-800: #991B1B;
+  --color-info-100: #E0F2FE;    --color-info-700: #0369A1;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius-card: 0.75rem;
+}
+
+/* The small custom layer: what utilities don't cover. */
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-asphalt-50 text-asphalt-900 antialiased; }
+  :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
+  [x-cloak] { display: none !important; }
+}
+
+@layer components {
+  .num { font-variant-numeric: tabular-nums; }
+  .htmx-indicator { opacity: 0; transition: opacity 150ms ease-in; }
+  .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { opacity: 1; }
+  .htmx-request.btn-loading, .htmx-request .btn-loading { pointer-events: none; opacity: .7; }
+  .skeleton { background: linear-gradient(90deg, var(--color-asphalt-100), var(--color-asphalt-200), var(--color-asphalt-100)); background-size: 200% 100%; animation: skeleton 1.2s infinite; }
+  @keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: white; }
+  }
+}

@@ -1,0 +1,28 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Inserts or updates lookup values, plans, the permission catalogue and role templates.
+// Safe to run on every deploy. `--demo` also adds a demo school with fake data (never in production).
+
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Seeder;
+use App\Seeds\DemoSchool;
+
+$makeContainer = require __DIR__ . '/console.php';
+$container = $makeContainer();
+$basePath = dirname(__DIR__);
+
+(new Seeder($container->get(Database::class), $basePath . '/database/seeds'))->run();
+echo "Lookups, plans, permissions and role templates are up to date.\n";
+
+if (in_array('--demo', $argv, true)) {
+    if ($container->get(Config::class)->isProduction()) {
+        fwrite(STDERR, "Refusing to add demo data with APP_ENV=production.\n");
+        exit(1);
+    }
+    $result = (new DemoSchool($container))->create();
+    echo $result . "\n";
+}

@@ -1,0 +1,13 @@
+{#
+  Search box that filters as you type (300 ms delay) and keeps the query in the URL.
+  Options: action (URL), target (CSS selector of the results container), value, placeholder, name (default q)
+  Put it inside a <form> with any filter selects so they are sent together.
+#}
+<div class="relative flex-1">
+  <label class="sr-only" for="search-{{ name|default('q') }}">Search</label>
+  <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-asphalt-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="search-{{ name|default('q') }}" type="search" name="{{ name|default('q') }}" value="{{ value|default('') }}" placeholder="{{ placeholder|default('Search') }}"
+         autocomplete="off"
+         hx-get="{{ action }}" hx-trigger="input changed delay:300ms, search" hx-target="{{ target }}" hx-push-url="true" hx-include="closest form"
+         class="min-h-11 w-full rounded-lg border border-asphalt-300 bg-white pl-10 pr-3 text-base focus:outline-none focus:ring-2 focus:ring-brand-600">
+</div>

@@ -1,0 +1,41 @@
+-- Payments against enrolments. Phase 1 records cash and bank payments by hand;
+-- M-Pesa columns are ready for Phase 2. mpesa_receipt is unique so a callback
+-- delivered twice can never record the same payment twice.
+
+CREATE TABLE IF NOT EXISTS payments (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    school_id INT UNSIGNED NOT NULL,
+    branch_id INT UNSIGNED NOT NULL,
+    enrolment_id INT UNSIGNED NOT NULL,
+    receipt_no VARCHAR(20) NOT NULL,
+    amount DECIMAL(12,2) NOT NULL,
+    payment_method_id SMALLINT UNSIGNED NOT NULL,
+    payment_status_id SMALLINT UNSIGNED NOT NULL,
+    mpesa_receipt VARCHAR(20) NULL,
+    reference VARCHAR(100) NULL,
+    note VARCHAR(255) NULL,
+    paid_at DATETIME NOT NULL,
+    match_method_id SMALLINT UNSIGNED NULL,
+    matched_by_user_id INT UNSIGNED NULL,
+    recorded_by_user_id INT UNSIGNED NULL,
+    reversed_at DATETIME NULL,
+    reversed_by_user_id INT UNSIGNED NULL,
+    reversal_reason VARCHAR(255) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME NULL,
+    UNIQUE KEY payments_school_receipt_unique (school_id, receipt_no),
+    UNIQUE KEY payments_mpesa_receipt_unique (mpesa_receipt),
+    KEY payments_school_paid_idx (school_id, paid_at),
+    KEY payments_school_enrolment_idx (school_id, enrolment_id),
+    KEY payments_school_branch_idx (school_id, branch_id, paid_at),
+    CONSTRAINT payments_school_fk FOREIGN KEY (school_id) REFERENCES schools (id),
+    CONSTRAINT payments_branch_fk FOREIGN KEY (branch_id) REFERENCES branches (id),
+    CONSTRAINT payments_enrolment_fk FOREIGN KEY (enrolment_id) REFERENCES enrolments (id),
+    CONSTRAINT payments_method_fk FOREIGN KEY (payment_method_id) REFERENCES payment_methods (id),
+    CONSTRAINT payments_status_fk FOREIGN KEY (payment_status_id) REFERENCES payment_statuses (id),
+    CONSTRAINT payments_match_method_fk FOREIGN KEY (match_method_id) REFERENCES match_methods (id),
+    CONSTRAINT payments_matched_by_fk FOREIGN KEY (matched_by_user_id) REFERENCES users (id),
+    CONSTRAINT payments_recorded_by_fk FOREIGN KEY (recorded_by_user_id) REFERENCES users (id),
+    CONSTRAINT payments_reversed_by_fk FOREIGN KEY (reversed_by_user_id) REFERENCES users (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,9 @@
+{#
+  Destructive action as a small form with a confirm prompt. Options:
+    action (URL), label, message (confirm text), style (default danger), method (POST)
+  Uses hx-confirm so nothing happens without a yes.
+#}
+<form method="post" action="{{ action }}" hx-confirm="{{ message }}" class="inline">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/button.twig' with {label: label, style: style|default('danger'), size: 'sm'} only %}
+</form>

@@ -1,0 +1,7 @@
+{# Sortable column header link. Options: label, column, url, params, target (default results). #}
+{% set current = query.sort|default('') %}
+{% set dir = current == column and query.dir|default('asc') == 'asc' ? 'desc' : 'asc' %}
+{% set href = path(url, params|merge(query_with(query, {sort: column, dir: dir, page: null}))) %}
+<a href="{{ href }}" hx-get="{{ href }}" hx-target="#{{ target|default('results') }}" hx-push-url="true" class="inline-flex items-center gap-1 hover:text-asphalt-900">
+  {{ label }}{% if current == column %}<span aria-hidden="true">{{ query.dir|default('asc') == 'asc' ? '▲' : '▼' }}</span>{% endif %}
+</a>

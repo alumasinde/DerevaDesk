@@ -1,0 +1,18 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Applies new SQL files from database/migrations. Safe to run on every deploy.
+
+use App\Core\Config;
+use App\Core\Database;
+use App\Core\Migrator;
+
+$basePath = dirname(__DIR__);
+require $basePath . '/vendor/autoload.php';
+
+$config = Config::load($basePath);
+$db = Database::fromConfig($config);
+$applied = (new Migrator($db, $basePath . '/database/migrations'))->migrate(static fn (string $line) => print($line . PHP_EOL));
+echo $applied === [] ? "Nothing to migrate.\n" : sprintf("Applied %d migration(s).\n", count($applied));
