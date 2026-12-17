@@ -28,7 +28,7 @@
     <td class="px-3 py-2">{{ item.component_name ?? 'Whole service' }}</td>
     <td class="px-3 py-2">{% include 'components/badge.twig' with {label: item.state_name, tone: item.resolved_at ? 'neutral' : 'warning'} only %}</td>
     <td class="whitespace-nowrap px-3 py-2">{{ item.started_at|local_datetime }}</td>
-    <td class="px-3 py-2 text-right"><a class="text-brand-700 underline" href="{{ path('platform.status.edit', {id: item.id}) }}">Update</a></td>
+    <td class="px-3 py-2 text-right">{% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('platform.status.edit', {id: item.id})} only %}</td>
   {% endblock %}
 {% endembed %}
 {% endblock %}

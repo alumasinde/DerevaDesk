@@ -1,0 +1,32 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}{{ branch.name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: branch.name, subtitle: (branch.town ?? '') ~ (branch.town and branch.phone ? ' · ' : '') ~ branch.phone|phone, back_href: path('branches.index', {school: school.slug}), back_label: 'Branches'} %}
+  {% block actions %}
+    {% if branch.deleted_at %}
+      {% if can('branches.restore') %}{% include 'components/confirm.twig' with {action: path('branches.restore', {school: school.slug, id: branch.id}), label: 'Restore', style: 'secondary', icon: 'restore', message: 'Restore ' ~ branch.name ~ '?'} %}{% endif %}
+    {% else %}
+      {% if can('branches.update') %}{% include 'components/button.twig' with {label: 'Edit', style: 'secondary', icon: 'pencil', href: path('branches.edit', {school: school.slug, id: branch.id})} only %}{% endif %}
+      {% if can('branches.delete') %}{% include 'components/confirm.twig' with {action: path('branches.delete', {school: school.slug, id: branch.id}), label: 'Delete', icon: 'trash', message: 'Delete ' ~ branch.name ~ '? You can restore it later.'} %}{% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% if branch.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}
+  {% elseif branch.is_active %}{% include 'components/badge.twig' with {label: 'Active', tone: 'success'} only %}
+  {% else %}{% include 'components/badge.twig' with {label: 'Inactive'} only %}{% endif %}
+</div>
+{% embed 'components/card.twig' with {title: 'Details', icon: 'branches'} %}
+  {% block body %}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-asphalt-600">Town</dt><dd>{{ branch.town ?? 'Not given' }}</dd>
+      <dt class="text-asphalt-600">Phone</dt><dd>{{ branch.phone ? branch.phone|phone : 'Not given' }}</dd>
+      <dt class="text-asphalt-600">Learners</dt><dd class="num">{{ branch.learner_count }}</dd>
+      <dt class="text-asphalt-600">Instructors</dt><dd class="num">{{ branch.instructor_count }}</dd>
+      <dt class="text-asphalt-600">Cars</dt><dd class="num">{{ branch.vehicle_count }}</dd>
+      <dt class="text-asphalt-600">Added</dt><dd>{{ branch.created_at|local_date }}</dd>
+      {% if branch.deleted_at %}<dt class="text-asphalt-600">Deleted</dt><dd>{{ branch.deleted_at|local_date }}</dd>{% endif %}
+    </dl>
+  {% endblock %}
+{% endembed %}
+{% endblock %}

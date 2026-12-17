@@ -1,0 +1,14 @@
+{#
+  Tab bar for a [data-tabs] group. Options:
+    tabs   list of {id, label, icon (optional components/icon.twig name)}; the first tab starts selected.
+  Panels sit in the same [data-tabs] wrapper:
+    <div role="tabpanel" id="panel-{id}" data-tab-panel="{id}" aria-labelledby="tab-{id}" {% if not first %}hidden{% endif %}>
+  app.js switches panels on click or arrow keys.
+#}
+<div class="flex flex-wrap gap-1 rounded-xl bg-asphalt-100 p-1" role="tablist">
+  {% for t in tabs %}
+    <button type="button" role="tab" id="tab-{{ t.id }}" data-tab="{{ t.id }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" aria-controls="panel-{{ t.id }}"{% if not loop.first %} tabindex="-1"{% endif %} class="dd-tab">
+      {% if t.icon is defined and t.icon %}{% include 'components/icon.twig' with {name: t.icon, class: 'h-4 w-4'} only %}{% endif %}{{ t.label }}
+    </button>
+  {% endfor %}
+</div>

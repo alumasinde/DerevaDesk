@@ -1,0 +1,20 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}NTSA export pack{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'NTSA export pack', subtitle: 'CSV files ready for NTSA inspections and portal uploads', back_href: path('compliance.index', {school: school.slug}), back_label: 'Compliance'} %}{% endembed %}
+<div class="grid gap-4 lg:grid-cols-2">
+  {% embed 'components/card.twig' with {title: 'Training cars', icon: 'car'} %}
+    {% block body %}
+      <p class="mb-3 text-sm text-asphalt-600">Every car with insurance and inspection expiry dates and the latest safety-gear check: dual controls, mirrors, lights, belts, fire extinguisher, first aid kit, signage and branding.</p>
+      {% include 'components/button.twig' with {label: 'Download cars CSV', style: 'secondary', href: path('compliance.export_vehicles', {school: school.slug})} only %}
+    {% endblock %}
+  {% endembed %}
+  {% embed 'components/card.twig' with {title: 'Instructors', icon: 'instructor'} %}
+    {% block body %}
+      <p class="mb-3 text-sm text-asphalt-600">Every instructor with their licence number and expiry, classes taught, KCSE grade, experience, NTSA training certificate, DCI clearance and medical fitness dates.</p>
+      {% include 'components/button.twig' with {label: 'Download instructors CSV', style: 'secondary', href: path('compliance.export_instructors', {school: school.slug})} only %}
+    {% endblock %}
+  {% endembed %}
+</div>
+<p class="mt-4 text-sm text-asphalt-500">Each download is written to the audit trail. Use them at NTSA inspections or when updating the Driving School Management Module.</p>
+{% endblock %}

@@ -7,8 +7,9 @@ namespace App\Repositories;
 final class EnrolmentRepository extends TenantRepository
 {
     private const SELECT = 'SELECT e.*, c.name AS course_name, c.licence_class_id, c.lessons AS course_lessons, lc.code AS class_code, es.code AS status_code, es.name AS status_name,
-                    tr.name AS test_result_name, b.name AS branch_name,
+                    tr.name AS test_result_name, tr.code AS test_result_code, b.name AS branch_name,
                     l.learner_no, l.first_name, l.middle_name, l.last_name, l.phone,
+                    l.provisional_licence_no, l.provisional_expires_on,
                     pp.payment_plan_type_id, ppt.code AS plan_code, ppt.name AS plan_name, pp.deposit, pp.instalment_amount, pp.instalment_count, pp.due_day
                FROM enrolments e
                JOIN courses c ON c.id = e.course_id
@@ -24,6 +25,13 @@ final class EnrolmentRepository extends TenantRepository
     public function forLearner(int $learnerId): array
     {
         return $this->db->all(self::SELECT . ' WHERE e.learner_id = ? AND e.school_id = ? AND e.deleted_at IS NULL ORDER BY e.starts_on DESC, e.id DESC', [$learnerId, $this->schoolId()]);
+    }
+
+    /** Learners on a course, newest first, for the course page. @return list<array<string, mixed>> */
+    public function forCourse(int $courseId, int $limit = 10): array
+    {
+        $limit = max(1, min(50, $limit));
+        return $this->db->all(self::SELECT . " WHERE e.course_id = ? AND e.school_id = ? AND e.deleted_at IS NULL ORDER BY e.starts_on DESC, e.id DESC LIMIT {$limit}", [$courseId, $this->schoolId()]);
     }
 
     /** @return array<string, mixed>|null */

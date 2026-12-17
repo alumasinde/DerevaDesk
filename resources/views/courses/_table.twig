@@ -8,15 +8,14 @@
   {% endblock %}
   {% block row %}
     <td class="px-4 py-2">{% include 'components/badge.twig' with {label: item.class_code, tone: 'brand'} only %}</td>
-    <td class="px-4 py-2 font-medium">{{ item.name }} {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Not offered'} only %}{% endif %}</td>
+    <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('courses.show', {school: school.slug, id: item.id}) }}">{{ item.name }}</a> {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Not offered'} only %}{% endif %}</td>
     <td class="num px-4 py-2 text-right">{{ item.lessons }}</td>
     <td class="px-4 py-2 text-right">{% include 'components/money.twig' with {amount: item.price} only %}</td>
     <td class="px-4 py-2 text-right">
       {% if item.deleted_at %}
         {% if can('courses.restore') %}{% include 'components/confirm.twig' with {action: path('courses.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item.name ~ '?'} %}{% endif %}
       {% else %}
-        {% if can('courses.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('courses.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
-        {% if can('courses.delete') %}{% include 'components/confirm.twig' with {action: path('courses.delete', {school: school.slug, id: item.id}), label: 'Delete', message: 'Delete ' ~ item.name ~ '?'} %}{% endif %}
+        {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('courses.show', {school: school.slug, id: item.id})} only %}
       {% endif %}
     </td>
   {% endblock %}

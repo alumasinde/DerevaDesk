@@ -1,6 +1,6 @@
 {% set showDeleted = (query.status ?? '') == 'deleted' %}
 {% embed 'components/table.twig' with {page: schools, url: 'platform.schools', params: {}, empty_title: showDeleted ? 'No deleted schools.' : 'No schools match.', showDeleted: showDeleted} %}
-  {% block head %}<th class="px-3 py-2">School</th><th class="px-3 py-2">Plan</th>{% if showDeleted %}<th class="px-3 py-2">Deleted</th><th class="px-3 py-2">Reason</th><th class="px-3 py-2"></th>{% else %}<th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Branches</th><th class="px-3 py-2 text-right">Learners</th><th class="px-3 py-2">Joined</th>{% endif %}{% endblock %}
+  {% block head %}<th class="px-3 py-2">School</th><th class="px-3 py-2">Plan</th>{% if showDeleted %}<th class="px-3 py-2">Deleted</th><th class="px-3 py-2">Reason</th><th class="px-3 py-2"></th>{% else %}<th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Branches</th><th class="px-3 py-2 text-right">Learners</th><th class="px-3 py-2">Joined</th><th class="px-3 py-2"><span class="sr-only">Actions</span></th>{% endif %}{% endblock %}
   {% block row %}
     {% if showDeleted %}
       <td class="px-3 py-2"><span class="font-medium">{{ item.name }}</span><br><span class="text-asphalt-500">/s/{{ item.slug }}</span></td>
@@ -15,6 +15,9 @@
       <td class="num px-3 py-2 text-right">{{ item.branch_count }}</td>
       <td class="num px-3 py-2 text-right">{{ item.learner_count }}</td>
       <td class="px-3 py-2">{{ item.created_at|local_date }}</td>
+      <td class="px-3 py-2 text-right">
+        {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('platform.schools.show', {id: item.id})} only %}
+      </td>
     {% endif %}
   {% endblock %}
 {% endembed %}

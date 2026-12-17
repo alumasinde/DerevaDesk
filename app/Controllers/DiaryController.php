@@ -89,6 +89,17 @@ final class DiaryController
             $times[] = sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
         }
 
+        // A "now" marker on today's grid, placed like a lesson block.
+        $nowTop = null;
+        $nowTime = null;
+        if ($date === $this->time->today()) {
+            $nowTime = $this->time->fromUtc($this->time->nowUtc(), 'H:i');
+            $mins = self::minutes($nowTime) - self::FIRST_HOUR * 60;
+            if ($mins >= 0 && $mins <= (self::LAST_HOUR - self::FIRST_HOUR) * 60) {
+                $nowTop = (int) round($mins * self::PX_PER_MINUTE);
+            }
+        }
+
         return $this->page->render('diary/show.twig', [
             'date' => $date,
             'prev' => LocalTime::addDays($date, -1),
@@ -99,6 +110,8 @@ final class DiaryController
             'branchId' => $branchId,
             'columns' => array_values($columns),
             'times' => $times,
+            'nowTop' => $nowTop,
+            'nowTime' => $nowTime,
             'count' => count($rows),
             'canBook' => $this->auth->can('lessons.book'),
             'canMove' => $this->auth->can('lessons.reschedule'),

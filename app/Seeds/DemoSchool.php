@@ -96,6 +96,7 @@ final class DemoSchool
             $learner = $learners->create([
                 'branch_id' => (string) $branchId, 'first_name' => $first, 'middle_name' => $middle, 'last_name' => $last,
                 'gender_id' => (string) $lookups->idFor('genders', $gender), 'phone' => sprintf('07000001%02d', $i),
+                'provisional_licence_no' => sprintf('PDL/DEMO%02d', $i), 'provisional_expires_on' => gmdate('Y-m-d', time() + 365 * 86400),
             ]);
             $enrolmentId = $enrolments->create($learner['id'], [
                 'course_id' => (string) $courseId, 'starts_on' => gmdate('Y-m-d'),

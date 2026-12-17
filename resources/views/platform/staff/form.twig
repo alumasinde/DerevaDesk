@@ -22,8 +22,8 @@
     </fieldset>
     <fieldset class="grid gap-4 rounded-card border border-asphalt-200 p-4 sm:grid-cols-2">
       <legend class="px-1 text-sm font-semibold">Temporary password</legend>
-      {% include 'components/field.twig' with {name: 'password', label: 'Temporary password', type: 'password', required: true, autocomplete: 'new-password', hint: 'At least 10 characters. They choose their own when they first log in.'} %}
-      {% include 'components/field.twig' with {name: 'password_confirmation', label: 'Temporary password again', type: 'password', required: true, autocomplete: 'new-password'} %}
+      {% include 'components/field.twig' with {name: 'password', label: 'Temporary password', type: 'password', password_toggle: true, required: true, autocomplete: 'new-password', hint: 'At least 10 characters. They choose their own when they first log in.'} %}
+      {% include 'components/field.twig' with {name: 'password_confirmation', label: 'Temporary password again', type: 'password', password_toggle: true, required: true, autocomplete: 'new-password'} %}
     </fieldset>
   {% endif %}
   <div>{% include 'components/button.twig' with {label: member ? 'Save details' : 'Add staff member'} only %}</div>

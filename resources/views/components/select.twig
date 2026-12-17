@@ -3,15 +3,16 @@
     name, label, options (list of {value, label}) (required)
     value, required (bool), placeholder (first empty option text), errors, hint
     hx_get, hx_target, hx_trigger (for filters)
+    hx_push_url (default true), hx_include (default 'closest form', 'none' to omit)
 #}
 {% set id = 'f-' ~ name|replace({'[': '-', ']': ''}) %}
 {% set error = (errors|default({}))[name] ?? null %}
 <div class="flex flex-col gap-1">
   {% if label is defined and label %}<label for="{{ id }}" class="text-sm font-medium text-asphalt-700">{{ label }}{% if not required|default(false) %} <span class="font-normal text-asphalt-500">(optional)</span>{% endif %}</label>{% endif %}
   <select id="{{ id }}" name="{{ name }}"
-          class="min-h-11 w-full rounded-lg border {{ error ? 'border-danger-700' : 'border-asphalt-300' }} bg-white px-3 text-base focus:outline-none focus:ring-2 focus:ring-brand-600"
+          class="min-h-11 w-full cursor-pointer rounded-lg border {{ error ? 'border-danger-700' : 'border-asphalt-300 hover:border-asphalt-400' }} bg-white px-3 text-base transition-colors focus:outline-none focus:ring-2 focus:ring-brand-600"
           {% if required|default(false) %}required{% endif %}
-          {% if hx_get is defined %}hx-get="{{ hx_get }}" hx-target="{{ hx_target }}" hx-trigger="{{ hx_trigger|default('change') }}" hx-push-url="true" hx-include="closest form"{% endif %}
+          {% if hx_get is defined %}hx-get="{{ hx_get }}" hx-target="{{ hx_target }}" hx-trigger="{{ hx_trigger|default('change') }}" {% if hx_push_url|default(true) %}hx-push-url="true"{% endif %} {% if hx_include is not defined or hx_include != 'none' %}hx-include="{{ hx_include|default('closest form') }}"{% endif %}{% endif %}
           {% if label is not defined or not label %}aria-label="{{ placeholder|default(name) }}"{% endif %}>
     {% if placeholder is defined %}<option value="">{{ placeholder }}</option>{% endif %}
     {% for option in options %}

@@ -39,10 +39,31 @@ final class AlertRepository extends TenantRepository
               WHERE i.school_id = ? AND i.deleted_at IS NULL AND i.is_active = 1 AND u.deleted_at IS NULL AND u.is_active = 1
                 AND i.licence_expires_on IS NOT NULL AND i.licence_expires_on <= ?
              UNION ALL
+             SELECT 'medical_fitness_expiry', 'instructor', i.id, i.branch_id,
+                    CONCAT(u.first_name, ' ', u.last_name), i.medical_fitness_expires_on
+               FROM instructors i
+               JOIN users u ON u.id = i.user_id
+               JOIN branches b ON b.id = i.branch_id AND b.deleted_at IS NULL
+              WHERE i.school_id = ? AND i.deleted_at IS NULL AND i.is_active = 1 AND u.deleted_at IS NULL AND u.is_active = 1
+                AND i.medical_fitness_expires_on IS NOT NULL AND i.medical_fitness_expires_on <= ?
+             UNION ALL
+             SELECT 'dci_clearance_expiry', 'instructor', i.id, i.branch_id,
+                    CONCAT(u.first_name, ' ', u.last_name), i.dci_clearance_expires_on
+               FROM instructors i
+               JOIN users u ON u.id = i.user_id
+               JOIN branches b ON b.id = i.branch_id AND b.deleted_at IS NULL
+              WHERE i.school_id = ? AND i.deleted_at IS NULL AND i.is_active = 1 AND u.deleted_at IS NULL AND u.is_active = 1
+                AND i.dci_clearance_expires_on IS NOT NULL AND i.dci_clearance_expires_on <= ?
+             UNION ALL
              SELECT 'school_licence_expiry', 'school', s.id, NULL, s.name, s.licence_expires_on
                FROM schools s
-              WHERE s.id = ? AND s.licence_expires_on IS NOT NULL AND s.licence_expires_on <= ?",
-            [$schoolId, $until, $schoolId, $until, $schoolId, $until, $schoolId, $until],
+              WHERE s.id = ? AND s.licence_expires_on IS NOT NULL AND s.licence_expires_on <= ?
+             UNION ALL
+             SELECT 'annual_report', 'school', s.id, NULL, s.name,
+                    CAST(CONCAT(IF(CURDATE() > MAKEDATE(YEAR(CURDATE()), 31), YEAR(CURDATE()) + 1, YEAR(CURDATE())), '-01-31') AS DATE)
+               FROM schools s
+              WHERE s.id = ? AND CAST(CONCAT(IF(CURDATE() > MAKEDATE(YEAR(CURDATE()), 31), YEAR(CURDATE()) + 1, YEAR(CURDATE())), '-01-31') AS DATE) <= ?",
+            [$schoolId, $until, $schoolId, $until, $schoolId, $until, $schoolId, $until, $schoolId, $until, $schoolId, $until, $schoolId, $until],
         );
         return array_map(static fn (array $r): array => [
             'type' => (string) $r['type'],

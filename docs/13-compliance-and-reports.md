@@ -59,6 +59,7 @@ All reports are under `/s/{slug}/app/reports` (`/reports/cash`, `/reports/balanc
 | Daily cash | `reports.cash_daily` | For one day: money in by method (cash, bank, M-Pesa STK, Paybill, Till) and by branch, each payment, refunds paid out, and the net. Prints on one page |
 | Balances owed | `reports.balances` | Each enrolment with a balance: learner, course, branch, balance, the overdue part, and the last payment date. Filter to overdue only |
 | Lessons per instructor | `reports.lessons_per_instructor` | For a date range (this month by default, up to 366 days): per instructor, lessons booked, done, missed and cancelled, and hours done |
+| Lesson progress | `reports.lesson_progress` | Per enrolment: lessons planned vs done for each type that counts toward the course, extra lessons taken, mock test results, the last done lesson and the next booked one with instructor. This is the per-learner lesson record an NTSA inspection asks for |
 
 ## CSV exports
 
@@ -72,7 +73,7 @@ All reports are under `/s/{slug}/app/reports` (`/reports/cash`, `/reports/balanc
 - Each file holds at most `EXPORT_MAX_ROWS` rows (default 50,000). The audit row notes when a file hit the cap.
 - An export covers only the branches where the user holds both the list's view permission and its export permission.
 - A cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is prefixed with `'` so a spreadsheet doesn't run it as a formula.
-- Every export writes an `export` row to the audit log with what was exported (`learners`, `payments`, `report_cash`, `report_balances`, `report_balances_overdue`, `report_lessons`), how many rows, and whether contact or ID columns were included.
+- Every export writes an `export` row to the audit log with what was exported (`learners`, `payments`, `report_cash`, `report_balances`, `report_balances_overdue`, `report_lessons`, `report_lesson_progress`), how many rows, and whether contact or ID columns were included.
 
 ## Plan limits
 
@@ -96,5 +97,6 @@ All reports are under `/s/{slug}/app/reports` (`/reports/cash`, `/reports/balanc
 | Code | Name | Templates |
 | --- | --- | --- |
 | `compliance.alerts_receive` | Get compliance alerts by SMS | Owner, Branch manager |
+| `reports.lesson_progress` | Lesson progress report (planned vs done per lesson type) | Owner, Branch manager |
 
 The Owner role gets it in every school when the seeds run. A school's own Branch manager role made before phase 4 doesn't change by itself; the owner ticks the permission in the role editor.

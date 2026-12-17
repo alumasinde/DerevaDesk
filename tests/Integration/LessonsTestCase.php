@@ -83,6 +83,7 @@ abstract class LessonsTestCase extends IntegrationTestCase
         $learnerId = $c->get(LearnerService::class)->create([
             'branch_id' => (string) ($branchId ?? $this->school['branch_id']), 'first_name' => $first, 'last_name' => 'Learner',
             'phone' => '0722' . random_int(100000, 999999),
+            'provisional_licence_no' => 'PDL/' . random_int(10000, 99999), 'provisional_expires_on' => '2099-12-31',
         ])['id'];
         return $c->get(EnrolmentService::class)->create($learnerId, [
             'course_id' => (string) $courseId, 'starts_on' => '2026-01-05', 'payment_plan_type_id' => (string) $this->lookup('payment_plan_types', 'pay_as_you_go'),

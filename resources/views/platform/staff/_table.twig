@@ -1,5 +1,5 @@
 {% embed 'components/table.twig' with {page: members, url: 'platform.staff', params: {}, empty_title: 'No platform staff match.'} %}
-  {% block head %}<th class="px-4 py-2">Name</th><th class="px-4 py-2">Phone</th><th class="px-4 py-2">Roles</th><th class="px-4 py-2">Last login</th>{% endblock %}
+  {% block head %}<th class="px-4 py-2">Name</th><th class="px-4 py-2">Phone</th><th class="px-4 py-2">Roles</th><th class="px-4 py-2">Last login</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th>{% endblock %}
   {% block row %}
     <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('platform.staff.show', {id: item.id}) }}">{{ item|person_name }}</a>
       {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Switched off'} only %}{% endif %}
@@ -7,5 +7,8 @@
     <td class="px-4 py-2">{{ item.phone|phone }}</td>
     <td class="px-4 py-2">{{ item.role_names ?? 'No role' }}</td>
     <td class="px-4 py-2">{{ item.last_login_at ? item.last_login_at|local_datetime : 'Never' }}</td>
+    <td class="px-4 py-2 text-right">
+      {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('platform.staff.show', {id: item.id})} only %}
+    </td>
   {% endblock %}
 {% endembed %}

@@ -1,0 +1,25 @@
+{#
+  Lesson plan fields: one count row per lesson type. Options:
+    plan (map of lesson_type_id => {count, minutes}), lessonTypes (active types)
+  data-plan-count inputs keep the counted total live via app.js.
+#}
+<fieldset id="plan-fields" class="flex flex-col gap-2 rounded-card border border-asphalt-200 p-3">
+  <legend class="px-1 text-sm font-medium text-asphalt-700">Lesson plan</legend>
+  <div class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 text-xs font-medium text-asphalt-500">
+    <span>Lesson type</span><span class="w-16 text-center">Lessons</span><span class="w-16 text-center">Minutes each</span>
+  </div>
+  {% for t in lessonTypes %}
+    {% set row = plan[t.id]|default({}) %}
+    <div class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3">
+      <span class="text-sm text-asphalt-800">{{ t.name }}{% if not t.counts_toward_course %} <span class="text-asphalt-500">(not counted)</span>{% endif %}</span>
+      <input type="number" name="plan[{{ t.id }}][count]" value="{{ row.count ?? '' }}" min="0" max="500" inputmode="numeric" placeholder="0"
+             data-plan-count data-counts-toward="{{ t.counts_toward_course }}" aria-label="{{ t.name }} lessons"
+             class="num min-h-11 w-16 rounded-lg border border-asphalt-300 px-2 text-center text-base">
+      <input type="number" name="plan[{{ t.id }}][minutes]" value="{{ row.minutes ?? '' }}" min="15" max="240" step="5" inputmode="numeric"
+             aria-label="{{ t.name }} minutes each" class="num min-h-11 w-16 rounded-lg border border-asphalt-300 px-2 text-center text-base">
+    </div>
+  {% endfor %}
+  <p class="text-sm text-asphalt-600">Counted total: <strong class="num" data-plan-total>{{ planTotal }}</strong> lessons</p>
+  <p class="text-xs text-asphalt-500">Minutes each is optional; empty uses the length entered when booking. NTSA counts statutory training hours, so counts × minutes should cover the hours the class needs. Classroom theory often runs as open group classes; leave it out of the plan if your school does not bill per session.</p>
+  {% if errors.plan|default(null) %}<p class="text-sm text-danger-700">{{ errors.plan }}</p>{% endif %}
+</fieldset>

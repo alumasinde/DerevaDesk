@@ -1,0 +1,37 @@
+{# Lesson progress report body: planned vs done per lesson type per enrolment. #}
+{% if report.rows is empty %}
+  {% include 'components/empty.twig' with {title: 'Nothing to show yet.', text: 'Enrolments with a lesson plan appear here.'} only %}
+{% else %}
+  <div class="overflow-x-auto rounded-card border border-asphalt-200 bg-white">
+    <table class="w-full min-w-max text-left text-sm">
+      <thead>
+        <tr class="border-b border-asphalt-200 text-xs uppercase tracking-wide text-asphalt-500">
+          <th class="px-3 py-2">Learner</th>
+          <th class="px-3 py-2">Course</th>
+          <th class="px-3 py-2">Branch</th>
+          {% for t in report.types %}<th class="num px-3 py-2">{{ t.name }}</th>{% endfor %}
+          <th class="num px-3 py-2">Extra</th>
+          <th class="px-3 py-2">Last lesson</th>
+          <th class="px-3 py-2">Next lesson</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-asphalt-100">
+        {% for r in report.rows %}
+          <tr>
+            <td class="px-3 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: r.learner_id}) }}">{{ r|person_short }}</a> <span class="text-asphalt-500">{{ r.learner_no }}</span></td>
+            <td class="px-3 py-2">{{ r.course_name }}</td>
+            <td class="px-3 py-2">{{ r.branch_name }}</td>
+            {% for t in report.types %}
+              {% set cell = r.types[t.id]|default({planned: 0, done: 0, extra: 0}) %}
+              <td class="num px-3 py-2">{{ cell.done }}/{{ cell.planned }}{% if cell.extra > 0 %} <span class="text-warning-700">+{{ cell.extra }}</span>{% endif %}</td>
+            {% endfor %}
+            <td class="num px-3 py-2">{{ r.extra_total }}</td>
+            <td class="px-3 py-2 text-asphalt-600">{{ r.last_done_at ? r.last_done_at|local_day : '-' }}{% if r.last_instructor %} · {{ r.last_instructor }}{% endif %}</td>
+            <td class="px-3 py-2 text-asphalt-600">{{ r.next_at ? r.next_at|local_day ~ ' ' ~ r.next_at|local_time : '-' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-2 text-xs text-asphalt-500">Each cell shows lessons done of the planned count; +n marks extra lessons taken past the plan.</p>
+{% endif %}

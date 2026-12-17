@@ -54,6 +54,12 @@ final class InstructorController
         ];
     }
 
+    public function show(Request $request): Response
+    {
+        $instructor = $this->service->find($request->routeInt('id'), 'instructors.view', $this->auth->can('instructors.restore'));
+        return $this->page->render('instructors/show.twig', ['instructor' => $instructor, 'nav' => 'instructors']);
+    }
+
     public function create(Request $request): Response
     {
         return $this->page->render('instructors/form.twig', $this->formData(null, 'instructors.create'));

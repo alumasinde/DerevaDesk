@@ -11,10 +11,11 @@ final class PaymentRepository extends TenantRepository
     private const SELECT = 'SELECT p.*, pm.code AS method_code, pm.name AS method_name, ps.code AS status_code, ps.name AS status_name,
                     l.id AS learner_id, l.learner_no, l.first_name, l.middle_name, l.last_name, l.phone,
                     c.name AS course_name, b.name AS branch_name, e.balance AS enrolment_balance,
-                    ru.first_name AS recorded_first_name, ru.last_name AS recorded_last_name
+                    ru.first_name AS recorded_first_name, ru.last_name AS recorded_last_name, ft.name AS fee_type_name
                FROM payments p
                JOIN payment_methods pm ON pm.id = p.payment_method_id
                JOIN payment_statuses ps ON ps.id = p.payment_status_id
+               LEFT JOIN payment_fee_types ft ON ft.id = p.fee_type_id
                JOIN enrolments e ON e.id = p.enrolment_id
                JOIN learners l ON l.id = e.learner_id
                JOIN courses c ON c.id = e.course_id

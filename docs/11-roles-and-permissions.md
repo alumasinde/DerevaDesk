@@ -58,7 +58,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Branches | `branches.view`, `branches.create`, `branches.update`, `branches.delete`, `branches.restore` |
 | Staff | `staff.view`, `staff.create`, `staff.update`, `staff.deactivate`, `staff.delete`, `staff.restore`, `staff.reset_password` |
 | Roles | `roles.view`, `roles.create`, `roles.update`, `roles.delete`, `roles.assign` |
-| Courses | `courses.view`, `courses.create`, `courses.update`, `courses.delete`, `courses.restore`, `courses.set_price` |
+| Courses | `courses.view`, `courses.create`, `courses.update`, `courses.delete`, `courses.restore`, `courses.set_price`, `courses.manage_lesson_plan` (edit a course's lesson plan per type) |
 | Learners | `learners.view`, `learners.view_contact`, `learners.view_id_number`, `learners.create`, `learners.update`, `learners.delete`, `learners.restore`, `learners.erase`, `learners.send_link`, `learners.export` |
 | Enrolments | `enrolments.view`, `enrolments.create`, `enrolments.update`, `enrolments.change_status`, `enrolments.apply_discount`, `enrolments.transfer_branch`, `enrolments.record_test_result`, `enrolments.delete` |
 | Payment plans | `payment_plans.view`, `payment_plans.create`, `payment_plans.update` |
@@ -69,7 +69,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Instructors | `instructors.view`, `instructors.create`, `instructors.update`, `instructors.deactivate`, `instructors.delete`, `instructors.restore` |
 | Vehicles | `vehicles.view`, `vehicles.create`, `vehicles.update`, `vehicles.set_off_road`, `vehicles.delete`, `vehicles.restore` |
 | Compliance | `compliance.view`, `compliance.alerts_view`, `compliance.alerts_resolve`, `compliance.alerts_receive` (gets alert SMS; Owner and Branch manager templates), `compliance.school_licence_update` |
-| Reports | `reports.cash_daily`, `reports.balances`, `reports.lessons_per_instructor`, `reports.collections_trend`, `reports.pass_rates`, `reports.export` |
+| Reports | `reports.cash_daily`, `reports.balances`, `reports.lessons_per_instructor`, `reports.lesson_progress`, `reports.collections_trend`, `reports.pass_rates`, `reports.export` |
 | SMS | `sms.view_log`, `sms.send_manual`, `sms.templates_manage`, `sms.credit_view` |
 | Settings | `settings.view`, `settings.manage`, `settings.branding_manage`, `settings.reminders_manage`, `settings.setup` (the set-up checklist after sign-up) |
 | Subscription | `subscription.view`, `subscription.pay`, `subscription.change_plan`, `subscription.accept_terms`, `subscription.close` |
@@ -83,7 +83,7 @@ The full list the app checks. Each module is a row in `permission_modules`; each
 | Plans and billing | `platform.plans.view`, `platform.plans.manage`, `platform.invoices.view`, `platform.invoices.issue`, `platform.invoices.record_payment`, `platform.invoices.void`, `platform.payments.match`, `platform.schools.change_plan`, `platform.trials.extend` |
 | SMS credit | `platform.sms_credit.view`, `platform.sms_credit.adjust` |
 | Support | `platform.support.view`, `platform.support.notes_manage` |
-| Lookups | `platform.lookups.view`, `platform.lookups.create`, `platform.lookups.update` |
+| Lookups | `platform.lookups.view`, `platform.lookups.create`, `platform.lookups.update`, `platform.lesson_defaults.manage` (edit the per-class lesson plan defaults) |
 | Platform staff | `platform.staff.view`, `platform.staff.create`, `platform.staff.update`, `platform.staff.deactivate`, `platform.staff.reset_password`, `platform.staff.assign_roles` |
 | Platform roles | `platform.roles.view`, `platform.roles.create`, `platform.roles.update`, `platform.roles.delete` |
 | System | `platform.health.view`, `platform.status_page.manage`, `platform.maintenance.toggle`, `platform.audit.view` |

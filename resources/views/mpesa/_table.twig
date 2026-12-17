@@ -1,5 +1,5 @@
 {% embed 'components/table.twig' with {url: 'mpesa.index', params: {school: school.slug, view: view}, empty_title: view == 'review' ? 'Nothing to review. Every M-Pesa payment is placed.' : 'No M-Pesa payments here.'} %}
-  {% block head %}<th class="px-4 py-2">M-Pesa code</th><th class="px-4 py-2">When</th><th class="px-4 py-2">From</th><th class="px-4 py-2">Account typed</th><th class="px-4 py-2 text-right">Amount</th><th class="px-4 py-2">Status</th>{% endblock %}
+  {% block head %}<th class="px-4 py-2">M-Pesa code</th><th class="px-4 py-2">When</th><th class="px-4 py-2">From</th><th class="px-4 py-2">Account typed</th><th class="px-4 py-2 text-right">Amount</th><th class="px-4 py-2">Status</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th>{% endblock %}
   {% block row %}
     <td class="px-4 py-2"><a class="num font-medium text-brand-600 hover:underline" href="{{ path('mpesa.show', {school: school.slug, id: item.id}) }}">{{ item.receipt ?? 'No code' }}</a></td>
     <td class="px-4 py-2 whitespace-nowrap">{{ (item.transaction_at ?? item.created_at)|local_datetime }}</td>
@@ -13,6 +13,9 @@
       {% elseif item.reviewed_at %}{% include 'components/badge.twig' with {label: 'Not school fees', tone: 'neutral'} only %}
       {% elseif item.processed_at %}{% include 'components/badge.twig' with {label: 'Not paid', tone: 'neutral'} only %}
       {% else %}{% include 'components/badge.twig' with {label: 'Waiting', tone: 'info'} only %}{% endif %}
+    </td>
+    <td class="px-4 py-2 text-right">
+      {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('mpesa.show', {school: school.slug, id: item.id})} only %}
     </td>
   {% endblock %}
 {% endembed %}

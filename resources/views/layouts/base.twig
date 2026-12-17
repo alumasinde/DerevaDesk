@@ -7,7 +7,7 @@
   <title>{% block title %}{% endblock %}{{ block('title') is empty ? '' : ' · ' }}{{ app.name }}</title>
   <meta name="theme-color" content="{{ app.theme_color }}">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyCacheSize":0,"refreshOnHistoryMiss":true,"scrollIntoViewOnBoost":false,"allowEval":false}'>
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"422","swap":true},{"code":"[45]..","swap":false,"error":true}],"historyCacheSize":0,"refreshOnHistoryMiss":true,"scrollIntoViewOnBoost":true,"allowEval":false}'>
   <meta name="robots" content="noindex">
   <link rel="icon" href="{{ asset(app.icon_path) }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ asset('/assets/app.css') }}">
@@ -15,6 +15,10 @@
   <script src="{{ asset('/assets/js/app.js') }}" defer></script>
 </head>
 <body class="min-h-screen font-sans" hx-boost="true" hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'>
+  <div id="page-progress" aria-hidden="true"></div>
+  <div id="page-loader" role="status" aria-label="Loading">
+    <div class="dd-spinner"></div>
+  </div>
   {% block body %}{% endblock %}
   <div id="toasts" class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4" aria-live="polite"></div>
   {% for flash in flashes %}

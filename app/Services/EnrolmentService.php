@@ -10,6 +10,7 @@ use App\Core\HttpException;
 use App\Core\ValidationException;
 use App\Repositories\CourseRepository;
 use App\Repositories\EnrolmentRepository;
+use App\Repositories\LessonRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\PaymentPlanRepository;
 use App\Support\LocalTime;
@@ -19,11 +20,21 @@ use App\Support\Validator;
 /** Enrolments of learners on courses, their payment plans and status. */
 final class EnrolmentService
 {
+    /** Days NTSA makes a learner wait before rebooking a failed test. */
+    private const RETEST_COOLDOWN_DAYS = 14;
+
+    /** Mock score NTSA wants a learner at before the real test. */
+    private const MOCK_PASS_MARK = 70;
+
+    /** @var list<string> */
+    private array $updateWarnings = [];
+
     public function __construct(
         private readonly Database $db,
         private readonly EnrolmentRepository $enrolments,
         private readonly PaymentPlanRepository $plans,
         private readonly CourseRepository $courses,
+        private readonly LessonRepository $lessons,
         private readonly LookupRepository $lookups,
         private readonly LearnerService $learners,
         private readonly Auth $auth,
@@ -108,9 +119,16 @@ final class EnrolmentService
         });
     }
 
+    /** Warnings collected by the last update() call, shown after the redirect. @return list<string> */
+    public function updateWarnings(): array
+    {
+        return $this->updateWarnings;
+    }
+
     /** @param array<string, mixed> $input */
     public function update(int $id, array $input): void
     {
+        $this->updateWarnings = [];
         $enrolment = $this->find($id, 'enrolments.update');
         $branchId = (int) $enrolment['branch_id'];
         $v = new Validator($input);
@@ -134,6 +152,27 @@ final class EnrolmentService
             }
             $values['test_date'] = $testDate;
             $values['test_result_id'] = $resultId;
+            // After a failed NTSA test, rebooking waits out the cooldown.
+            if ($testDate !== null && $testDate !== $enrolment['test_date']
+                && ($enrolment['test_result_code'] ?? null) === 'failed' && $enrolment['test_date'] !== null) {
+                $earliest = date('Y-m-d', strtotime($enrolment['test_date'] . ' +' . self::RETEST_COOLDOWN_DAYS . ' days'));
+                if ($testDate < $earliest) {
+                    $v->error('test_date', 'A retest waits ' . self::RETEST_COOLDOWN_DAYS . ' days after a failed test. The earliest new date is ' . date('j M Y', strtotime($earliest)) . '.');
+                }
+            }
+            // NTSA order: sit a mock test and reach the pass mark first. Warn, never block.
+            if ($testDate !== null && $testDate !== $enrolment['test_date']) {
+                $best = $this->lessons->bestMockScore(
+                    $id,
+                    $this->lookups->idFor('lesson_types', 'mock_test'),
+                    $this->lookups->idFor('lesson_statuses', 'done'),
+                );
+                if ($best === null) {
+                    $this->updateWarnings[] = 'No mock test is done yet. Book one and mark it before the NTSA test.';
+                } elseif ($best < self::MOCK_PASS_MARK) {
+                    $this->updateWarnings[] = 'Their best mock score is ' . $best . '/100. NTSA wants ' . self::MOCK_PASS_MARK . ' or more before the test.';
+                }
+            }
         }
 
         $priceCents = (int) Money::toCents($enrolment['price']);

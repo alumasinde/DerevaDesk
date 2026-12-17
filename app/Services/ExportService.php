@@ -8,8 +8,10 @@ use App\Core\Auth;
 use App\Core\Config;
 use App\Core\Response;
 use App\Core\TenantContext;
+use App\Repositories\InstructorRepository;
 use App\Repositories\LearnerRepository;
 use App\Repositories\PaymentRepository;
+use App\Repositories\VehicleRepository;
 use App\Support\Csv;
 use App\Support\LocalTime;
 use App\Support\PersonName;
@@ -29,6 +31,8 @@ final class ExportService
         private readonly AuditService $audit,
         private readonly LearnerRepository $learners,
         private readonly PaymentRepository $payments,
+        private readonly InstructorRepository $instructors,
+        private readonly VehicleRepository $vehicles,
     ) {
     }
 
@@ -88,13 +92,14 @@ final class ExportService
      */
     public function payments(?array $scope, array $filters): Response
     {
-        $header = ['Receipt', 'Paid at', 'Amount', 'Method', 'Status', 'Reference', 'M-Pesa receipt', 'Learner no', 'Learner', 'Course', 'Branch', 'Recorded by'];
+        $header = ['Receipt', 'Paid at', 'Amount', 'Fee type', 'Method', 'Status', 'Reference', 'M-Pesa receipt', 'Learner no', 'Learner', 'Course', 'Branch', 'Recorded by'];
         $rows = [];
         foreach ($this->payments->export($scope, $filters, $this->maxRows()) as $p) {
             $rows[] = [
                 $p['receipt_no'],
                 $this->time->fromUtc((string) $p['paid_at']),
                 $p['amount'],
+                $p['fee_type_name'] ?? 'Tuition',
                 $p['method_name'],
                 $p['status_name'],
                 $p['reference'] ?? null,
@@ -107,6 +112,49 @@ final class ExportService
             ];
         }
         return $this->download('payments', $header, $rows);
+    }
+
+    /**
+     * Training cars with expiry dates and their latest safety check, for the NTSA pack.
+     * @param list<int>|null $scope
+     */
+    public function ntsaVehicles(?array $scope): Response
+    {
+        $header = ['Plate', 'Make and model', 'Licence class', 'Branch', 'On the road',
+            'Insurance expires', 'Inspection expires', 'Last safety check',
+            'Dual controls', 'Mirrors', 'Lights', 'Belts and headrests',
+            'Fire extinguisher', 'First aid kit', 'Signage', 'Branding', 'Check notes'];
+        $rows = [];
+        foreach ($this->vehicles->exportWithChecks() as $v) {
+            $rows[] = [
+                $v['plate'], $v['make_model'], $v['class_code'] . ' ' . $v['class_name'], $v['branch_name'],
+                $v['is_active'] ? 'Yes' : 'No',
+                $v['insurance_expires_on'], $v['inspection_expires_on'], $v['checked_on'],
+                ...array_map(static fn (string $k): ?string => $v['checked_on'] === null ? null : ($v[$k] ? 'Yes' : 'No'),
+                    array_keys(VehicleService::SAFETY_ITEMS)),
+                $v['notes'],
+            ];
+        }
+        return $this->download('ntsa_vehicles', $header, $rows);
+    }
+
+    /**
+     * Instructors with their licence and credential dates, for the NTSA pack.
+     * @param list<int>|null $scope
+     */
+    public function ntsaInstructors(?array $scope): Response
+    {
+        $header = ['Instructor', 'Branch', 'Classes', 'Licence no', 'Licence expires', 'KCSE grade',
+            'Experience years', 'NTSA training cert', 'DCI clearance expires', 'Medical fitness expires', 'Active'];
+        $rows = [];
+        foreach ($this->instructors->exportAll($scope) as $i) {
+            $rows[] = [
+                PersonName::fromRow($i), $i['branch_name'], $i['class_codes'], $i['licence_no'], $i['licence_expires_on'],
+                $i['kcse_grade'], $i['experience_years'], $i['ntsa_training_no'], $i['dci_clearance_expires_on'],
+                $i['medical_fitness_expires_on'], $i['is_active'] ? 'Yes' : 'No',
+            ];
+        }
+        return $this->download('ntsa_instructors', $header, $rows);
     }
 
     /**

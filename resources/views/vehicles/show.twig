@@ -1,0 +1,62 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}{{ vehicle.plate }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: vehicle.plate, subtitle: (vehicle.make_model ?? vehicle.class_name) ~ ' · ' ~ vehicle.branch_name, back_href: path('vehicles.index', {school: school.slug}), back_label: 'Cars'} %}
+  {% block actions %}
+    {% if vehicle.deleted_at %}
+      {% if can('vehicles.restore') %}{% include 'components/confirm.twig' with {action: path('vehicles.restore', {school: school.slug, id: vehicle.id}), label: 'Restore', style: 'secondary', icon: 'restore', message: 'Restore ' ~ vehicle.plate ~ '?'} %}{% endif %}
+    {% else %}
+      {% if can('diary.view_branch|diary.view_all_branches') %}{% include 'components/button.twig' with {label: 'Schedule', style: 'ghost', icon: 'diary', href: path('diary.show', {school: school.slug, view: 'car', branch: vehicle.branch_id})} only %}{% endif %}
+      {% if can('vehicles.update') %}{% include 'components/button.twig' with {label: 'Edit', style: 'secondary', icon: 'pencil', href: path('vehicles.edit', {school: school.slug, id: vehicle.id})} only %}{% endif %}
+      {% if can('vehicles.set_off_road') %}
+        <form method="post" action="{{ path('vehicles.road', {school: school.slug, id: vehicle.id}) }}" class="inline" hx-confirm="{{ vehicle.is_active ? 'Take ' ~ vehicle.plate ~ ' off the road? It can no longer be booked.' : 'Put ' ~ vehicle.plate ~ ' back on the road?' }}">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <input type="hidden" name="on_road" value="{{ vehicle.is_active ? '0' : '1' }}">
+          {% include 'components/button.twig' with {label: vehicle.is_active ? 'Off road' : 'On road', style: 'secondary', size: 'sm'} only %}
+        </form>
+      {% endif %}
+      {% if can('vehicles.delete') %}{% include 'components/confirm.twig' with {action: path('vehicles.delete', {school: school.slug, id: vehicle.id}), label: 'Delete', icon: 'trash', message: 'Delete ' ~ vehicle.plate ~ '?'} %}{% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% if vehicle.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}
+  {% elseif vehicle.is_active %}{% include 'components/badge.twig' with {label: 'On the road', tone: 'success'} only %}
+  {% else %}{% include 'components/badge.twig' with {label: 'Off the road', tone: 'warning'} only %}{% endif %}
+</div>
+{% embed 'components/card.twig' with {title: 'Details', icon: 'car'} %}
+  {% block body %}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-asphalt-600">Plate</dt><dd class="num font-semibold">{{ vehicle.plate }}</dd>
+      <dt class="text-asphalt-600">Make and model</dt><dd>{{ vehicle.make_model ?? 'Not given' }}</dd>
+      <dt class="text-asphalt-600">Licence class</dt><dd>{% include 'components/badge.twig' with {label: vehicle.class_code, tone: 'brand'} only %} {{ vehicle.class_name }}</dd>
+      <dt class="text-asphalt-600">Branch</dt><dd>{{ vehicle.branch_name }}</dd>
+      <dt class="text-asphalt-600">Insurance</dt><dd>{% include 'components/expiry.twig' with {date: vehicle.insurance_expires_on} only %}</dd>
+      <dt class="text-asphalt-600">Inspection</dt><dd>{% include 'components/expiry.twig' with {date: vehicle.inspection_expires_on} only %}</dd>
+      <dt class="text-asphalt-600">Added</dt><dd>{{ vehicle.created_at|local_date }}</dd>
+      {% if vehicle.deleted_at %}<dt class="text-asphalt-600">Deleted</dt><dd>{{ vehicle.deleted_at|local_date }}</dd>{% endif %}
+    </dl>
+  {% endblock %}
+{% endembed %}
+{% embed 'components/card.twig' with {title: 'Safety check', icon: 'car'} %}
+  {% block actions %}
+    {% if not vehicle.deleted_at and can('vehicles.update') %}{% include 'components/button.twig' with {label: 'Record check', style: 'ghost', size: 'sm', href: path('vehicles.check.form', {school: school.slug, id: vehicle.id})} only %}{% endif %}
+  {% endblock %}
+  {% block body %}
+    {% if check %}
+      <p class="mb-3 text-sm text-asphalt-600">Checked {{ check.checked_on|local_date }} by {{ check.checked_by_first_name }} {{ check.checked_by_last_name }}</p>
+      <ul class="flex flex-col gap-2">
+        {% for key, label in safetyItems %}
+          <li class="flex items-start gap-2 text-sm">
+            <span class="mt-0.5 inline-block size-4 shrink-0 rounded-full {{ check[key] ? 'bg-success-600' : 'bg-danger-600' }}"></span>
+            <span class="{{ check[key] ? 'text-asphalt-800' : 'font-medium text-danger-700' }}">{{ label }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if check.notes %}<p class="mt-3 rounded-lg bg-asphalt-50 p-3 text-sm text-asphalt-700">{{ check.notes }}</p>{% endif %}
+    {% else %}
+      <p class="text-sm text-asphalt-600">No safety check recorded yet. NTSA requires the gear on this list in every training car.</p>
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+{% endblock %}

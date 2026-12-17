@@ -52,6 +52,11 @@ final class InstructorService
             'branch_id' => $v->choice('branch_id', 'a branch', $branchIds),
             'licence_no' => $v->text('licence_no', 'the instructor licence number', false, 50),
             'licence_expires_on' => $v->date('licence_expires_on', 'the licence expiry', false, '2000-01-01', '2100-12-31'),
+            'kcse_grade' => $v->text('kcse_grade', 'the KCSE grade', false, 10),
+            'experience_years' => $v->integer('experience_years', 'the years of driving experience', 0, 70, false),
+            'ntsa_training_no' => $v->text('ntsa_training_no', 'the NTSA training certificate number', false, 50),
+            'dci_clearance_expires_on' => $v->date('dci_clearance_expires_on', 'the DCI clearance expiry', false, '2000-01-01', '2100-12-31'),
+            'medical_fitness_expires_on' => $v->date('medical_fitness_expires_on', 'the medical fitness expiry', false, '2000-01-01', '2100-12-31'),
         ];
         if ($current === null) {
             $userId = $v->choice('user_id', 'a staff member', array_column($this->instructors->staffOptions(), 'value'));

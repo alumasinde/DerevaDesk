@@ -19,10 +19,38 @@ This doc sets the rules for cars, instructors, lesson booking, the diary, the in
 ## Lesson booking
 
 - A lesson belongs to one enrolment, so it counts against that course's lessons. The branch is the enrolment's branch.
-- Lesson types come from `lesson_types`: practical, theory and mock test. Practical and mock test lessons need a car; theory lessons don't.
 - The instructor must teach the course's licence class. The car must be of the course's licence class, on the road, and insured and inspected on the lesson date. Instructor and car must be in the lesson's branch.
 - A lesson lasts 15 minutes to 4 hours and is entered as a local date, start time and length. Times are stored in UTC.
 - Lessons can only be booked for enrolments that are active.
+
+## Lesson types and course plans
+
+Lesson types come from `lesson_types`, where each value carries three rule flags. Booking reads the flags; there is no "if type == practical" logic, so a new type picks up the right rules by its flags.
+
+|| `needs_vehicle` | `needs_pdl` | `counts_toward_course` |
+| --- | --- | --- | --- |
+| theory | 0 | 0 | 1 |
+| yard | 1 | 0 | 1 |
+| practical | 1 | 1 | 1 |
+| mock_test | 1 | 1 | 0 |
+
+- `needs_vehicle` 0 (theory) books without a car; everything else needs one.
+- `needs_pdl` 1 (practical, mock test) needs a valid provisional licence on the learner, unexpired on the lesson date. Booking without one is refused, and a user with `lessons.override_pdl` can force it with a reason, which is audited. Yard work happens off the public road before the PDL is applied for (Rule 27 / Fourth Schedule of LN 28 of 2020), so `needs_pdl` is 0.
+- `counts_toward_course` 0 (mock test) means the type is assessed but is not part of the course's lesson count.
+
+A course's lesson plan is one row per type in `course_lesson_plans` (for example 6 theory, 8 yard, 16 practical). `courses.lessons` is a cached total: the sum of plan rows whose type counts toward the course, rewritten whenever the plan is saved. Everywhere that shows "lessons included" keeps reading it. `courses.theory_hours` is deprecated and kept for history only.
+
+`licence_class_lesson_defaults` is a platform table of suggested plan rows per licence class. A new course's plan form opens filled from its class's defaults; schools then edit their own plan. The NTSA Fourth Schedule (LN 28 of 2020) sets statutory training hours, not lesson counts, so the seeded values are typical commercial packages that satisfy the split (Class A rides 1:3 yard to road; Class B sells a 30-session course). Schools adjust their own plans.
+
+Editing a course's plan needs `courses.manage_lesson_plan`, separate from `courses.update`, so a school can let clerks maintain course names and prices while only managers change the lesson mix. The plan rows replace themselves on save; the per-type `minutes_per_lesson` is optional and falls back to the length entered when booking.
+
+### Progression rules when booking
+
+- `needs_pdl` types are refused without a valid PDL (the gate above).
+- Booking a `needs_pdl`, `counts_toward_course` lesson (a road lesson) while the enrolment's theory lessons are not all done follows the `road_before_theory` school setting: `warn` (default) lets it through with a warning shown on the booking; `block` refuses it. Set in School settings.
+- Booking more lessons of a type than the plan has is allowed but the lesson is flagged `is_extra` and the form warns "extra lesson, not in the course", so the school can bill it separately.
+- When every counted plan lesson is done, the learner's Progress tab suggests booking a mock test.
+- Setting an NTSA test date on the enrolment warns (never blocks) when no mock test is done yet, or the best mock score is under 70.
 
 ### Clash checks and travel buffers
 
@@ -71,3 +99,4 @@ Staff with `lessons.view` see lessons in their branches. An instructor with `les
 | Key | Default | Meaning |
 |---|---|---|
 | `lesson_buffer_minutes` | 15 | Travel buffer kept free around each lesson for the same instructor or car |
+| `road_before_theory` | warn | What happens when a road lesson is booked before the enrolment's theory lessons are done: `warn` shows a warning and books it, `block` refuses |

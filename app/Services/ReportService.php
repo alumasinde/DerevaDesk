@@ -222,6 +222,18 @@ final class ReportService
     }
 
     /**
+     * Lessons planned vs done per type for each enrolment; the per-learner
+     * record an NTSA inspection asks for.
+     *
+     * @param list<int>|null $branchIds
+     * @return array{types: list<array{id: int, name: string}>, rows: list<array<string, mixed>>}
+     */
+    public function lessonProgress(?array $branchIds): array
+    {
+        return $this->reports->lessonProgress($branchIds, gmdate('Y-m-d H:i:s'));
+    }
+
+    /**
      * Pass rate per instructor.
      *
      * @param list<int>|null $branchIds

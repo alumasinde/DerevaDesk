@@ -124,4 +124,35 @@ final class VehicleRepository extends TenantRepository
     {
         $this->updateWhere('vehicles', ['deleted_at' => null], ['id' => $id, 'school_id' => $this->schoolId()]);
     }
+
+    /** @param array<string, mixed> $values */
+    public function recordCheck(array $values): int
+    {
+        return $this->insert('vehicle_safety_checks', ['school_id' => $this->schoolId()] + $values);
+    }
+
+    /** The car's newest safety check, with who did it. @return array<string, mixed>|null */
+    public function latestCheck(int $vehicleId): ?array
+    {
+        return $this->db->one(
+            'SELECT c.*, u.first_name AS checked_by_first_name, u.last_name AS checked_by_last_name
+               FROM vehicle_safety_checks c LEFT JOIN users u ON u.id = c.checked_by_user_id
+              WHERE c.vehicle_id = ? AND c.school_id = ? AND c.deleted_at IS NULL
+              ORDER BY c.checked_on DESC, c.id DESC LIMIT 1',
+            [$vehicleId, $this->schoolId()],
+        );
+    }
+
+    /** All cars with their latest safety check, for the NTSA export. @return list<array<string, mixed>> */
+    public function exportWithChecks(): array
+    {
+        return $this->db->all(
+            str_replace('SELECT v.*', 'SELECT c.*, v.*', self::SELECT) . ' LEFT JOIN vehicle_safety_checks c ON c.id = (
+                    SELECT c2.id FROM vehicle_safety_checks c2
+                     WHERE c2.vehicle_id = v.id AND c2.deleted_at IS NULL
+                     ORDER BY c2.checked_on DESC, c2.id DESC LIMIT 1)
+              WHERE v.school_id = ? AND v.deleted_at IS NULL ORDER BY v.plate',
+            [$this->schoolId()],
+        );
+    }
 }

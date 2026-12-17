@@ -73,7 +73,8 @@ final class EnrolmentController
         } catch (ValidationException $e) {
             return $this->page->invalid($request, 'enrolments/form.twig', $this->formData($this->learners->find((int) $enrolment['learner_id']), $enrolment), $e);
         }
-        return $this->page->redirect($request, 'learners.show', ['id' => (int) $enrolment['learner_id']], 'Enrolment saved.');
+        $warnings = $this->service->updateWarnings();
+        return $this->page->redirect($request, 'learners.show', ['id' => (int) $enrolment['learner_id']], $warnings === [] ? 'Enrolment saved.' : 'Enrolment saved. ' . implode(' ', $warnings));
     }
 
     public function delete(Request $request): Response

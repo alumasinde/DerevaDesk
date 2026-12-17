@@ -138,6 +138,16 @@ final class InstructorRepository extends TenantRepository
     }
 
     /** @param array<string, mixed> $values */
+    /** All live instructors with credential fields, for the NTSA export. @return list<array<string, mixed>> */
+    public function exportAll(?array $branchIds): array
+    {
+        [$branchSql, $branchParams] = self::branchFilter($branchIds, 'i.branch_id');
+        return $this->db->all(
+            self::SELECT . ' WHERE i.school_id = ? AND i.deleted_at IS NULL' . $branchSql . ' ORDER BY u.first_name, u.last_name',
+            [$this->schoolId(), ...$branchParams],
+        );
+    }
+
     public function create(array $values): int
     {
         return $this->insert('instructors', ['school_id' => $this->schoolId()] + $values);

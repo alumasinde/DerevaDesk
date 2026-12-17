@@ -3,6 +3,7 @@
     <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Name', column: 'name', url: 'staff.index', params: {school: school.slug}} %}</th>
     <th class="px-4 py-2">Phone</th><th class="px-4 py-2">Roles</th>
     <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Last login', column: 'login', url: 'staff.index', params: {school: school.slug}} %}</th>
+    <th class="px-4 py-2"><span class="sr-only">Actions</span></th>
   {% endblock %}
   {% block row %}
     <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('staff.show', {school: school.slug, id: item.id}) }}">{{ item|person_name }}</a>
@@ -10,5 +11,8 @@
     <td class="px-4 py-2">{{ item.phone|phone }}</td>
     <td class="px-4 py-2">{{ item.role_names ?? 'No role' }}</td>
     <td class="px-4 py-2">{{ item.last_login_at ? item.last_login_at|local_datetime : 'Never' }}</td>
+    <td class="px-4 py-2 text-right">
+      {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('staff.show', {school: school.slug, id: item.id})} only %}
+    </td>
   {% endblock %}
 {% endembed %}

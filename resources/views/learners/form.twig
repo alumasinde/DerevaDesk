@@ -15,6 +15,7 @@
     {% include 'components/phone.twig' with {name: 'phone', label: 'Phone', value: f.phone ?? '', required: true, hint: 'Receipts and reminders go to this number.'} %}
     {% include 'components/field.twig' with {name: 'email', label: 'Email', type: 'email', value: f.email ?? '', autocomplete: 'off'} %}
   </div>
+  {% include 'components/field.twig' with {name: 'address', label: 'Home address or estate', value: f.address ?? '', maxlength: 160, autocomplete: 'off', hint: 'Where they live; useful when arranging pickups.'} %}
   <div class="grid gap-4 sm:grid-cols-2">
     {% include 'components/select.twig' with {name: 'branch_id', label: 'Branch', options: branchOptions, value: f.branch_id ?? (branchOptions|length == 1 ? branchOptions[0].value : ''), required: true, placeholder: branchOptions|length > 1 ? 'Choose a branch' : null} %}
     {% include 'components/select.twig' with {name: 'gender_id', label: 'Gender', options: genderOptions, value: f.gender_id ?? '', placeholder: 'Not given'} %}
@@ -45,6 +46,16 @@
     {% set consent_given = old ? (old.guardian_consent ?? '') == '1' : (learner.guardian_consent_at ?? null) is not null %}
     {% include 'components/checkbox.twig' with {name: 'guardian_consent', label: 'The parent or guardian agreed to the school keeping these details', checked: consent_given, hint: learner and learner.guardian_consent_at ? 'Recorded ' ~ learner.guardian_consent_at|local_date ~ '.' : null} only %}
   </fieldset>
+  <fieldset class="flex flex-col gap-4 rounded-card border border-asphalt-200 p-4">
+    <legend class="px-1 text-sm font-semibold text-asphalt-800">Next of kin</legend>
+    <p class="text-sm text-asphalt-600">The person the school calls in an emergency, for learners of any age.</p>
+    <div class="grid gap-4 sm:grid-cols-3">
+      {% include 'components/field.twig' with {name: 'next_of_kin_name', label: 'Name', value: f.next_of_kin_name ?? '', maxlength: 120, autocomplete: 'off'} %}
+      {% include 'components/phone.twig' with {name: 'next_of_kin_phone', label: 'Phone', value: f.next_of_kin_phone ?? ''} %}
+      {% include 'components/select.twig' with {name: 'next_of_kin_relationship_id', label: 'Who they are', options: kinOptions, value: f.next_of_kin_relationship_id ?? '', placeholder: 'Choose one'} %}
+    </div>
+  </fieldset>
+  {% include 'components/textarea.twig' with {name: 'notes', label: 'Notes', value: f.notes ?? '', rows: 3, maxlength: 2000, hint: 'Anything staff should know: health, special needs, how they prefer to learn.'} %}
   <div>{% include 'components/button.twig' with {label: learner ? 'Save learner' : 'Add learner'} only %}</div>
 </form>
 {% endblock %}

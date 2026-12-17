@@ -28,6 +28,12 @@ final class BranchController
         return $this->page->render('branches/index.twig', ['page' => $list, 'nav' => 'branches'], ['results' => 'branches/_table.twig']);
     }
 
+    public function show(Request $request): Response
+    {
+        $branch = $this->service->find($request->routeInt('id'), 'branches.view', $this->auth->can('branches.restore'));
+        return $this->page->render('branches/show.twig', ['branch' => $branch, 'nav' => 'branches']);
+    }
+
     public function create(Request $request): Response
     {
         return $this->page->render('branches/form.twig', ['branch' => null, 'nav' => 'branches']);

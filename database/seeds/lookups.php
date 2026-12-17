@@ -109,6 +109,9 @@ return [
         ['mark_missed', 'Marked missed'],
         ['cancel', 'Cancelled'],
         ['override_clash', 'Booked over a clash'],
+        ['override_pdl', 'Booked without a provisional licence'],
+        ['safety_check', 'Safety check recorded'],
+        ['incident', 'Incident logged'],
         ['resolve', 'Resolved'],
         ['send_link', 'Learner link sent'],
         ['issue', 'Issued'],
@@ -139,6 +142,15 @@ return [
         ['parent', 'Parent'],
         ['guardian', 'Legal guardian'],
         ['relative', 'Other relative'],
+    ],
+    'next_of_kin_relationships' => [
+        ['spouse', 'Spouse'],
+        ['parent', 'Parent'],
+        ['sibling', 'Sibling'],
+        ['child', 'Child'],
+        ['relative', 'Other relative'],
+        ['friend', 'Friend'],
+        ['other', 'Other'],
     ],
     'mpesa_environments' => [
         ['sandbox', 'Sandbox (testing)', 'Daraja sandbox. No real money moves.'],
@@ -210,10 +222,14 @@ return [
         ['instructor_licence_expiry', 'Instructor licence expiry', 'An instructor\'s NTSA licence runs out soon or has run out.'],
         ['school_licence_expiry', 'School licence expiry', 'The school\'s NTSA licence runs out soon or has run out.'],
         ['instructor_count', 'Too few instructors', 'A branch has fewer qualified instructors than the minimum.'],
+        ['medical_fitness_expiry', 'Medical fitness expiry', 'An instructor\'s medical fitness certificate runs out soon or has run out.'],
+        ['dci_clearance_expiry', 'DCI clearance expiry', 'An instructor\'s DCI clearance runs out soon or has run out.'],
+        ['annual_report', 'Annual NTSA report', 'The yearly report to NTSA is due by 31 January.'],
     ],
     'lesson_types' => [
-        ['practical', 'Practical', 'Driving lesson in a car of the course class.'],
         ['theory', 'Theory', 'Classroom lesson; no car.'],
+        ['yard', 'Yard practice', 'Manoeuvres in the yard or model town; needs a car, no public road.'],
+        ['practical', 'Practical', 'Driving lesson in a car of the course class.'],
         ['mock_test', 'Mock test', 'Practice NTSA test in a car.'],
     ],
     'lesson_statuses' => [
@@ -221,5 +237,15 @@ return [
         ['done', 'Done'],
         ['missed', 'Missed'],
         ['cancelled', 'Cancelled'],
+    ],
+    'payment_fee_types' => [
+        ['tuition', 'Tuition', 'Course fees the school keeps.'],
+        ['ntsa_fee', 'NTSA fee', 'Test or licence fee the school only passes on.'],
+        ['ecitizen', 'eCitizen charge', 'Government charge paid through eCitizen, passed on.'],
+    ],
+    'incident_severities' => [
+        ['minor', 'Minor', 'Damage only, nobody hurt.'],
+        ['injury', 'Injury', 'Someone was hurt.'],
+        ['fatal', 'Fatal', 'Someone died. Report to NTSA at once.'],
     ],
 ];

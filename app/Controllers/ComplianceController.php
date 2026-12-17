@@ -11,6 +11,7 @@ use App\Core\ValidationException;
 use App\Repositories\AlertRepository;
 use App\Repositories\BranchRepository;
 use App\Services\ComplianceService;
+use App\Services\ExportService;
 
 /** Compliance alerts, instructors per branch and the school licence. */
 final class ComplianceController
@@ -21,6 +22,7 @@ final class ComplianceController
         private readonly AlertRepository $alerts,
         private readonly BranchRepository $branches,
         private readonly ComplianceService $service,
+        private readonly ExportService $exports,
     ) {
     }
 
@@ -77,5 +79,30 @@ final class ComplianceController
             return $this->page->invalid($request, 'compliance/index.twig', $this->data($request), $e);
         }
         return $this->page->redirect($request, 'compliance.index', [], 'School licence saved.');
+    }
+
+    public function updateRegistration(Request $request): Response
+    {
+        try {
+            $this->service->updateSchoolRegistration($request->body);
+        } catch (ValidationException $e) {
+            return $this->page->invalid($request, 'compliance/index.twig', $this->data($request), $e);
+        }
+        return $this->page->redirect($request, 'compliance.index', [], 'Registration details saved.');
+    }
+
+    public function export(Request $request): Response
+    {
+        return $this->page->render('compliance/export.twig', ['nav' => 'compliance']);
+    }
+
+    public function exportVehicles(Request $request): Response
+    {
+        return $this->exports->ntsaVehicles($this->auth->branchScope('compliance.ntsa_export'));
+    }
+
+    public function exportInstructors(Request $request): Response
+    {
+        return $this->exports->ntsaInstructors($this->auth->branchScope('compliance.ntsa_export'));
     }
 }

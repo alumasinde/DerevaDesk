@@ -49,6 +49,12 @@ final class PaymentService
         ));
     }
 
+    /** @return list<array{value: int, label: string}> */
+    public function feeTypeOptions(): array
+    {
+        return $this->lookups->options('payment_fee_types');
+    }
+
     /** @return array<string, mixed> */
     public function find(int $id, string $permission = 'payments.view'): array
     {
@@ -73,6 +79,7 @@ final class PaymentService
         $amount = $v->money('amount', 'an amount', true, 100);
         $methodId = $v->choice('payment_method_id', 'how they paid', array_column($this->methodOptions(), 'value'));
         $methodCode = $this->lookups->codeFor('payment_methods', $methodId);
+        $feeTypeId = $v->choice('fee_type_id', 'what the payment is for', array_column($this->feeTypeOptions(), 'value'), false);
         $reference = $v->text('reference', 'a reference', false, 100);
         $note = $v->text('note', 'a note', false, 255);
         $paidAtLocal = $v->raw('paid_at') === '' ? $this->time->nowLocalInput() : $v->raw('paid_at');
@@ -94,7 +101,7 @@ final class PaymentService
         }
         $v->throwIfFailed();
 
-        $id = $this->db->transaction(function () use ($enrolmentId, $enrolment, $amount, $methodId, $reference, $note, $paidAt, $mpesaReceipt): int {
+        $id = $this->db->transaction(function () use ($enrolmentId, $enrolment, $amount, $methodId, $feeTypeId, $reference, $note, $paidAt, $mpesaReceipt): int {
             $locked = $this->enrolments->lockForUpdate($enrolmentId) ?? throw HttpException::notFound();
             $balance = (int) Money::toCents($locked['balance']);
             if ($amount > $balance) {
@@ -112,6 +119,7 @@ final class PaymentService
                 'receipt_no' => $receiptNo,
                 'amount' => Money::toDecimal($amount),
                 'payment_method_id' => $methodId,
+                'fee_type_id' => $feeTypeId,
                 'payment_status_id' => $this->lookups->idFor('payment_statuses', 'recorded'),
                 'mpesa_receipt' => $mpesaReceipt,
                 'reference' => $reference,
@@ -144,6 +152,7 @@ final class PaymentService
             'receipt_no' => $receiptNo,
             'amount' => $amount,
             'payment_method_id' => $this->lookups->idFor('payment_methods', $methodCode),
+            'fee_type_id' => $this->lookups->idFor('payment_fee_types', 'tuition'),
             'payment_status_id' => $this->lookups->idFor('payment_statuses', 'recorded'),
             'mpesa_receipt' => $receipt,
             'reference' => $receipt,

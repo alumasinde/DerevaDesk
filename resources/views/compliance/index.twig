@@ -3,6 +3,8 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Compliance'} %}
   {% block actions %}
+    {% if can('incidents.view') %}{% include 'components/button.twig' with {label: 'Incident log', style: 'secondary', href: path('incidents.index', {school: school.slug})} only %}{% endif %}
+    {% if can('compliance.ntsa_export') %}{% include 'components/button.twig' with {label: 'NTSA export', style: 'secondary', href: path('compliance.export', {school: school.slug})} only %}{% endif %}
     {% if can('compliance.alerts_view') %}
       <form method="post" action="{{ path('compliance.check', {school: school.slug}) }}">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
@@ -51,12 +53,35 @@
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           {% include 'components/form_errors.twig' %}
           {% include 'components/field.twig' with {name: 'ntsa_licence_no', label: 'Licence number', value: old.ntsa_licence_no ?? school.ntsa_licence_no ?? '', maxlength: 50, errors: errors ?? {}} %}
-          {% include 'components/field.twig' with {name: 'licence_expires_on', label: 'Expires on', type: 'date', value: old.licence_expires_on ?? school.licence_expires_on ?? '', errors: errors ?? {}} %}
+          {% include 'components/field.twig' with {name: 'licence_expires_on', label: 'Expires on', type: 'date', value: old.licence_expires_on ?? school.licence_expires_on ?? '', errors: errors ?? {}, hint: 'NTSA licences run for 2 years.'} %}
           <div>{% include 'components/button.twig' with {label: 'Save licence'} only %}</div>
         </form>
       {% else %}
         <p>{{ school.ntsa_licence_no ?: 'No licence number entered.' }}</p>
         <p class="mt-1">{% include 'components/expiry.twig' with {date: school.licence_expires_on ?? null} only %}</p>
+      {% endif %}
+    {% endblock %}
+  {% endembed %}
+
+  {% embed 'components/card.twig' with {title: 'Registration details'} %}
+    {% block body %}
+      {% if can('compliance.school_registration_update') %}
+        <form method="post" action="{{ path('compliance.registration', {school: school.slug}) }}" class="flex flex-col gap-3">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          {% include 'components/field.twig' with {name: 'kra_pin', label: 'KRA PIN', value: old.kra_pin ?? school.kra_pin ?? '', maxlength: 20, autocomplete: 'off', errors: errors ?? {}} %}
+          {% include 'components/field.twig' with {name: 'registration_cert_no', label: 'Registration certificate no', value: old.registration_cert_no ?? school.registration_cert_no ?? '', maxlength: 50, autocomplete: 'off', errors: errors ?? {}} %}
+          {% include 'components/textarea.twig' with {name: 'directors_info', label: "Directors' names, IDs and KRA PINs", value: old.directors_info ?? school.directors_info ?? '', rows: 2, maxlength: 2000, errors: errors ?? {}, hint: 'NTSA checks directors at inspection and each January report.'} %}
+          {% include 'components/checkbox.twig' with {name: 'licence_displayed', label: 'The printed NTSA licence is displayed at the office', checked: (old.licence_displayed ?? school.licence_displayed) != 0} %}
+          <p class="text-sm text-asphalt-500">The annual NTSA report is due by 31 January. An alert opens near the date.</p>
+          <div>{% include 'components/button.twig' with {label: 'Save registration'} only %}</div>
+        </form>
+      {% else %}
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt class="text-asphalt-600">KRA PIN</dt><dd>{{ school.kra_pin ?? 'Not given' }}</dd>
+          <dt class="text-asphalt-600">Certificate</dt><dd>{{ school.registration_cert_no ?? 'Not given' }}</dd>
+          <dt class="text-asphalt-600">Directors</dt><dd class="whitespace-pre-line">{{ school.directors_info ?? 'Not given' }}</dd>
+          <dt class="text-asphalt-600">Licence displayed</dt><dd>{{ school.licence_displayed ? 'Yes' : 'No' }}</dd>
+        </dl>
       {% endif %}
     {% endblock %}
   {% endembed %}

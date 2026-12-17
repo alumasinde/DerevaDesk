@@ -13,6 +13,7 @@ use App\Controllers\DashboardController;
 use App\Controllers\DiaryController;
 use App\Controllers\EnrolmentController;
 use App\Controllers\HealthController;
+use App\Controllers\IncidentController;
 use App\Controllers\InstructorController;
 use App\Controllers\LearnerController;
 use App\Controllers\LegalController;
@@ -173,6 +174,7 @@ return static function (Router $r): void {
         $r->get('/branches', [BranchController::class, 'index'], 'branches.index', ['can:branches.view']);
         $r->get('/branches/new', [BranchController::class, 'create'], 'branches.create', ['can:branches.create']);
         $r->post('/branches', [BranchController::class, 'store'], 'branches.store', ['can:branches.create']);
+        $r->get('/branches/{id}', [BranchController::class, 'show'], 'branches.show', ['can:branches.view']);
         $r->get('/branches/{id}/edit', [BranchController::class, 'edit'], 'branches.edit', ['can:branches.update']);
         $r->post('/branches/{id}', [BranchController::class, 'update'], 'branches.update', ['can:branches.update']);
         $r->post('/branches/{id}/delete', [BranchController::class, 'delete'], 'branches.delete', ['can:branches.delete']);
@@ -203,6 +205,8 @@ return static function (Router $r): void {
         $r->get('/courses', [CourseController::class, 'index'], 'courses.index', ['can:courses.view']);
         $r->get('/courses/new', [CourseController::class, 'create'], 'courses.create', ['can:courses.create']);
         $r->post('/courses', [CourseController::class, 'store'], 'courses.store', ['can:courses.create']);
+        $r->get('/courses/plan-fields', [CourseController::class, 'planFields'], 'courses.plan_fields', ['can:courses.create']);
+        $r->get('/courses/{id}', [CourseController::class, 'show'], 'courses.show', ['can:courses.view']);
         $r->get('/courses/{id}/edit', [CourseController::class, 'edit'], 'courses.edit', ['can:courses.update']);
         $r->post('/courses/{id}', [CourseController::class, 'update'], 'courses.update', ['can:courses.update']);
         $r->post('/courses/{id}/delete', [CourseController::class, 'delete'], 'courses.delete', ['can:courses.delete']);
@@ -211,7 +215,10 @@ return static function (Router $r): void {
         $r->get('/cars', [VehicleController::class, 'index'], 'vehicles.index', ['can:vehicles.view']);
         $r->get('/cars/new', [VehicleController::class, 'create'], 'vehicles.create', ['can:vehicles.create']);
         $r->post('/cars', [VehicleController::class, 'store'], 'vehicles.store', ['can:vehicles.create']);
+        $r->get('/cars/{id}', [VehicleController::class, 'show'], 'vehicles.show', ['can:vehicles.view']);
         $r->get('/cars/{id}/edit', [VehicleController::class, 'edit'], 'vehicles.edit', ['can:vehicles.update']);
+        $r->get('/cars/{id}/check', [VehicleController::class, 'checkForm'], 'vehicles.check.form', ['can:vehicles.update']);
+        $r->post('/cars/{id}/check', [VehicleController::class, 'recordCheck'], 'vehicles.check', ['can:vehicles.update']);
         $r->post('/cars/{id}', [VehicleController::class, 'update'], 'vehicles.update', ['can:vehicles.update']);
         $r->post('/cars/{id}/road', [VehicleController::class, 'setOnRoad'], 'vehicles.road', ['can:vehicles.set_off_road']);
         $r->post('/cars/{id}/delete', [VehicleController::class, 'delete'], 'vehicles.delete', ['can:vehicles.delete']);
@@ -220,21 +227,31 @@ return static function (Router $r): void {
         $r->get('/instructors', [InstructorController::class, 'index'], 'instructors.index', ['can:instructors.view']);
         $r->get('/instructors/new', [InstructorController::class, 'create'], 'instructors.create', ['can:instructors.create']);
         $r->post('/instructors', [InstructorController::class, 'store'], 'instructors.store', ['can:instructors.create']);
+        $r->get('/instructors/{id}', [InstructorController::class, 'show'], 'instructors.show', ['can:instructors.view']);
         $r->get('/instructors/{id}/edit', [InstructorController::class, 'edit'], 'instructors.edit', ['can:instructors.update']);
         $r->post('/instructors/{id}', [InstructorController::class, 'update'], 'instructors.update', ['can:instructors.update']);
         $r->post('/instructors/{id}/active', [InstructorController::class, 'setActive'], 'instructors.active', ['can:instructors.deactivate']);
         $r->post('/instructors/{id}/delete', [InstructorController::class, 'delete'], 'instructors.delete', ['can:instructors.delete']);
         $r->post('/instructors/{id}/restore', [InstructorController::class, 'restore'], 'instructors.restore', ['can:instructors.restore']);
 
-        $r->get('/reports', [ReportController::class, 'index'], 'reports.index', ['can:reports.cash_daily|reports.balances|reports.lessons_per_instructor']);
+        $r->get('/reports', [ReportController::class, 'index'], 'reports.index', ['can:reports.cash_daily|reports.balances|reports.lessons_per_instructor|reports.lesson_progress']);
         $r->get('/reports/cash', [ReportController::class, 'cash'], 'reports.cash', ['can:reports.cash_daily']);
         $r->get('/reports/balances', [ReportController::class, 'balances'], 'reports.balances', ['can:reports.balances']);
         $r->get('/reports/lessons', [ReportController::class, 'lessons'], 'reports.lessons', ['can:reports.lessons_per_instructor']);
+        $r->get('/reports/progress', [ReportController::class, 'progress'], 'reports.progress', ['can:reports.lesson_progress']);
         $r->get('/compliance', [ComplianceController::class, 'index'], 'compliance.index', ['can:compliance.view|compliance.alerts_view']);
         $r->post('/compliance/check', [ComplianceController::class, 'check'], 'compliance.check', ['can:compliance.alerts_view']);
         $r->post('/compliance/licence', [ComplianceController::class, 'updateLicence'], 'compliance.licence', ['can:compliance.school_licence_update']);
+        $r->post('/compliance/registration', [ComplianceController::class, 'updateRegistration'], 'compliance.registration', ['can:compliance.school_registration_update']);
+        $r->get('/compliance/export', [ComplianceController::class, 'export'], 'compliance.export', ['can:compliance.ntsa_export']);
+        $r->get('/compliance/export/vehicles', [ComplianceController::class, 'exportVehicles'], 'compliance.export_vehicles', ['can:compliance.ntsa_export']);
+        $r->get('/compliance/export/instructors', [ComplianceController::class, 'exportInstructors'], 'compliance.export_instructors', ['can:compliance.ntsa_export']);
         $r->get('/compliance/{id}/resolve', [ComplianceController::class, 'resolveForm'], 'compliance.resolve.form', ['can:compliance.alerts_resolve']);
         $r->post('/compliance/{id}/resolve', [ComplianceController::class, 'resolve'], 'compliance.resolve', ['can:compliance.alerts_resolve']);
+        $r->get('/incidents', [IncidentController::class, 'index'], 'incidents.index', ['can:incidents.view']);
+        $r->get('/incidents/new', [IncidentController::class, 'create'], 'incidents.create', ['can:incidents.report']);
+        $r->post('/incidents', [IncidentController::class, 'store'], 'incidents.store', ['can:incidents.report']);
+        $r->post('/incidents/{id}/reported', [IncidentController::class, 'markReported'], 'incidents.reported', ['can:incidents.mark_reported']);
 
         $r->post('/learners/{id}/link', [LearnerController::class, 'sendLink'], 'learners.link', ['can:learners.send_link', 'throttle:send_link,30,300']);
         $r->get('/today', [TodayController::class, 'show'], 'today', ['can:lessons.view_own']);

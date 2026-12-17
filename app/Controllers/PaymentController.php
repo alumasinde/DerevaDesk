@@ -84,6 +84,7 @@ final class PaymentController
         return [
             'enrolment' => $enrolment,
             'methodOptions' => $this->service->methodOptions(),
+            'feeTypeOptions' => $this->service->feeTypeOptions(),
             'now' => $this->time->nowLocalInput(),
             'nav' => 'payments',
         ];

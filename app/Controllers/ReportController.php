@@ -152,6 +152,43 @@ final class ReportController
         ], ['report' => 'reports/_lessons.twig']);
     }
 
+    public function progress(Request $request): Response
+    {
+        $scope = $this->scope('reports.lesson_progress', $request);
+        $report = $this->reports->lessonProgress($scope);
+        if ($this->wantsCsv($request)) {
+            $header = ['Learner no', 'Learner', 'Course', 'Branch'];
+            foreach ($report['types'] as $t) {
+                $header[] = $t['name'] . ' (planned)';
+                $header[] = $t['name'] . ' (done)';
+            }
+            array_push($header, 'Extra lessons', 'Last lesson', 'Last instructor', 'Next lesson');
+            $out = [];
+            foreach ($report['rows'] as $r) {
+                $line = [$r['learner_no'], PersonName::fromRow($r), $r['course_name'], $r['branch_name']];
+                $extras = 0;
+                foreach ($report['types'] as $t) {
+                    $cell = $r['types'][(int) $t['id']] ?? ['planned' => 0, 'done' => 0, 'extra' => 0];
+                    $extras += $cell['extra'];
+                    $line[] = $cell['planned'];
+                    $line[] = $cell['done'];
+                }
+                $line[] = $extras;
+                $line[] = $r['last_done_at'] === null ? null : $this->time->fromUtc((string) $r['last_done_at'], 'Y-m-d');
+                $line[] = $r['last_instructor'];
+                $line[] = $r['next_at'] === null ? null : $this->time->fromUtc((string) $r['next_at'], 'Y-m-d H:i');
+                $out[] = $line;
+            }
+            return $this->exports->report('lesson_progress', $header, $out, []);
+        }
+        return $this->page->render('reports/progress.twig', [
+            'report' => $report,
+            'branchOptions' => $this->branches->options($this->auth->branchScope('reports.lesson_progress')),
+            'branchName' => $this->branchName($scope, $request),
+            'nav' => 'reports',
+        ], ['report' => 'reports/_progress.twig']);
+    }
+
     /**
      * Branches for $permission, narrowed by ?branch. A CSV also needs reports.export in those branches.
      *

@@ -252,6 +252,82 @@ final class ReportRepository extends TenantRepository
     }
 
     /**
+     * Per enrolment, lessons planned vs done for every plan row, extras taken,
+     * and the last done and next booked lesson with its instructor.
+     *
+     * @param list<int>|null $branchIds
+     * @return array{types: list<array{id: int, name: string}>, rows: list<array<string, mixed>>}
+     */
+    public function lessonProgress(?array $branchIds, string $nowUtc): array
+    {
+        [$branchSql, $branchParams] = self::branchFilter($branchIds, 'e.branch_id');
+        $rows = $this->db->all(
+            "SELECT e.id AS enrolment_id, l.id AS learner_id, l.learner_no, l.first_name, l.middle_name, l.last_name,
+                    c.name AS course_name, b.name AS branch_name,
+                    lt.id AS lesson_type_id, lt.name AS type_name, lt.counts_toward_course, lt.sort_order AS type_order,
+                    p.lesson_count AS planned,
+                    (SELECT COUNT(*) FROM lessons ls JOIN lesson_statuses st ON st.id = ls.lesson_status_id
+                      WHERE ls.enrolment_id = e.id AND ls.lesson_type_id = lt.id AND st.code = 'done' AND ls.deleted_at IS NULL) AS done,
+                    (SELECT COUNT(*) FROM lessons ls JOIN lesson_statuses st ON st.id = ls.lesson_status_id
+                      WHERE ls.enrolment_id = e.id AND ls.lesson_type_id = lt.id AND st.code <> 'cancelled' AND ls.is_extra = 1 AND ls.deleted_at IS NULL) AS extra
+               FROM enrolments e
+               JOIN learners l ON l.id = e.learner_id
+               JOIN courses c ON c.id = e.course_id
+               JOIN branches b ON b.id = e.branch_id
+               JOIN course_lesson_plans p ON p.course_id = c.id AND p.deleted_at IS NULL
+               JOIN lesson_types lt ON lt.id = p.lesson_type_id
+              WHERE e.school_id = ? AND e.deleted_at IS NULL{$branchSql}
+              ORDER BY b.name, l.last_name, l.first_name, lt.sort_order",
+            [$this->schoolId(), ...$branchParams],
+        );
+
+        // Last done and next booked per enrolment, with the instructor's name.
+        $dates = $this->db->all(
+            "SELECT ls.enrolment_id,
+                    MAX(CASE WHEN st.code = 'done' THEN ls.starts_at END) AS last_done_at,
+                    MIN(CASE WHEN st.code = 'booked' AND ls.ends_at > ? THEN ls.starts_at END) AS next_at
+               FROM lessons ls JOIN lesson_statuses st ON st.id = ls.lesson_status_id
+              WHERE ls.school_id = ? AND ls.deleted_at IS NULL AND st.code IN ('booked', 'done')
+              GROUP BY ls.enrolment_id",
+            [$nowUtc, $this->schoolId()],
+        );
+        $byEnrolment = array_column($dates, null, 'enrolment_id');
+        $instructors = $this->db->all(
+            "SELECT l2.enrolment_id, l2.starts_at, CONCAT_WS(' ', iu.first_name, iu.last_name) AS instructor
+               FROM lessons l2
+               JOIN lesson_statuses s2 ON s2.id = l2.lesson_status_id AND s2.code = 'done'
+               JOIN instructors i ON i.id = l2.instructor_id
+               JOIN users iu ON iu.id = i.user_id
+              WHERE l2.school_id = ? AND l2.deleted_at IS NULL",
+            [$this->schoolId()],
+        );
+        $lastInstructor = [];
+        foreach ($instructors as $r) {
+            $key = (int) $r['enrolment_id'];
+            if (!isset($lastInstructor[$key]) || $r['starts_at'] > $lastInstructor[$key]['starts_at']) {
+                $lastInstructor[$key] = $r;
+            }
+        }
+
+        $types = [];
+        $byEnrolmentRows = [];
+        foreach ($rows as $r) {
+            $id = (int) $r['enrolment_id'];
+            $typeId = (int) $r['lesson_type_id'];
+            if (!isset($types[$typeId])) {
+                $types[$typeId] = ['id' => $typeId, 'name' => (string) $r['type_name'], 'order' => (int) $r['type_order']];
+            }
+            if (!isset($byEnrolmentRows[$id])) {
+                $byEnrolmentRows[$id] = $r + ['types' => [], 'last_done_at' => $byEnrolment[$id]['last_done_at'] ?? null, 'next_at' => $byEnrolment[$id]['next_at'] ?? null, 'last_instructor' => $lastInstructor[$id]['instructor'] ?? null];
+            }
+            $byEnrolmentRows[$id]['types'][$typeId] = ['planned' => (int) $r['planned'], 'done' => (int) $r['done'], 'extra' => (int) $r['extra'], 'counts' => (int) $r['counts_toward_course'] === 1];
+            $byEnrolmentRows[$id]['extra_total'] = ($byEnrolmentRows[$id]['extra_total'] ?? 0) + (int) $r['extra'];
+        }
+        usort($types, static fn (array $a, array $b): int => $a['order'] <=> $b['order']);
+        return ['types' => array_values($types), 'rows' => array_values($byEnrolmentRows)];
+    }
+
+    /**
      * Money in, refunds out and balances owed per branch, for the branch table.
      *
      * @param list<int>|null $branchIds

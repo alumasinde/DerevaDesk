@@ -1,7 +1,7 @@
 {% embed 'components/table.twig' with {url: 'branches.index', params: {school: school.slug}, empty_title: 'No branches found.'} %}
   {% block head %}<th class="px-4 py-2">Branch</th><th class="px-4 py-2">Town</th><th class="px-4 py-2">Phone</th><th class="px-4 py-2 text-right">Learners</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th>{% endblock %}
   {% block row %}
-    <td class="px-4 py-2 font-medium">{{ item.name }} {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Inactive'} only %}{% endif %}</td>
+    <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('branches.show', {school: school.slug, id: item.id}) }}">{{ item.name }}</a> {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Inactive'} only %}{% endif %}</td>
     <td class="px-4 py-2">{{ item.town ?? '' }}</td>
     <td class="px-4 py-2">{{ item.phone|phone }}</td>
     <td class="num px-4 py-2 text-right">{{ item.learner_count }}</td>
@@ -9,8 +9,7 @@
       {% if item.deleted_at %}
         {% if can('branches.restore') %}{% include 'components/confirm.twig' with {action: path('branches.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item.name ~ '?'} %}{% endif %}
       {% else %}
-        {% if can('branches.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('branches.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
-        {% if can('branches.delete') %}{% include 'components/confirm.twig' with {action: path('branches.delete', {school: school.slug, id: item.id}), label: 'Delete', message: 'Delete ' ~ item.name ~ '? You can restore it later.'} %}{% endif %}
+        {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('branches.show', {school: school.slug, id: item.id})} only %}
       {% endif %}
     </td>
   {% endblock %}

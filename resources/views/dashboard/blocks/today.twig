@@ -1,6 +1,6 @@
 {% embed 'components/card.twig' with {title: 'Today', icon: 'today'} %}
   {% block actions %}
-    {% if can('diary.view_branch|diary.view_all_branches') %}<a class="font-medium text-brand-600 hover:underline" href="{{ path('diary.show', {school: school.slug}) }}">Open diary</a>{% endif %}
+    {% if can('diary.view_branch|diary.view_all_branches') %}<a class="font-medium text-brand-600 hover:underline" href="{{ path('diary.show', {school: school.slug}) }}">Open schedule</a>{% endif %}
   {% endblock %}
   {% block body %}
     {% if data.show_lessons %}

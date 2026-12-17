@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\ValidationException;
+use App\Repositories\CourseRepository;
 use App\Repositories\EnrolmentRepository;
 use App\Repositories\InstructorRepository;
 use App\Repositories\LessonRepository;
@@ -27,10 +28,14 @@ final class LessonService
     public const MIN_MINUTES = 15;
     public const MAX_MINUTES = 240;
 
+    /** Warnings collected by the last book() call, shown after the redirect. @var list<string> */
+    private array $bookingWarnings = [];
+
     public function __construct(
         private readonly Database $db,
         private readonly LessonRepository $lessons,
         private readonly EnrolmentRepository $enrolments,
+        private readonly CourseRepository $courses,
         private readonly InstructorRepository $instructors,
         private readonly VehicleRepository $vehicles,
         private readonly LookupRepository $lookups,
@@ -105,6 +110,7 @@ final class LessonService
         }
         $typeId = $v->choice('lesson_type_id', 'a lesson type', array_column($this->lookups->options('lesson_types'), 'value'));
         $note = $v->text('note', 'a note', false, 500);
+        $this->bookingWarnings = [];
         $slot = $this->cleanSlot($v, $input, $enrolment, $typeId);
         $v->throwIfFailed();
         /** @var array<string, mixed> $enrolment */
@@ -114,6 +120,7 @@ final class LessonService
             'enrolment_id' => (int) $enrolment['id'],
             'lesson_type_id' => (int) $typeId,
             'lesson_status_id' => $this->lookups->idFor('lesson_statuses', 'booked'),
+            'is_extra' => $slot['extra'] ? 1 : 0,
             'note' => $note,
             'booked_by_user_id' => $this->auth->id(),
         ] + $slot['values'];
@@ -127,6 +134,9 @@ final class LessonService
             ]);
             if ($overridden !== []) {
                 $this->audit->record('override_clash', 'lesson', $id, ['clashes' => $overridden]);
+            }
+            if ($slot['pdl_override'] !== null) {
+                $this->audit->record('override_pdl', 'lesson', $id, ['reason' => $slot['pdl_override']]);
             }
             return $id;
         });
@@ -153,6 +163,9 @@ final class LessonService
             $this->audit->record('reschedule', 'lesson', $id, AuditService::diff($lesson, $slot['values']));
             if ($overridden !== []) {
                 $this->audit->record('override_clash', 'lesson', $id, ['clashes' => $overridden]);
+            }
+            if ($slot['pdl_override'] !== null) {
+                $this->audit->record('override_pdl', 'lesson', $id, ['reason' => $slot['pdl_override']]);
             }
         });
     }
@@ -196,8 +209,9 @@ final class LessonService
             $v->error('minutes', 'Use a length in steps of 5 minutes.');
         }
 
-        $typeCode = $typeId === null ? null : $this->lookups->codeFor('lesson_types', $typeId);
-        $needsCar = $typeCode !== 'theory';
+        $type = $typeId === null ? null : $this->lookups->find('lesson_types', $typeId);
+        $typeCode = $type === null ? null : (string) $type['code'];
+        $needsCar = $type === null || (int) $type['needs_vehicle'] === 1;
         $classId = $enrolment === null ? null : (int) $enrolment['licence_class_id'];
         $branchId = $enrolment === null ? null : (int) $enrolment['branch_id'];
 
@@ -234,10 +248,44 @@ final class LessonService
                 $v->error('vehicle_id', $vehicle['plate'] . "'s inspection expired on " . $this->longDate((string) $vehicle['inspection_expires_on']) . '.');
             }
         } elseif ($needsCar && $typeCode !== null) {
-            $v->error('vehicle_id', 'Choose a car. Only theory lessons go without one.');
+            $v->error('vehicle_id', 'Choose a car. This lesson type needs one.');
         }
         if (!$needsCar) {
             $vehicle = null;
+        }
+
+        // NTSA rule: lesson types flagged needs_pdl (road lessons and mock
+        // tests) need a valid provisional licence. Forcing past the check needs
+        // lessons.override_pdl and is audited.
+        $pdlOverride = null;
+        if ($enrolment !== null && $type !== null && (int) $type['needs_pdl'] === 1 && $date !== null) {
+            $name = PersonName::shortFromRow($enrolment);
+            $pdl = trim((string) ($enrolment['provisional_licence_no'] ?? ''));
+            $pdlError = null;
+            if ($pdl === '') {
+                $pdlError = "{$name} has no provisional driving licence (PDL) recorded. Record it on the learner before road lessons.";
+            } elseif ($enrolment['provisional_expires_on'] !== null && $enrolment['provisional_expires_on'] < $date) {
+                $pdlError = "{$name}'s provisional licence expired on " . $this->longDate((string) $enrolment['provisional_expires_on']) . '.';
+            }
+            if ($pdlError !== null) {
+                $override = in_array((string) ($input['override_pdl'] ?? ''), ['1', 'on'], true);
+                if ($override && $branchId !== null && $this->auth->canInBranch('lessons.override_pdl', $branchId)) {
+                    $pdlOverride = $pdlError;
+                } else {
+                    $v->error('pdl', $pdlError);
+                }
+            }
+        }
+
+        // Course-plan rules: theory before road (the school's road_before_theory
+        // setting says warn or block) and lessons booked past the plan flagged
+        // is_extra so the school can bill them.
+        $extra = false;
+        if ($enrolment !== null && $type !== null) {
+            [$extra, $planWarning] = $this->planChecks($v, $enrolment, $type);
+            if ($planWarning !== null) {
+                $this->bookingWarnings[] = $planWarning;
+            }
         }
 
         $startsAt = ($date !== null && !$v->hasError('start_time')) ? $this->time->toUtc($date . ' ' . $start) : null;
@@ -252,7 +300,69 @@ final class LessonService
             'instructor' => $instructor,
             'vehicle' => $vehicle,
             'minutes' => (int) $minutes,
+            'pdl_override' => $pdlOverride,
+            'extra' => $extra,
         ];
+    }
+
+    /**
+     * The enrolment's plan vs its lessons: theory-before-road (warn or block by
+     * the school setting) and the extra-lesson flag.
+     *
+     * @param array<string, mixed> $enrolment
+     * @param array<string, mixed> $type lesson_types row
+     * @return array{0: bool, 1: string|null} is_extra, warning for warn mode
+     */
+    private function planChecks(Validator $v, array $enrolment, array $type): array
+    {
+        $typeId = (int) $type['id'];
+        $plan = $this->courses->planFor((int) $enrolment['course_id']);
+        $name = PersonName::shortFromRow($enrolment);
+
+        if ((int) $type['needs_pdl'] === 1 && (int) $type['counts_toward_course'] === 1) {
+            $theoryPlanned = 0;
+            $theoryDone = 0;
+            $done = $this->lessons->countByType((int) $enrolment['id'], [$this->lookups->idFor('lesson_statuses', 'done')]);
+            foreach ($plan as $row) {
+                if ((int) $row['needs_vehicle'] === 0 && (int) $row['counts_toward_course'] === 1) {
+                    $theoryPlanned += (int) $row['lesson_count'];
+                    $theoryDone += (int) ($done[(int) $row['lesson_type_id']] ?? 0);
+                }
+            }
+            if ($theoryPlanned > $theoryDone) {
+                $message = "{$name} has done {$theoryDone} of {$theoryPlanned} theory lessons. NTSA order is theory first.";
+                if ($this->settings->roadBeforeTheory() === 'block') {
+                    $v->error('lesson_type_id', $message);
+                    return [false, null];
+                }
+                $warning = $message;
+            }
+        }
+
+        $planCount = 0;
+        foreach ($plan as $row) {
+            if ((int) $row['lesson_type_id'] === $typeId) {
+                $planCount = (int) $row['lesson_count'];
+            }
+        }
+        $taken = $this->lessons->countByType((int) $enrolment['id'], [
+            $this->lookups->idFor('lesson_statuses', 'booked'),
+            $this->lookups->idFor('lesson_statuses', 'done'),
+            $this->lookups->idFor('lesson_statuses', 'missed'),
+        ]);
+        if ((int) ($taken[$typeId] ?? 0) >= $planCount) {
+            $warning = ($warning ?? null) === null
+                ? 'This ' . strtolower((string) $type['name']) . ' lesson is extra, not in the course plan. Bill it separately.'
+                : $warning . ' This lesson is extra, not in the course plan.';
+            return [true, $warning];
+        }
+        return [false, $warning ?? null];
+    }
+
+    /** Warnings collected by the last book() call, shown after the redirect. @return list<string> */
+    public function bookingWarnings(): array
+    {
+        return $this->bookingWarnings;
     }
 
     /**
@@ -337,8 +447,8 @@ final class LessonService
         return date('j M Y', (int) strtotime($date));
     }
 
-    /** Mark done, with an optional progress note. */
-    public function complete(int $id, ?string $note): void
+    /** Mark done, with an optional progress note. A mock test also takes a score out of 100. */
+    public function complete(int $id, ?string $note, ?string $score = null): void
     {
         $lesson = $this->find($id);
         if (!$this->may('lessons.complete', $lesson)) {
@@ -353,6 +463,13 @@ final class LessonService
             'completed_at' => gmdate('Y-m-d H:i:s'),
             'completed_by_user_id' => $this->auth->id(),
         ];
+        if ($lesson['type_code'] === 'mock_test' && $score !== null && trim($score) !== '') {
+            $clean = trim($score);
+            if (!ctype_digit($clean) || (int) $clean > 100) {
+                throw ValidationException::single('score', 'Enter the score out of 100.');
+            }
+            $values['score'] = (int) $clean;
+        }
         $note = $note === null ? '' : trim(mb_substr($note, 0, 500));
         if ($note !== '') {
             $values['note'] = $note;
@@ -386,8 +503,9 @@ final class LessonService
         $v = new Validator($input);
         $typeId = $v->choice('lesson_type_id', 'a lesson type', array_column($this->lookups->options('lesson_types'), 'value'));
         $note = $v->text('note', 'a note', false, 500);
-        if ($typeId !== null && $lesson['vehicle_id'] === null && $this->lookups->codeFor('lesson_types', $typeId) !== 'theory') {
-            $v->error('lesson_type_id', 'Move the lesson to a car first; only theory lessons go without one.');
+        $newType = $typeId === null ? null : $this->lookups->find('lesson_types', $typeId);
+        if ($newType !== null && $lesson['vehicle_id'] === null && (int) $newType['needs_vehicle'] === 1) {
+            $v->error('lesson_type_id', 'Move the lesson to a car first; this lesson type needs one.');
         }
         $v->throwIfFailed();
         $values = ['lesson_type_id' => $typeId, 'note' => $note];
@@ -421,11 +539,45 @@ final class LessonService
      */
     public function progress(array $enrolment, int $courseLessons): array
     {
-        $done = $this->lessons->countWithStatus((int) $enrolment['id'], $this->lookups->idFor('lesson_statuses', 'done'));
+        $enrolmentId = (int) $enrolment['id'];
+        $doneId = $this->lookups->idFor('lesson_statuses', 'done');
+        $done = $this->lessons->countWithStatus($enrolmentId, $doneId);
+        $missed = $this->lessons->countWithStatus($enrolmentId, $this->lookups->idFor('lesson_statuses', 'missed'));
+        $held = $done + $missed;
+
+        // Per-type progress against the course plan: "Theory 4/6, Yard 0/8, Road 2/16".
+        $doneByType = $this->lessons->countByType($enrolmentId, [$doneId]);
+        $byType = [];
+        $planned = 0;
+        $countedDone = 0;
+        foreach ($this->courses->planFor((int) $enrolment['course_id']) as $row) {
+            $typeDone = (int) ($doneByType[(int) $row['lesson_type_id']] ?? 0);
+            $byType[] = [
+                'code' => $row['type_code'],
+                'name' => $row['type_name'],
+                'planned' => (int) $row['lesson_count'],
+                'done' => $typeDone,
+                'counts' => (int) $row['counts_toward_course'] === 1,
+            ];
+            if ((int) $row['counts_toward_course'] === 1) {
+                $planned += (int) $row['lesson_count'];
+                $countedDone += min($typeDone, (int) $row['lesson_count']);
+            }
+        }
+        $mocks = array_values(array_filter(
+            $this->lessons->forEnrolment($enrolmentId, 50),
+            static fn (array $l): bool => $l['type_code'] === 'mock_test' && $l['status_code'] === 'done',
+        ));
+
         return [
             'done' => $done,
+            'missed' => $missed,
+            'attendance' => $held > 0 ? (int) round(100 * $done / $held) : null,
             'left' => $courseLessons > 0 ? max(0, $courseLessons - $done) : null,
-            'next' => $this->lessons->nextBooked((int) $enrolment['id'], $this->lookups->idFor('lesson_statuses', 'booked'), gmdate('Y-m-d H:i:s')),
+            'byType' => $byType,
+            'mocks' => $mocks,
+            'suggest_mock' => $planned > 0 && $countedDone >= $planned,
+            'next' => $this->lessons->nextBooked($enrolmentId, $this->lookups->idFor('lesson_statuses', 'booked'), gmdate('Y-m-d H:i:s')),
         ];
     }
 }

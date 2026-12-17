@@ -27,6 +27,7 @@
       {% include 'components/field.twig' with {name: 'learner_no_prefix', label: 'Learner number prefix', value: f.learner_no_prefix ?? 'L', required: true, maxlength: 5, hint: 'New learners get numbers like ' ~ (f.learner_no_prefix ?? 'L') ~ '00042.'} %}
       {% include 'components/field.twig' with {name: 'lesson_buffer_minutes', label: 'Travel buffer between lessons (minutes)', type: 'number', value: f.lesson_buffer_minutes ?? '15', min: 0, max: 120, inputmode: 'numeric', hint: 'Kept free before and after each lesson for the same instructor or car.'} %}
     </div>
+    {% include 'components/select.twig' with {name: 'road_before_theory', label: 'Road lessons before theory is done', options: [{value: 'warn', label: 'Allow, with a warning'}, {value: 'block', label: 'Refuse the booking'}], value: f.road_before_theory ?? 'warn', required: true, hint: 'NTSA order is theory first; warn keeps it flexible, block enforces it.'} %}
     {% include 'components/textarea.twig' with {name: 'receipt_footer', label: 'Receipt footer', value: f.receipt_footer ?? '', rows: 2, maxlength: 255, hint: 'For example your refund policy or Paybill number.'} %}
   </fieldset>
   {% if editable %}<div>{% include 'components/button.twig' with {label: 'Save settings'} only %}</div>{% endif %}

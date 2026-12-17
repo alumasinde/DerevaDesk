@@ -1,7 +1,7 @@
 {#
   Button. Options:
     label      text (required)
-    style      primary | secondary | danger | link   (default primary)
+    style      primary | secondary | danger | link | ghost   (default primary)
     type       button | submit                       (default submit)
     href       render as a link instead of a button
     hx_post, hx_get, hx_delete, hx_target, hx_swap, hx_confirm, hx_select   HTMX attributes
@@ -11,12 +11,13 @@
 #}
 {% set style = style|default('primary') %}
 {% set classes = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
-  secondary: 'bg-white text-asphalt-800 border border-asphalt-300 hover:bg-asphalt-50',
-  danger: 'bg-danger-700 text-white hover:bg-danger-800',
-  link: 'text-brand-600 hover:text-brand-700 underline-offset-2 hover:underline px-1',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800 shadow-sm',
+  secondary: 'bg-white text-asphalt-800 border border-asphalt-300 hover:bg-asphalt-50 hover:border-asphalt-400 active:bg-asphalt-100',
+  danger: 'bg-danger-700 text-white hover:bg-danger-800 active:bg-danger-800',
+  link: 'text-brand-600 hover:text-brand-700 active:text-brand-800 underline-offset-2 hover:underline px-1',
+  ghost: 'bg-transparent text-asphalt-700 hover:bg-asphalt-100 active:bg-asphalt-200',
 } %}
-{% set base = 'btn-loading inline-flex min-h-11 items-center justify-center gap-2 rounded-lg font-medium transition-colors disabled:opacity-50 ' ~ (style == 'link' ? '' : (size|default('md') == 'sm' ? 'px-3 text-sm' : 'px-4')) ~ (full|default(false) ? ' w-full' : '') %}
+{% set base = 'btn-loading inline-flex min-h-11 cursor-pointer select-none items-center justify-center gap-2 rounded-lg font-medium transition-[background-color,border-color,color,transform,box-shadow] duration-100 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 ' ~ (style == 'link' ? '' : (size|default('md') == 'sm' ? 'px-3 text-sm' : 'px-4')) ~ (full|default(false) ? ' w-full' : '') %}
 {% set extra %}{% for k, v in attrs|default({}) %} {{ k }}="{{ v }}"{% endfor %}{% if hx_post is defined %} hx-post="{{ hx_post }}"{% endif %}{% if hx_get is defined %} hx-get="{{ hx_get }}"{% endif %}{% if hx_delete is defined %} hx-delete="{{ hx_delete }}"{% endif %}{% if hx_target is defined %} hx-target="{{ hx_target }}"{% endif %}{% if hx_swap is defined %} hx-swap="{{ hx_swap }}"{% endif %}{% if hx_select is defined %} hx-select="{{ hx_select }}"{% endif %}{% if hx_confirm is defined %} hx-confirm="{{ hx_confirm }}"{% endif %}{% if name is defined %} name="{{ name }}" value="{{ value|default('') }}"{% endif %}{% endset %}
 {% set icon_svg %}{% if icon is defined and icon %}{% include 'components/icon.twig' with {name: icon, class: 'h-[1.125rem] w-[1.125rem]'} only %}{% endif %}{% endset %}
 {% if href is defined %}

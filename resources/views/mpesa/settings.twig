@@ -16,8 +16,8 @@
   </div>
   {% set keep = mpesa ? 'Leave blank to keep the saved one.' : null %}
   {% include 'components/field.twig' with {name: 'consumer_key', label: 'Consumer key', value: '', required: not mpesa, hint: mpesa ? 'Saved: ' ~ mpesa.consumer_key_hint ~ '. ' ~ keep : null, autocomplete: 'off'} %}
-  {% include 'components/field.twig' with {name: 'consumer_secret', label: 'Consumer secret', type: 'password', value: '', required: not mpesa, hint: keep, autocomplete: 'new-password'} %}
-  {% include 'components/field.twig' with {name: 'passkey', label: 'Lipa na M-Pesa passkey', type: 'password', value: '', hint: (mpesa and mpesa.has_passkey ? 'Saved. ' ~ keep : 'Needed to send STK payment requests.'), autocomplete: 'new-password'} %}
+  {% include 'components/field.twig' with {name: 'consumer_secret', label: 'Consumer secret', type: 'password', password_toggle: true, value: '', required: not mpesa, hint: keep, autocomplete: 'new-password'} %}
+  {% include 'components/field.twig' with {name: 'passkey', label: 'Lipa na M-Pesa passkey', type: 'password', password_toggle: true, value: '', hint: (mpesa and mpesa.has_passkey ? 'Saved. ' ~ keep : 'Needed to send STK payment requests.'), autocomplete: 'new-password'} %}
   {% include 'components/checkbox.twig' with {name: 'is_active', label: 'Use these details', checked: f.is_active ?? false, hint: 'Untick to stop STK requests without deleting the details.'} %}
   <div>{% include 'components/button.twig' with {label: 'Save M-Pesa settings'} only %}</div>
 </form>

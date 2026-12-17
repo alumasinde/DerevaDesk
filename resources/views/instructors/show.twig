@@ -1,0 +1,47 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}{{ instructor|person_name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: instructor|person_name, subtitle: instructor.branch_name ~ ' · ' ~ instructor.phone|phone, back_href: path('instructors.index', {school: school.slug}), back_label: 'Instructors'} %}
+  {% block actions %}
+    {% if instructor.deleted_at %}
+      {% if can('instructors.restore') %}{% include 'components/confirm.twig' with {action: path('instructors.restore', {school: school.slug, id: instructor.id}), label: 'Restore', style: 'secondary', icon: 'restore', message: 'Restore ' ~ instructor|person_short ~ '?'} %}{% endif %}
+    {% else %}
+      {% if can('diary.view_branch|diary.view_all_branches') %}{% include 'components/button.twig' with {label: 'Schedule', style: 'ghost', icon: 'diary', href: path('diary.show', {school: school.slug, view: 'instructor', branch: instructor.branch_id})} only %}{% endif %}
+      {% if can('staff.view') %}{% include 'components/button.twig' with {label: 'Staff record', style: 'ghost', icon: 'staff', href: path('staff.show', {school: school.slug, id: instructor.user_id})} only %}{% endif %}
+      {% if can('instructors.update') %}{% include 'components/button.twig' with {label: 'Edit', style: 'secondary', icon: 'pencil', href: path('instructors.edit', {school: school.slug, id: instructor.id})} only %}{% endif %}
+      {% if can('instructors.deactivate') %}
+        <form method="post" action="{{ path('instructors.active', {school: school.slug, id: instructor.id}) }}" class="inline" hx-confirm="{{ instructor.is_active ? 'Deactivate ' ~ instructor|person_short ~ '? They can no longer be booked.' : 'Activate ' ~ instructor|person_short ~ ' again?' }}">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <input type="hidden" name="active" value="{{ instructor.is_active ? '0' : '1' }}">
+          {% include 'components/button.twig' with {label: instructor.is_active ? 'Deactivate' : 'Activate', style: 'secondary', size: 'sm'} only %}
+        </form>
+      {% endif %}
+      {% if can('instructors.delete') %}{% include 'components/confirm.twig' with {action: path('instructors.delete', {school: school.slug, id: instructor.id}), label: 'Delete', icon: 'trash', message: 'Delete ' ~ instructor|person_short ~ ' as an instructor? Their staff account stays.'} %}{% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% if instructor.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}
+  {% elseif not instructor.is_active %}{% include 'components/badge.twig' with {label: 'Deactivated', tone: 'warning'} only %}
+  {% elseif not instructor.user_is_active %}{% include 'components/badge.twig' with {label: 'Account switched off', tone: 'warning'} only %}
+  {% else %}{% include 'components/badge.twig' with {label: 'Active', tone: 'success'} only %}{% endif %}
+</div>
+{% embed 'components/card.twig' with {title: 'Details', icon: 'instructors'} %}
+  {% block body %}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-asphalt-600">Phone</dt><dd>{{ instructor.phone|phone }}</dd>
+      <dt class="text-asphalt-600">Branch</dt><dd>{{ instructor.branch_name }}</dd>
+      <dt class="text-asphalt-600">Classes taught</dt><dd>{% if instructor.class_codes %}{% for code in instructor.class_codes|split(', ') %}{% include 'components/badge.twig' with {label: code, tone: 'brand'} only %} {% endfor %}{% else %}None set{% endif %}</dd>
+      <dt class="text-asphalt-600">NTSA licence</dt><dd>{% if instructor.licence_no %}<span class="num">{{ instructor.licence_no }}</span>{% else %}Not given{% endif %}</dd>
+      <dt class="text-asphalt-600">Licence expiry</dt><dd>{% include 'components/expiry.twig' with {date: instructor.licence_expires_on, empty_label: 'No expiry entered'} only %}</dd>
+      <dt class="text-asphalt-600">KCSE grade</dt><dd>{{ instructor.kcse_grade ?? 'Not given' }}</dd>
+      <dt class="text-asphalt-600">Experience</dt><dd>{{ instructor.experience_years is not null ? instructor.experience_years ~ ' years' : 'Not given' }}</dd>
+      <dt class="text-asphalt-600">NTSA training</dt><dd>{{ instructor.ntsa_training_no ?? 'Not given' }}</dd>
+      <dt class="text-asphalt-600">DCI clearance</dt><dd>{% include 'components/expiry.twig' with {date: instructor.dci_clearance_expires_on, empty_label: 'No expiry entered'} only %}</dd>
+      <dt class="text-asphalt-600">Medical fitness</dt><dd>{% include 'components/expiry.twig' with {date: instructor.medical_fitness_expires_on, empty_label: 'No expiry entered'} only %}</dd>
+      <dt class="text-asphalt-600">Added</dt><dd>{{ instructor.created_at|local_date }}</dd>
+      {% if instructor.deleted_at %}<dt class="text-asphalt-600">Deleted</dt><dd>{{ instructor.deleted_at|local_date }}</dd>{% endif %}
+    </dl>
+  {% endblock %}
+{% endembed %}
+{% endblock %}

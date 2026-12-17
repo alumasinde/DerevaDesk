@@ -43,6 +43,7 @@ return [
         'courses.delete' => ['Delete courses', 0],
         'courses.restore' => ['Restore deleted courses', 0],
         'courses.set_price' => ['Set course prices', 0],
+        'courses.manage_lesson_plan' => ['Edit a course\'s lesson plan', 0],
     ]],
     'learners' => ['Learners', 0, [
         'learners.view' => ['View learners', 0],
@@ -100,6 +101,7 @@ return [
         'lessons.note_own' => ['Add notes to own lessons', 0],
         'lessons.mark_missed' => ['Mark lessons missed', 0],
         'lessons.override_clash' => ['Book over a clash', 1],
+        'lessons.override_pdl' => ['Book a road lesson without a provisional licence', 1],
     ]],
     'diary' => ['Diary', 0, [
         'diary.view_branch' => ['View the branch diary', 0],
@@ -127,11 +129,17 @@ return [
         'compliance.alerts_resolve' => ['Resolve alerts', 0],
         'compliance.alerts_receive' => ['Get compliance alerts by SMS', 0],
         'compliance.school_licence_update' => ['Update the school licence', 0],
+        'compliance.school_registration_update' => ['Update the school registration details', 0],
+        'compliance.ntsa_export' => ['Export the NTSA compliance pack', 0],
+        'incidents.view' => ['View the incident log', 0],
+        'incidents.report' => ['Log incidents', 0],
+        'incidents.mark_reported' => ['Mark incidents reported to NTSA', 0],
     ]],
     'reports' => ['Reports', 0, [
         'reports.cash_daily' => ['Daily cash report', 0],
         'reports.balances' => ['Balances owed report', 0],
         'reports.lessons_per_instructor' => ['Lessons per instructor report', 0],
+        'reports.lesson_progress' => ['Lesson progress report (planned vs done per type)', 0],
         'reports.collections_trend' => ['Collections trend', 0],
         'reports.pass_rates' => ['Pass rates', 0],
         'reports.export' => ['Export reports', 1],
@@ -194,6 +202,7 @@ return [
         'platform.lookups.view' => ['View lookup lists', 0],
         'platform.lookups.update' => ['Rename, reorder and switch lookup values on and off', 1],
         'platform.lookups.create' => ['Add lookup values', 0],
+        'platform.lesson_defaults.manage' => ['Edit per-class lesson plan defaults', 0],
     ]],
     'platform.staff' => ['Platform staff', 1, [
         'platform.staff.view' => ['View platform staff', 0],

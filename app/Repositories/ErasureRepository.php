@@ -36,7 +36,8 @@ final class ErasureRepository extends Repository
             "UPDATE learners SET first_name = ?, middle_name = NULL, last_name = ?, phone = '', email = NULL, gender_id = NULL,
                     id_document_type_id = NULL, id_number = NULL, date_of_birth = NULL, provisional_licence_no = NULL, provisional_expires_on = NULL,
                     guardian_first_name = NULL, guardian_middle_name = NULL, guardian_last_name = NULL, guardian_phone = NULL,
-                    guardian_relationship_id = NULL, erased_at = ?, erased_by_user_id = ?, erase_reason = ?,
+                    guardian_relationship_id = NULL, address = NULL, next_of_kin_name = NULL, next_of_kin_phone = NULL,
+                    next_of_kin_relationship_id = NULL, notes = NULL, erased_at = ?, erased_by_user_id = ?, erase_reason = ?,
                     deleted_at = COALESCE(deleted_at, ?), updated_at = ?
               WHERE id = ? AND school_id = ?",
             [self::ERASED_FIRST, self::ERASED_LAST, $now, $userId, mb_substr($reason, 0, 255), $now, $now, $learnerId, $schoolId],

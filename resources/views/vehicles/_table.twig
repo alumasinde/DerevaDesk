@@ -9,7 +9,7 @@
   {% endblock %}
   {% block row %}
     <td class="px-4 py-2">
-      <span class="num font-semibold">{{ item.plate }}</span>
+      <a class="num font-semibold text-brand-600 hover:underline" href="{{ path('vehicles.show', {school: school.slug, id: item.id}) }}">{{ item.plate }}</a>
       {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Off the road', tone: 'warning'} only %}{% endif %}
       {% if item.make_model %}<span class="block text-asphalt-500">{{ item.make_model }}</span>{% endif %}
     </td>
@@ -21,16 +21,7 @@
       {% if item.deleted_at %}
         {% if can('vehicles.restore') %}{% include 'components/confirm.twig' with {action: path('vehicles.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item.plate ~ '?'} %}{% endif %}
       {% else %}
-        {% if can('diary.view_branch|diary.view_all_branches') and not item.deleted_at %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('diary.show', {school: school.slug, view: 'car', branch: item.branch_id}) }}">Diary</a>{% endif %}
-        {% if can('vehicles.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('vehicles.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
-        {% if can('vehicles.set_off_road') %}
-          <form method="post" action="{{ path('vehicles.road', {school: school.slug, id: item.id}) }}" class="inline">
-            <input type="hidden" name="_token" value="{{ csrf_token }}">
-            <input type="hidden" name="on_road" value="{{ item.is_active ? '0' : '1' }}">
-            {% include 'components/button.twig' with {label: item.is_active ? 'Off road' : 'On road', style: 'secondary', size: 'sm'} only %}
-          </form>
-        {% endif %}
-        {% if can('vehicles.delete') %}{% include 'components/confirm.twig' with {action: path('vehicles.delete', {school: school.slug, id: item.id}), label: 'Delete', message: 'Delete ' ~ item.plate ~ '?'} %}{% endif %}
+        {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('vehicles.show', {school: school.slug, id: item.id})} only %}
       {% endif %}
     </td>
   {% endblock %}

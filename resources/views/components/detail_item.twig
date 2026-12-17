@@ -1,0 +1,15 @@
+{#
+  Labelled detail row for record pages. Options:
+    icon   components/icon.twig name (optional)
+    label  small caption (required)
+    value  pre-rendered text/html (optional; else fill `value` block)
+    hint   muted sub-line under the value (optional)
+#}
+<div class="flex min-w-0 items-start gap-3 rounded-lg border border-asphalt-100 bg-asphalt-50/60 px-3 py-2.5">
+  {% if icon is defined and icon %}{% include 'components/icon.twig' with {name: icon, class: 'mt-0.5 h-4 w-4 text-asphalt-400'} only %}{% endif %}
+  <div class="min-w-0">
+    <p class="text-xs font-medium uppercase tracking-wide text-asphalt-500">{{ label }}</p>
+    <div class="mt-0.5 text-sm text-asphalt-900">{% block value %}{{ value|default('Not given') }}{% endblock %}</div>
+    {% if hint is defined and hint %}<p class="mt-0.5 text-xs text-asphalt-500">{{ hint }}</p>{% endif %}
+  </div>
+</div>

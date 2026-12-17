@@ -1,5 +1,5 @@
 {% embed 'components/table.twig' with {page: invoices, url: 'platform.invoices', params: {}, empty_title: 'No invoices match.'} %}
-  {% block head %}<th class="px-3 py-2">Invoice</th><th class="px-3 py-2">School</th><th class="px-3 py-2">Period</th><th class="px-3 py-2">Due</th><th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Total</th><th class="px-3 py-2 text-right">Paid</th>{% endblock %}
+  {% block head %}<th class="px-3 py-2">Invoice</th><th class="px-3 py-2">School</th><th class="px-3 py-2">Period</th><th class="px-3 py-2">Due</th><th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Total</th><th class="px-3 py-2 text-right">Paid</th><th class="px-3 py-2"><span class="sr-only">Actions</span></th>{% endblock %}
   {% block row %}
     <td class="px-3 py-2"><a class="num text-brand-600 hover:underline" href="{{ path('platform.invoices.show', {id: item.id}) }}">{{ item.invoice_no }}</a></td>
     <td class="px-3 py-2">{{ item.school_name }}</td>
@@ -8,5 +8,8 @@
     <td class="px-3 py-2">{% include 'components/badge.twig' with {label: item.status_name, tone: item.status_code == 'paid' ? 'success' : (item.status_code == 'open' ? 'warning' : 'neutral')} only %}</td>
     <td class="px-3 py-2 text-right">{% include 'components/money.twig' with {amount: item.total} only %}</td>
     <td class="num px-3 py-2 text-right">{{ item.amount_paid|money }}</td>
+    <td class="px-3 py-2 text-right">
+      {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('platform.invoices.show', {id: item.id})} only %}
+    </td>
   {% endblock %}
 {% endembed %}

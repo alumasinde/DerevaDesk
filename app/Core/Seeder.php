@@ -19,6 +19,8 @@ final class Seeder
     {
         $this->db->transaction(function (): void {
             $this->lookups();
+            $this->lessonTypeFlags();
+            $this->lessonDefaults();
             $this->plans();
             $this->permissions();
             $this->roleTemplates();
@@ -38,6 +40,40 @@ final class Seeder
                     'description' => $row[2] ?? null,
                     'sort_order' => ($i + 1) * 10,
                 ]);
+            }
+        }
+    }
+
+    /** Rule flags on lesson types, updated in place because code reads them. */
+    private function lessonTypeFlags(): void
+    {
+        /** @var array<string, array{needs_vehicle: int, needs_pdl: int, counts_toward_course: int}> $flags */
+        $flags = require $this->seedPath . '/lesson_type_flags.php';
+        foreach ($flags as $code => $values) {
+            $this->db->run(
+                'UPDATE lesson_types SET needs_vehicle = ?, needs_pdl = ?, counts_toward_course = ? WHERE code = ?',
+                [$values['needs_vehicle'], $values['needs_pdl'], $values['counts_toward_course'], $code],
+            );
+        }
+    }
+
+    /** Proposed lesson mix per licence class; inserted once, then owned by the platform. */
+    private function lessonDefaults(): void
+    {
+        /** @var array<string, array<string, int>> $defaults class code => type code => count */
+        $defaults = require $this->seedPath . '/lesson_defaults.php';
+        foreach ($defaults as $classCode => $counts) {
+            $classId = $this->db->value('SELECT id FROM licence_classes WHERE code = ?', [$classCode]);
+            foreach ($counts as $typeCode => $count) {
+                $typeId = $this->db->value('SELECT id FROM lesson_types WHERE code = ?', [$typeCode]);
+                if ($classId !== null && $typeId !== null) {
+                    $this->db->run(
+                        'INSERT INTO licence_class_lesson_defaults (licence_class_id, lesson_type_id, lesson_count, created_at, updated_at)
+                         SELECT ?, ?, ?, ?, ? FROM DUAL
+                          WHERE NOT EXISTS (SELECT 1 FROM licence_class_lesson_defaults d WHERE d.licence_class_id = ? AND d.lesson_type_id = ?)',
+                        [(int) $classId, (int) $typeId, $count, $this->db->now(), $this->db->now(), (int) $classId, (int) $typeId],
+                    );
+                }
             }
         }
     }

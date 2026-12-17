@@ -1,0 +1,15 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Incident log{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Incident log', subtitle: 'Accidents and incidents; fatal accidents must reach NTSA at once'} %}
+  {% block actions %}
+    {% if can('incidents.report') %}{% include 'components/button.twig' with {label: 'Log an incident', href: path('incidents.create', {school: school.slug})} only %}{% endif %}
+  {% endblock %}
+{% endembed %}
+{% if branchOptions|length > 1 %}
+<form class="mb-4 flex flex-wrap gap-2" action="{{ path('incidents.index', {school: school.slug}) }}">
+  {% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? '', hx_get: path('incidents.index', {school: school.slug}), hx_target: '#results'} %}
+</form>
+{% endif %}
+<div id="results">{% include 'incidents/_table.twig' %}</div>
+{% endblock %}

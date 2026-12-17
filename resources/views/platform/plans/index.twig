@@ -15,7 +15,7 @@
           <td class="px-3 py-2">{{ p.max_branches ? p.max_branches ~ (p.max_branches == 1 ? ' branch' : ' branches') : 'Any branches' }}, {{ p.max_vehicles ? p.max_vehicles ~ ' cars' : 'any cars' }}</td>
           <td class="px-3 py-2">{{ [p.has_compliance ? 'compliance' : null, p.has_reports ? 'reports' : null, p.has_owner_dashboard ? 'owner dashboard' : null]|filter(v => v)|join(', ')|default('core only') }}</td>
           <td class="num px-3 py-2 text-right">{{ p.school_count }}</td>
-          <td class="px-3 py-2 text-right">{% if can('platform.plans.manage') %}{% include 'components/button.twig' with {label: 'Edit', style: 'link', href: path('platform.plans.edit', {id: p.id})} only %}{% endif %}</td>
+          <td class="px-3 py-2 text-right">{% if can('platform.plans.manage') %}{% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('platform.plans.edit', {id: p.id})} only %}{% endif %}</td>
         </tr>
       {% endfor %}
     </tbody>

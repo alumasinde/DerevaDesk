@@ -1,0 +1,10 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Lesson progress{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Lesson progress', subtitle: branchName} %}{% endembed %}
+<form class="no-print mb-4 flex flex-wrap items-end gap-2" hx-boost="false" action="{{ path('reports.progress', {school: school.slug}) }}" hx-get="{{ path('reports.progress', {school: school.slug}) }}" hx-target="#report" hx-push-url="true" hx-trigger="change">
+  {% if branchOptions|length > 1 %}{% include 'components/select.twig' with {name: 'branch', label: '', placeholder: 'All branches', options: branchOptions, value: query.branch ?? ''} %}{% endif %}
+  {% if can('reports.export') %}{% include 'components/button.twig' with {label: 'Download CSV', style: 'secondary', name: 'format', value: 'csv'} only %}{% endif %}
+</form>
+<div id="report">{% include 'reports/_progress.twig' %}</div>
+{% endblock %}

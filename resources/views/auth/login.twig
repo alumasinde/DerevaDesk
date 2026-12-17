@@ -1,14 +1,25 @@
 {% extends 'layouts/auth.twig' %}
 {% block title %}Log in{% endblock %}
 {% block content %}
-<h1 class="mb-4 text-xl font-semibold">Log in</h1>
+<h1 class="text-2xl font-bold text-asphalt-900">Log in to {{ app.name }}</h1>
+<p class="mt-1 text-sm text-asphalt-500">Welcome back! Access your driving school account.</p>
+<div class="mb-6 mt-3 h-1 w-16 rounded-full bg-lane-400" aria-hidden="true"></div>
 <form method="post" action="{{ path('login.submit') }}" class="flex flex-col gap-4" hx-target="body">
   <input type="hidden" name="_token" value="{{ csrf_token }}">
   {% include 'components/form_errors.twig' %}
-  {% include 'components/field.twig' with {name: 'identifier', label: 'Email or phone', value: old.identifier ?? '', required: true, autocomplete: 'username', autofocus: true} %}
-  {% include 'components/field.twig' with {name: 'password', label: 'Password', type: 'password', required: true, autocomplete: 'current-password'} %}
-  {% include 'components/button.twig' with {label: 'Log in', full: true} only %}
+  {% include 'components/field.twig' with {name: 'identifier', label: 'Email or phone number', label_icon: 'mail', value: old.identifier ?? '', required: true, autocomplete: 'username', placeholder: 'Enter your email or phone number', autofocus: true} %}
+  {% include 'components/field.twig' with {name: 'password', label: 'Password', label_icon: 'lock', type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Enter your password', password_toggle: true} %}
+  {% include 'components/button.twig' with {label: 'Log in', icon: 'arrow-right', full: true} only %}
 </form>
-<p class="mt-4 text-sm text-asphalt-600">Forgot your password? Ask your school owner to set a new one{% if app.support_phone %}, or call {{ app.support_phone }}{% endif %}.</p>
-{% if app.signup %}<p class="mt-2 text-sm text-asphalt-600">New school? <a href="{{ path('signup') }}" class="font-medium text-brand-700 underline">Start a free trial</a></p>{% endif %}
+<div class="mt-5 flex items-center gap-3 text-sm text-asphalt-500" aria-hidden="true">
+  <span class="h-px flex-1 bg-asphalt-200"></span>Forgot your password?<span class="h-px flex-1 bg-asphalt-200"></span>
+</div>
+<p class="mt-3 text-center text-sm text-asphalt-600">Ask your school owner to set a new one{% if app.support_phone %}, or call {{ app.support_phone }}{% endif %}.</p>
+{% if app.signup %}
+  <a href="{{ path('signup') }}" class="mt-4 flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-brand-50 px-4 text-sm text-asphalt-700 ring-1 ring-inset ring-brand-100 transition-colors hover:bg-brand-100">
+    {% include 'components/icon.twig' with {name: 'cap', class: 'h-5 w-5 text-brand-600'} only %}
+    <span>New school? <span class="font-semibold text-brand-700">Start a free trial</span></span>
+    {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4 text-brand-600'} only %}
+  </a>
+{% endif %}
 {% endblock %}

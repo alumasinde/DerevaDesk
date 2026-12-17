@@ -46,9 +46,14 @@
   {% endif %}
 </section>
 
+{% set subTabs = [] %}
+{% if can('subscription.change_plan') %}{% set subTabs = subTabs|merge([{id: 'plans', label: 'Plans'}]) %}{% endif %}
+{% set subTabs = subTabs|merge([{id: 'invoices', label: 'Invoices'}]) %}
+<div data-tabs class="flex flex-col gap-4">
+  {% if subTabs|length > 1 %}{% include 'components/tabs.twig' with {tabs: subTabs} only %}{% endif %}
 {% if can('subscription.change_plan') %}
-<section class="mb-8">
-  <h2 class="mb-2 font-semibold">Plans</h2>
+<div role="tabpanel" id="panel-plans" data-tab-panel="plans" aria-labelledby="tab-plans">
+<section>
   <div class="grid gap-3 md:grid-cols-3">
     {% for p in plans %}
       <div class="flex flex-col gap-2 rounded-card border {{ p.id == account.plan_id ? 'border-brand-600' : 'border-asphalt-200' }} bg-white p-4">
@@ -76,10 +81,11 @@
     {% endfor %}
   </div>
 </section>
+</div>
 {% endif %}
 
+<div role="tabpanel" id="panel-invoices" data-tab-panel="invoices" aria-labelledby="tab-invoices"{% if can('subscription.change_plan') %} hidden{% endif %}>
 <section>
-  <h2 class="mb-2 font-semibold">Invoices</h2>
   {% embed 'components/table.twig' with {page: history, url: 'subscription.show', params: {school: school.slug}, empty_title: 'No invoices yet.', empty_text: 'Your first invoice comes a week before the free trial ends.'} %}
     {% block head %}<th class="px-3 py-2">Invoice</th><th class="px-3 py-2">Period</th><th class="px-3 py-2">Status</th><th class="px-3 py-2 text-right">Total</th>{% endblock %}
     {% block row %}
@@ -90,6 +96,8 @@
     {% endblock %}
   {% endembed %}
 </section>
+</div>
+</div>
 
 {% if can('subscription.close') %}
 <section class="mt-8 border-t border-asphalt-200 pt-6">

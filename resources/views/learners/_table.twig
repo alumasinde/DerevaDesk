@@ -1,16 +1,26 @@
 {% embed 'components/table.twig' with {url: 'learners.index', params: {school: school.slug}, empty_title: 'No learners found.', empty_text: query.q is defined ? 'Try another name or number.' : 'Add your first learner to start taking fees.'} %}
   {% block head %}
+    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Learner', column: 'name', url: 'learners.index', params: {school: school.slug}} %}</th>
     <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'No.', column: 'no', url: 'learners.index', params: {school: school.slug}} %}</th>
-    <th class="px-4 py-2">{% include 'components/sort_link.twig' with {label: 'Name', column: 'name', url: 'learners.index', params: {school: school.slug}} %}</th>
     {% if can('learners.view_contact') %}<th class="px-4 py-2">Phone</th>{% endif %}
     <th class="px-4 py-2">Branch</th>
     {% if can('payments.view') %}<th class="px-4 py-2 text-right">{% include 'components/sort_link.twig' with {label: 'Balance', column: 'balance', url: 'learners.index', params: {school: school.slug}} %}</th>{% endif %}
+    <th class="px-4 py-2"><span class="sr-only">Actions</span></th>
   {% endblock %}
   {% block row %}
+    <td class="px-4 py-2">
+      <a class="flex items-center gap-3" href="{{ path('learners.show', {school: school.slug, id: item.id}) }}">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">{{ item.first_name|slice(0, 1) }}{{ item.last_name|slice(0, 1) }}</span>
+        <span class="font-medium text-brand-600 hover:underline">{{ item|person_name }}</span>
+        {% if item.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}{% endif %}
+      </a>
+    </td>
     <td class="num px-4 py-2 text-asphalt-600">{{ item.learner_no }}</td>
-    <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: item.id}) }}">{{ item|person_name }}</a>{% if item.deleted_at %} {% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}{% endif %}</td>
     {% if can('learners.view_contact') %}<td class="px-4 py-2">{{ item.phone|phone }}</td>{% endif %}
     <td class="px-4 py-2">{{ item.branch_name }}</td>
     {% if can('payments.view') %}<td class="px-4 py-2 text-right">{% include 'components/money.twig' with {amount: item.balance, paid: true} only %}</td>{% endif %}
+    <td class="px-4 py-2 text-right">
+      {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('learners.show', {school: school.slug, id: item.id})} only %}
+    </td>
   {% endblock %}
 {% endembed %}

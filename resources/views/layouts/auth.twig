@@ -1,17 +1,52 @@
-{# Centered card layout for login and password pages. #}
+{# Split-screen layout for login and signup pages: brand panel left, card right. #}
 {% extends 'layouts/base.twig' %}
 {% block body %}
-<main id="main" class="flex min-h-screen flex-col items-center justify-center px-4 py-10">
-  <a href="/" class="mb-6 flex items-center gap-2 text-xl font-semibold text-asphalt-900">
-    <img src="{{ asset(app.icon_path) }}" alt="" class="h-9 w-9"> {{ app.name }}
-  </a>
-  <div class="w-full max-w-sm rounded-card border border-asphalt-200 bg-white p-6 shadow-sm">
-    {% block content %}{% endblock %}
-  </div>
-  {% if app.tagline %}<p class="mt-6 text-sm text-asphalt-600">{{ app.tagline }}</p>{% endif %}
-  <p class="mt-3 flex gap-4 text-sm text-asphalt-600">
-    <a href="{{ path('legal.terms') }}" class="underline">Terms</a>
-    <a href="{{ path('legal.privacy') }}" class="underline">Privacy</a>
-  </p>
+<main id="main" class="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-white via-brand-50 to-brand-100 lg:flex-row">
+  {# Decorative waves, drawn light so text stays readable. #}
+  <svg class="pointer-events-none absolute -top-10 right-0 h-56 w-[44rem] max-w-none text-brand-200/60" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M800 0v40C700 110 560 165 420 175 280 185 130 150 0 70L0 0Z" fill="currentColor"/>
+    <path d="M800 0v20C680 90 540 135 400 140 260 145 120 105 0 30L0 0Z" fill="currentColor" opacity=".6"/>
+  </svg>
+  <svg class="pointer-events-none absolute -bottom-6 left-0 hidden h-72 w-[50rem] max-w-none lg:block" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <path d="M0 300V195c150-70 330-105 500-90 120 11 220 45 300 75v120Z" fill="#8BB2F7" opacity=".35"/>
+    <path d="M0 300V240c160-85 360-120 530-95 110 15 205 55 270 85v70Z" fill="#3369E6" opacity=".45"/>
+    <path d="M0 300V205C150 105 320 95 460 145c100 37 230 118 340 143v12Z" fill="#1B3984" opacity=".95"/>
+    <path d="M0 205C150 105 320 95 460 145" fill="none" stroke="#F5B800" stroke-width="6" stroke-linecap="round"/>
+  </svg>
+
+  {# Brand panel, hidden on small screens where the compact header takes over. #}
+  <section class="relative z-10 hidden flex-1 flex-col justify-center px-12 py-16 lg:flex xl:px-20">
+    <a href="/" class="flex items-center gap-3 transition-transform hover:scale-[1.02]">
+      <img src="{{ asset(app.icon_path) }}" alt="" class="h-12 w-12 drop-shadow-sm">
+      <span class="text-3xl font-bold tracking-tight text-asphalt-900">{{ app.name }}</span>
+    </a>
+    <p class="mt-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.3em] text-brand-700/80">
+      <span class="h-px w-8 bg-brand-300"></span>Driving school system<span class="h-px w-8 bg-brand-300"></span>
+    </p>
+    <h1 class="mt-16 text-4xl font-bold leading-tight text-asphalt-900 xl:text-5xl">Enrol. Train. <span class="text-lane-500">Drive.</span></h1>
+    <p class="mt-4 max-w-md text-lg leading-relaxed text-asphalt-600">{{ app.tagline ?: 'Manage learners, lessons, courses, fees and more, all in one place.' }}</p>
+    <ul class="mt-10 flex flex-col gap-3.5 text-sm font-medium text-asphalt-700">
+      <li class="flex items-center gap-3">{% include 'components/icon.twig' with {name: 'check', class: 'h-5 w-5 text-brand-600'} only %}Learner records, guardians and next of kin</li>
+      <li class="flex items-center gap-3">{% include 'components/icon.twig' with {name: 'check', class: 'h-5 w-5 text-brand-600'} only %}Lesson scheduling, instructors and cars</li>
+      <li class="flex items-center gap-3">{% include 'components/icon.twig' with {name: 'check', class: 'h-5 w-5 text-brand-600'} only %}Fees, M-Pesa payments and SMS reminders</li>
+    </ul>
+  </section>
+
+  {# Form column. #}
+  <section class="relative z-10 flex flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6 lg:max-w-xl xl:max-w-2xl">
+    <a href="/" class="mb-6 flex items-center gap-2.5 transition-transform hover:scale-[1.02] lg:hidden">
+      <img src="{{ asset(app.icon_path) }}" alt="" class="h-10 w-10 drop-shadow-sm">
+      <span class="text-xl font-bold tracking-tight text-asphalt-900">{{ app.name }}</span>
+    </a>
+    <div class="w-full max-w-md rounded-3xl border border-white/60 bg-white/95 p-7 shadow-xl shadow-brand-900/10 backdrop-blur sm:p-9">
+      {% block content %}{% endblock %}
+    </div>
+    <p class="mt-6 text-center text-sm text-asphalt-500">{{ app.company_name ?: app.name }}</p>
+    <p class="mt-2 flex items-center gap-3 text-sm">
+      <a href="{{ path('legal.terms') }}" class="text-asphalt-600 underline decoration-asphalt-300 underline-offset-4 transition-colors hover:text-asphalt-900 hover:decoration-asphalt-500">Terms</a>
+      <span class="text-asphalt-300" aria-hidden="true">|</span>
+      <a href="{{ path('legal.privacy') }}" class="text-asphalt-600 underline decoration-asphalt-300 underline-offset-4 transition-colors hover:text-asphalt-900 hover:decoration-asphalt-500">Privacy</a>
+    </p>
+  </section>
 </main>
 {% endblock %}

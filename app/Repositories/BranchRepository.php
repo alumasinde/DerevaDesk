@@ -32,7 +32,11 @@ final class BranchRepository extends TenantRepository
     public function find(int $id, bool $withDeleted = false): ?array
     {
         return $this->db->one(
-            'SELECT * FROM branches WHERE id = ? AND school_id = ?' . ($withDeleted ? '' : ' AND deleted_at IS NULL'),
+            'SELECT b.*,
+                    (SELECT COUNT(*) FROM learners l WHERE l.school_id = b.school_id AND l.branch_id = b.id AND l.deleted_at IS NULL) AS learner_count,
+                    (SELECT COUNT(*) FROM instructors i WHERE i.school_id = b.school_id AND i.branch_id = b.id AND i.deleted_at IS NULL) AS instructor_count,
+                    (SELECT COUNT(*) FROM vehicles v WHERE v.school_id = b.school_id AND v.branch_id = b.id AND v.deleted_at IS NULL) AS vehicle_count
+               FROM branches b WHERE b.id = ? AND b.school_id = ?' . ($withDeleted ? '' : ' AND b.deleted_at IS NULL'),
             [$id, $this->schoolId()],
         );
     }

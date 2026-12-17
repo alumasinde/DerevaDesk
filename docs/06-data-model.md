@@ -43,7 +43,7 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 | `mpesa_shortcode_types` | `mpesa_credentials.mpesa_shortcode_type_id` | paybill, till |
 | `mpesa_stk_statuses` | `mpesa_stk_requests.mpesa_stk_status_id` | pending, paid, failed |
 | `refund_methods` | `payment_refunds.refund_method_id` | cash, mpesa, bank |
-| `lesson_types` | `lessons.lesson_type_id` | practical, theory, mock_test |
+| `lesson_types` | `lessons.lesson_type_id`, `course_lesson_plans`, `licence_class_lesson_defaults` | theory, yard, practical, mock_test (carries rule flags: `needs_vehicle`, `needs_pdl`, `counts_toward_course`; see [Lessons and fleet](12-lessons-and-fleet.md#lesson-types-and-course-plans)) |
 | `lesson_statuses` | `lessons.lesson_status_id` | booked, done, missed, cancelled |
 | `test_results` | `enrolments.test_result_id` | pending, passed, failed, absent |
 | `alert_types` | `alerts.alert_type_id` | insurance_expiry, inspection_expiry, instructor_licence_expiry, school_licence_expiry, instructor_count |
@@ -58,6 +58,8 @@ Code refers to lookup values by `code`, through constants (for example `LessonSt
 
 These lookups are system-wide (no `school_id`) because the app's logic depends on their codes. Platform admins can rename them and change their order, and add or switch off values on the open lists (licence classes, genders, ID documents, refund methods, guardian relationships); schools cannot add values. If a school needs its own list later (for example expense categories), that table gets a `school_id` and its own management screen.
 
+`lesson_types` is the one lookup that carries extra columns beyond the shared shape: the flags `needs_vehicle`, `needs_pdl` and `counts_toward_course` drive booking rules (see [Lessons and fleet](12-lessons-and-fleet.md#lesson-types-and-course-plans)). Renaming and reordering work like any lookup; the flag values are set by seeds, not the admin screen, because code reads them.
+
 ## Tables and key fields
 
 | Table | Key fields |
@@ -68,7 +70,9 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | roles, permissions, role_permissions, user_roles | Dynamic, DB-driven RBAC (see [Roles and permissions](11-roles-and-permissions.md)) |
 | instructors | user_id, branch_id, NTSA instructor licence no., expiry, active |
 | vehicles | branch_id, plate, licence class, insurance expiry, inspection expiry, active |
-| courses | school_id, licence class, name, price, lessons, theory_hours |
+| courses | school_id, licence class, name, price, lessons (cached total of counted plan rows), theory_hours (deprecated), weeks |
+| course_lesson_plans | school_id, course_id, lesson_type_id, lesson_count, minutes_per_lesson |
+| licence_class_lesson_defaults | licence_class_id, lesson_type_id, lesson_count (platform table, no `school_id`: it holds system defaults, not tenant data) |
 | learners | school_id, branch_id, first_name, middle_name, last_name, phone, ID no., date of birth, provisional licence no., expiry, guardian first, middle and last name, guardian phone, guardian relationship, guardian consent at and by whom, erased at, erased by, erase reason |
 | legal_acceptances | school_id, user_id, document type (terms or privacy), version, accepted_at, IP (one row per document each time an owner accepts) |
 | enrolments | learner_id, course_id, start date, NTSA test date, status, balance |
@@ -78,7 +82,7 @@ These lookups are system-wide (no `school_id`) because the app's logic depends o
 | mpesa_stk_requests | enrolment_id, phone, amount, checkout request id, status, payment_id |
 | mpesa_callbacks | raw payload, receipt, amount, account ref, matched, needs review, duplicate, processed_at |
 | payment_refunds | payment_id, amount, method, reference, reason, refunded_at, refunded_by |
-| lessons | enrolment_id, instructor_id, vehicle_id, starts_at, ends_at, status, note |
+| lessons | enrolment_id, instructor_id, vehicle_id, starts_at, ends_at, type, status, score (mock tests), is_extra (booked past the course plan), note |
 | alerts | school_id, type, subject_id, due_on, sent_at |
 | sms_log | school_id, phone, message, provider id, status, cost, dedupe key |
 | invoices | school_id, invoice number (the M-Pesa account), plan, status, period, branches, total, paid, due date |
@@ -107,7 +111,9 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | instructors | `id`, `school_id`, `user_id`, `branch_id`, `licence_no`, `licence_expires_on`, `is_active` |
 | instructor_licence_classes | `instructor_id`, `licence_class_id` (classes an instructor may teach) |
 | vehicles | `id`, `school_id`, `branch_id`, `plate`, `licence_class_id`, `make_model`, `insurance_expires_on`, `inspection_expires_on`, `is_active` |
-| courses | `id`, `school_id`, `licence_class_id`, `name`, `price` DECIMAL(12,2), `lessons` SMALLINT, `theory_hours` SMALLINT, `is_active` |
+| courses | `id`, `school_id`, `licence_class_id`, `name`, `description`, `price` DECIMAL(12,2), `lessons` SMALLINT (cached sum of counted `course_lesson_plans` rows), `theory_hours` SMALLINT (deprecated, kept for history), `weeks` SMALLINT, `is_active` |
+| course_lesson_plans | `id`, `school_id`, `course_id`, `lesson_type_id`, `lesson_count` SMALLINT, `minutes_per_lesson` SMALLINT NULL (falls back to the booking default); unique on (`course_id`, `lesson_type_id`) |
+| licence_class_lesson_defaults | `id`, `licence_class_id`, `lesson_type_id`, `lesson_count` SMALLINT; unique on (`licence_class_id`, `lesson_type_id`). Platform table: no `school_id`, an allowed exception to the tenant rule because it stores system defaults for new courses |
 | learners | `id`, `school_id`, `branch_id`, `learner_no` (unique per school, used as the M-Pesa account), `first_name`, `middle_name` NULL, `last_name`, `gender_id` NULL, `phone`, `id_document_type_id`, `id_number`, `date_of_birth` NULL, `provisional_licence_no`, `provisional_expires_on` |
 | enrolments | `id`, `school_id`, `branch_id`, `learner_id`, `course_id`, `enrolment_status_id`, `starts_on`, `test_date`, `test_result_id`, `price` DECIMAL(12,2), `discount` DECIMAL(12,2), `balance` DECIMAL(12,2) |
 | payment_plans | `id`, `school_id`, `enrolment_id`, `payment_plan_type_id`, `deposit`, `instalment_amount`, `instalment_count`, `due_day` |
@@ -116,7 +122,7 @@ A starting point for the first migrations. Types and extra columns beyond the ta
 | mpesa_stk_requests | `id`, `school_id`, `branch_id`, `enrolment_id`, `phone`, `amount`, `account_ref`, `mpesa_stk_status_id`, `merchant_request_id`, `checkout_request_id`, `result_code`, `result_desc`, `mpesa_callback_id`, `payment_id`, `requested_by_user_id`, `completed_at` |
 | mpesa_callbacks | `id`, `school_id`, `mpesa_callback_type_id`, `payload` LONGTEXT, `receipt`, `amount`, `account_ref`, `phone`, `payer_name`, `shortcode`, `transaction_at`, `checkout_request_id`, `ip_address`, `is_matched`, `needs_review`, `is_duplicate`, `payment_id`, `processed_at`, `attempts`, `error`, `reviewed_by_user_id`, `reviewed_at`, `review_note` |
 | payment_refunds | `id`, `school_id`, `branch_id`, `payment_id`, `enrolment_id`, `amount` DECIMAL(12,2), `refund_method_id`, `reference`, `reason`, `refunded_at`, `refunded_by_user_id` |
-| lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id` NULL (theory lessons), `lesson_type_id`, `lesson_status_id`, `starts_at`, `ends_at`, `note`, `booked_by_user_id`, `completed_at`, `completed_by_user_id` |
+| lessons | `id`, `school_id`, `branch_id`, `enrolment_id`, `instructor_id`, `vehicle_id` NULL (types whose `needs_vehicle` flag is 0), `lesson_type_id`, `lesson_status_id`, `starts_at`, `ends_at`, `score` TINYINT NULL (mock tests, out of 100), `is_extra` TINYINT(1) (booked beyond the course plan, billable separately), `note`, `booked_by_user_id`, `completed_at`, `completed_by_user_id` |
 | learner_links | `id`, `school_id`, `learner_id`, `token_hash` (unique), `expires_at`, `code_hash` NULL, `code_expires_at`, `code_attempts`, `verified_at`, `last_used_at`, `sent_by_user_id`; see [Lessons and fleet](12-lessons-and-fleet.md#learner-link) |
 | alerts | `id`, `school_id`, `branch_id` NULL (school licence), `alert_type_id`, `subject_type` (vehicle, instructor, school, branch), `subject_id`, `subject_label`, `due_on` NULL (instructor count), `opened_at`, `first_notice_sent_at`, `final_notice_sent_at`, `resolved_at`, `resolved_by_user_id` NULL (closed by itself), `resolution_note`; see [Compliance and reports](13-compliance-and-reports.md#expiry-alerts) |
 | sms_log | `id`, `school_id`, `branch_id`, `sms_type_id`, `sms_status_id`, `phone`, `message`, `masked_message` NULL (replaces `message` once a message with a code or link has left), `sender_id`, `provider`, `provider_id`, `cost` DECIMAL(10,4), `segments`, `subject_type`, `subject_id`, `dedupe_key` (unique per school), `attempts`, `error`, `queued_by_user_id`, `sent_at` |

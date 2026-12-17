@@ -51,6 +51,70 @@
   /* A button's spinner takes no room until its request runs, so labels stay centred. */
   .btn-loading > .htmx-indicator { display: none; }
   .htmx-request.btn-loading > .htmx-indicator, .htmx-request .btn-loading > .htmx-indicator { display: inline-block; }
+
+  /* Top progress bar: runs while a boosted page swap is in flight (app.js drives it). */
+  #page-progress {
+    position: fixed; inset: 0 auto auto 0; z-index: 70; height: 3px; width: 0;
+    background: var(--color-brand-600); border-radius: 0 2px 2px 0;
+    box-shadow: 0 0 8px var(--color-brand-400);
+    opacity: 0; transition: opacity .2s ease-out, width .25s ease-out;
+  }
+  #page-progress.dd-active { opacity: 1; }
+
+  /* Full-screen circular spinner for page navigations, shown after a short delay. */
+  #page-loader {
+    position: fixed; inset: 0; z-index: 60; display: none;
+    align-items: center; justify-content: center;
+    background: rgb(248 250 252 / .55); backdrop-filter: blur(1px);
+  }
+  #page-loader.dd-active { display: flex; animation: dd-fade-in .15s ease-out; }
+  .dd-spinner {
+    width: 2.75rem; height: 2.75rem; border-radius: 9999px;
+    border: 4px solid var(--color-brand-200); border-top-color: var(--color-brand-600);
+    animation: dd-spin .7s linear infinite;
+  }
+
+  /* Inline loading state for swapped containers (tables, dashboard blocks, diary grid). */
+  .dd-loading { position: relative; pointer-events: none; }
+  .dd-loading::before {
+    content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit;
+    background: rgb(255 255 255 / .55); animation: dd-fade-in .15s ease-out;
+  }
+  .dd-loading::after {
+    content: ""; position: absolute; z-index: 6; top: 4rem; left: 50%;
+    width: 2rem; height: 2rem; margin: -1rem 0 0 -1rem; border-radius: 9999px;
+    border: 3px solid var(--color-brand-200); border-top-color: var(--color-brand-600);
+    animation: dd-spin .7s linear infinite;
+  }
+
+  /* Toast entrance animation (app.js toggles .dd-toast-in). */
+  .dd-toast { transform: translateY(.75rem); opacity: 0; transition: transform .2s ease-out, opacity .2s ease-out; }
+  .dd-toast.dd-toast-in { transform: translateY(0); opacity: 1; }
+  .dd-toast.dd-toast-out { transform: translateY(.5rem); opacity: 0; transition: transform .25s ease-in, opacity .25s ease-in; }
+
+  /* Tabs (components/tabs.twig inside a [data-tabs] group, app.js switches panels). */
+  .dd-tab {
+    cursor: pointer; border-radius: 0.5rem; padding: 0.5rem 0.875rem;
+    font-size: 0.875rem; font-weight: 500; color: var(--color-asphalt-600);
+    display: inline-flex; align-items: center; gap: 0.375rem;
+    transition: color .15s ease, background-color .15s ease, box-shadow .15s ease;
+  }
+  .dd-tab:hover { color: var(--color-asphalt-900); }
+  .dd-tab[aria-selected="true"] { background: #fff; color: var(--color-asphalt-900); box-shadow: 0 1px 2px rgb(15 23 42 / .08); }
+
+  /* Auto-dismissing banners (data-dismiss-after): faded then collapsed by app.js. */
+  [data-dismiss-after] { overflow: hidden; transition: max-height .4s ease, opacity .3s ease, padding .4s ease, margin .4s ease; }
+  .dd-collapse {
+    opacity: 0; max-height: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important;
+    padding-top: 0 !important; padding-bottom: 0 !important; border-width: 0 !important;
+  }
+
+  @keyframes dd-spin { to { transform: rotate(360deg); } }
+  @keyframes dd-fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .dd-spinner, .dd-loading::after { animation-duration: 1.4s; }
+    #page-progress, .dd-toast { transition: none; }
+  }
   .skeleton { background: linear-gradient(90deg, var(--color-asphalt-100), var(--color-asphalt-200), var(--color-asphalt-100)); background-size: 200% 100%; animation: skeleton 1.2s infinite; }
   @keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
   @media (prefers-reduced-motion: reduce) {

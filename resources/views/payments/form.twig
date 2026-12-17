@@ -9,6 +9,7 @@
   {% include 'components/form_errors.twig' %}
   {% include 'components/amount.twig' with {name: 'amount', label: 'Amount', value: f.amount ?? '', required: true, autofocus: true} %}
   {% include 'components/select.twig' with {name: 'payment_method_id', label: 'How they paid', options: methodOptions, value: f.payment_method_id ?? methodOptions[0].value, required: true} %}
+  {% include 'components/select.twig' with {name: 'fee_type_id', label: 'What the payment is for', options: feeTypeOptions, value: f.fee_type_id ?? '', required: false, hint: 'Separates school tuition from NTSA and eCitizen pass-through fees.'} %}
   {% include 'components/field.twig' with {name: 'reference', label: 'Reference', value: f.reference ?? '', maxlength: 100, autocomplete: 'off', hint: 'For M-Pesa, the 10-character code from the message. For bank, the slip number.'} %}
   {% include 'components/field.twig' with {name: 'paid_at', label: 'When they paid', type: 'datetime-local', value: f.paid_at ?? now, required: true} %}
   {% include 'components/field.twig' with {name: 'note', label: 'Note', value: f.note ?? '', maxlength: 255} %}

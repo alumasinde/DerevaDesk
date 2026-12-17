@@ -1,0 +1,13 @@
+{# Provisional-licence warning with the "Book anyway" box for users who may
+   override it. Needs errors, old, canOverridePdl. #}
+{% if errors.pdl is defined %}
+  <div role="alert" class="flex flex-col gap-1 rounded-lg border border-warning-700 bg-warning-100 px-4 py-3 text-sm text-warning-800">
+    <p class="font-medium">No provisional licence for the road.</p>
+    <p>{{ errors.pdl }}</p>
+    {% if canOverridePdl %}
+      {% include 'components/checkbox.twig' with {name: 'override_pdl', label: 'Book anyway', hint: 'Only for yard-only training or a documented emergency. This is recorded in the audit log.', checked: (old.override_pdl ?? '') != ''} only %}
+    {% else %}
+      <p>Record the PDL on the learner, or book theory and yard lessons instead.</p>
+    {% endif %}
+  </div>
+{% endif %}

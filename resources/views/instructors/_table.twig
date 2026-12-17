@@ -8,7 +8,7 @@
   {% endblock %}
   {% block row %}
     <td class="px-4 py-2">
-      <span class="font-medium">{{ item|person_name }}</span>
+      <a class="font-medium text-brand-600 hover:underline" href="{{ path('instructors.show', {school: school.slug, id: item.id}) }}">{{ item|person_name }}</a>
       {% if not item.is_active %}{% include 'components/badge.twig' with {label: 'Deactivated', tone: 'warning'} only %}{% endif %}
       <span class="block text-asphalt-500">{{ item.phone|phone }}</span>
     </td>
@@ -22,15 +22,7 @@
       {% if item.deleted_at %}
         {% if can('instructors.restore') %}{% include 'components/confirm.twig' with {action: path('instructors.restore', {school: school.slug, id: item.id}), label: 'Restore', style: 'secondary', message: 'Restore ' ~ item|person_short ~ '?'} %}{% endif %}
       {% else %}
-        {% if can('instructors.update') %}<a class="inline-flex min-h-11 items-center px-2 text-brand-600 hover:underline" href="{{ path('instructors.edit', {school: school.slug, id: item.id}) }}">Edit</a>{% endif %}
-        {% if can('instructors.deactivate') %}
-          <form method="post" action="{{ path('instructors.active', {school: school.slug, id: item.id}) }}" class="inline">
-            <input type="hidden" name="_token" value="{{ csrf_token }}">
-            <input type="hidden" name="active" value="{{ item.is_active ? '0' : '1' }}">
-            {% include 'components/button.twig' with {label: item.is_active ? 'Deactivate' : 'Activate', style: 'secondary', size: 'sm'} only %}
-          </form>
-        {% endif %}
-        {% if can('instructors.delete') %}{% include 'components/confirm.twig' with {action: path('instructors.delete', {school: school.slug, id: item.id}), label: 'Delete', message: 'Delete ' ~ item|person_short ~ ' as an instructor? Their staff account stays.'} %}{% endif %}
+        {% include 'components/button.twig' with {label: 'View', style: 'ghost', size: 'sm', icon: 'eye', href: path('instructors.show', {school: school.slug, id: item.id})} only %}
       {% endif %}
     </td>
   {% endblock %}

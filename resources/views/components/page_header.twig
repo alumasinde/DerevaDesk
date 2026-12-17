@@ -1,9 +1,12 @@
-{# Page title with optional subtitle and actions. Embed it and fill the `actions` block. Options: title, subtitle, back_href, back_label. #}
+{# Page title with optional subtitle and actions. Embed it and fill the `actions` block. Options: title, subtitle, back_href, back_label, avatar (initials shown in a round tile). #}
 <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-  <div class="min-w-0">
-    {% if back_href is defined and back_href %}<a href="{{ back_href }}" class="mb-1 inline-flex min-h-8 items-center text-sm text-brand-600 hover:underline">&larr; {{ back_label|default('Back') }}</a>{% endif %}
+  <div class="flex min-w-0 items-center gap-3">
+    {% if avatar is defined and avatar %}<span class="hidden size-12 shrink-0 items-center justify-center rounded-full bg-brand-600 text-base font-semibold text-white sm:flex">{{ avatar }}</span>{% endif %}
+    <div class="min-w-0">
+    {% if back_href is defined and back_href %}<a href="{{ back_href }}" class="mb-1.5 inline-flex w-fit items-center gap-0.5 rounded-full border border-asphalt-200 bg-white py-1 pl-1.5 pr-3 text-sm font-medium text-asphalt-600 shadow-sm transition-all hover:-translate-x-0.5 hover:border-asphalt-300 hover:text-asphalt-900 hover:shadow active:scale-[0.97]">{% include 'components/icon.twig' with {name: 'chevron-left', class: 'h-4 w-4'} only %}{{ back_label|default('Back') }}</a>{% endif %}
     <h1 class="truncate text-xl font-semibold sm:text-2xl">{{ title }}</h1>
     {% if subtitle is defined and subtitle %}<p class="mt-0.5 text-sm text-asphalt-600">{{ subtitle }}</p>{% endif %}
+    </div>
   </div>
   <div class="flex flex-wrap gap-2">{% block actions %}{% endblock %}</div>
 </div>

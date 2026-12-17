@@ -87,6 +87,7 @@ final class LearnerController
             'genderOptions' => $this->lookups->options('genders'),
             'idTypeOptions' => $this->lookups->options('id_document_types'),
             'guardianOptions' => $this->lookups->options('guardian_relationships'),
+            'kinOptions' => $this->lookups->options('next_of_kin_relationships'),
             'nav' => 'learners',
         ];
     }

@@ -1,17 +1,38 @@
-// DerevaDesk client glue: toasts, HTMX error messages and confirm dialogs.
+// DerevaDesk client glue: toasts, loading indicators, HTMX error messages and confirm dialogs.
 (function () {
   'use strict';
+
+  var MAX_TOASTS = 3;
 
   function toast(message, type) {
     var area = document.getElementById('toasts');
     if (!area || !message) return;
+    // Keep at most MAX_TOASTS; drop the oldest when a new one arrives.
+    while (area.children.length >= MAX_TOASTS) area.firstElementChild.remove();
     var el = document.createElement('div');
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    el.className = 'pointer-events-auto rounded-card px-4 py-3 shadow-lg text-sm font-medium ' +
+    el.className = 'dd-toast pointer-events-auto flex items-start gap-3 rounded-card px-4 py-3 shadow-lg text-sm font-medium max-w-sm ' +
       (type === 'error' ? 'bg-danger-700 text-white' : type === 'warning' ? 'bg-lane-400 text-asphalt-900' : 'bg-asphalt-800 text-white');
-    el.textContent = message;
+    var text = document.createElement('span');
+    text.className = 'min-w-0 break-words';
+    text.textContent = message;
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = '-mr-1 -mt-0.5 shrink-0 rounded p-0.5 opacity-70 hover:opacity-100 focus-visible:outline-white';
+    close.setAttribute('aria-label', 'Dismiss');
+    close.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+    close.addEventListener('click', function () { dismiss(el); });
+    el.appendChild(text);
+    el.appendChild(close);
     area.appendChild(el);
-    setTimeout(function () { el.remove(); }, type === 'error' ? 8000 : 4000);
+    requestAnimationFrame(function () { el.classList.add('dd-toast-in'); });
+    setTimeout(function () { dismiss(el); }, type === 'error' ? 8000 : 4500);
+  }
+  function dismiss(el) {
+    if (!el.isConnected) return;
+    el.classList.remove('dd-toast-in');
+    el.classList.add('dd-toast-out');
+    setTimeout(function () { el.remove(); }, 260);
   }
   window.ddToast = toast;
 
@@ -30,6 +51,157 @@
     toast('No connection. Check your internet and try again.', 'error');
   });
 
+  // Loading indicators. Boosted swaps (whole-page navigation) run the top progress bar
+  // and, if they take a moment, a circular spinner. Fragment swaps (a table, a dashboard
+  // block, the diary grid) put a spinner on the container being replaced.
+  var progressTimer = null;
+  var loaderTimer = null;
+  var failsafeTimer = null;
+  var pagePending = 0;
+
+  // Re-queried every time: a boosted swap replaces <body> and these elements with it.
+  function progressEl() { return document.getElementById('page-progress'); }
+  function loaderEl() { return document.getElementById('page-loader'); }
+
+  function progressStart() {
+    var bar = progressEl();
+    if (!bar) return;
+    bar.classList.add('dd-active');
+    bar.style.width = '12%';
+    clearTimeout(progressTimer);
+    progressTimer = setTimeout(function () { bar.style.width = '70%'; }, 120);
+    clearTimeout(loaderTimer);
+    loaderTimer = setTimeout(function () {
+      var loader = loaderEl();
+      if (loader && pagePending > 0) loader.classList.add('dd-active');
+    }, 350);
+    // Failsafe: if a request never settles (cancelled nav, edge cases), the
+    // chrome must come down on its own instead of hanging until a refresh.
+    clearTimeout(failsafeTimer);
+    failsafeTimer = setTimeout(resetIndicators, 15000);
+  }
+  function progressDone() {
+    if (pagePending > 0) return;
+    var bar = progressEl();
+    var loader = loaderEl();
+    clearTimeout(progressTimer);
+    clearTimeout(loaderTimer);
+    clearTimeout(failsafeTimer);
+    if (bar) {
+      bar.style.width = '100%';
+      setTimeout(function () {
+        bar.classList.remove('dd-active');
+        bar.style.width = '0';
+      }, 200);
+    }
+    if (loader) loader.classList.remove('dd-active');
+  }
+  function resetIndicators() {
+    pagePending = 0;
+    clearTimeout(progressTimer);
+    clearTimeout(loaderTimer);
+    clearTimeout(failsafeTimer);
+    var bar = progressEl();
+    var loader = loaderEl();
+    if (bar) { bar.classList.remove('dd-active'); bar.style.width = '0'; }
+    if (loader) loader.classList.remove('dd-active');
+  }
+
+  function swapTarget(e) {
+    var t = e.detail && e.detail.target;
+    return t && t.nodeType === 1 ? t : null;
+  }
+
+  function isPageSwap(e) {
+    var d = e.detail || {};
+    // HX-Location replies (post-save redirects) reload <body> without being boosted.
+    return d.boosted || swapTarget(e) === document.body;
+  }
+
+  document.addEventListener('htmx:beforeRequest', function (e) {
+    if (isPageSwap(e)) {
+      pagePending++;
+      progressStart();
+      return;
+    }
+    var t = swapTarget(e);
+    if (t && t.id && t.id !== 'toasts') t.classList.add('dd-loading');
+  });
+  function settleRequest(e) {
+    if (isPageSwap(e)) {
+      pagePending = Math.max(0, pagePending - 1);
+      progressDone();
+      return;
+    }
+    var t = swapTarget(e);
+    if (t) t.classList.remove('dd-loading');
+  }
+  document.addEventListener('htmx:afterRequest', settleRequest);
+  // Safety net: error and abort events also settle, so the bar never sticks.
+  ['htmx:responseError', 'htmx:sendError', 'htmx:timeout', 'htmx:abort'].forEach(function (name) {
+    document.addEventListener(name, settleRequest);
+  });
+
+  // History handling. htmx snapshots the page into its cache at htmx:beforeOnLoad,
+  // while the loader is still visible: strip our state classes so the snapshot is
+  // clean, and reset again on restore in case an older snapshot carried them.
+  document.addEventListener('htmx:beforeHistorySave', function (e) {
+    var root = (e.detail && e.detail.historyElt) || document.body;
+    root.querySelectorAll('.dd-loading, .btn-loading').forEach(function (n) {
+      n.classList.remove('dd-loading', 'btn-loading');
+    });
+    var bar = root.querySelector('#page-progress');
+    var loader = root.querySelector('#page-loader');
+    if (bar) { bar.classList.remove('dd-active'); bar.style.width = '0'; }
+    if (loader) loader.classList.remove('dd-active');
+  });
+  ['htmx:historyRestore', 'htmx:historyCacheMissLoad', 'htmx:historyCacheMissLoadError'].forEach(function (name) {
+    document.addEventListener(name, resetIndicators);
+  });
+  // A history cache miss fetches the page with a raw XHR (no htmx:beforeRequest):
+  // start the bar here and let the MissLoad handlers above settle it.
+  document.addEventListener('htmx:historyCacheMiss', function () {
+    pagePending++;
+    progressStart();
+  });
+  // A boosted swap ends by replacing <body> content: guaranteed cleanup even if
+  // htmx:afterRequest was fired on a now-detached element and never reached us.
+  document.addEventListener('htmx:afterSwap', function (e) {
+    if (e.detail && e.detail.target === document.body) {
+      pagePending = 0;
+      progressDone();
+    }
+  });
+
+  // Double-submit protection for plain (non-HTMX) forms like log out: once the
+  // browser starts the real POST, freeze its buttons so a second click cannot
+  // fire another one. Boosted and hx-* forms are AJAX, so they are skipped:
+  // their .btn-loading spinner and the htmx-request class cover feedback there.
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (form.getAttribute('hx-boost') !== 'false') return;
+    setTimeout(function () {
+      form.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (b) { b.disabled = true; b.classList.add('opacity-60'); });
+    }, 0);
+  }, true);
+
+  // Auto-dismissing banners: [data-dismiss-after="ms"] fades then collapses away.
+  // Arms on first paint and again after each boosted swap.
+  function armDismiss(root) {
+    (root || document).querySelectorAll('[data-dismiss-after]').forEach(function (el) {
+      if (el.dataset.dismissArmed) return;
+      el.dataset.dismissArmed = '1';
+      setTimeout(function () {
+        el.style.maxHeight = el.offsetHeight + 'px';
+        requestAnimationFrame(function () { el.classList.add('dd-collapse'); });
+        setTimeout(function () { el.remove(); }, 500);
+      }, parseInt(el.getAttribute('data-dismiss-after'), 10) || 4000);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () { armDismiss(); });
+  document.addEventListener('htmx:afterSettle', function (e) { armDismiss(e.target); });
+
   // Flash messages rendered by the server on a full page.
   function showFlashes(root) {
     (root || document).querySelectorAll('[data-flash]').forEach(function (el) {
@@ -47,7 +219,68 @@
     if (action === 'print') { e.preventDefault(); window.print(); }
     if (action === 'back') { e.preventDefault(); history.back(); }
   });
+
+  // Password show/hide toggles (components/field.twig password_toggle option).
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-password-toggle]');
+    if (!btn) return;
+    var input = document.getElementById(btn.getAttribute('data-password-toggle'));
+    if (!input) return;
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+    var icons = btn.querySelectorAll('svg');
+    if (icons[0]) icons[0].classList.toggle('hidden', show);
+    if (icons[1]) icons[1].classList.toggle('hidden', !show);
+    input.focus();
+  });
   document.addEventListener('htmx:afterSettle', function (e) { showFlashes(e.target); });
+
+  // Tabs (components/tabs.twig inside a [data-tabs] group): click or arrow keys
+  // switch which panel is visible. Panels are plain content, so switching is
+  // instant and history/boosted pages keep working.
+  function selectTab(tab) {
+    var wrap = tab.closest('[data-tabs]');
+    if (!wrap) return;
+    wrap.querySelectorAll('[role="tab"][data-tab]').forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    wrap.querySelectorAll('[data-tab-panel]').forEach(function (p) {
+      p.hidden = p.getAttribute('data-tab-panel') !== tab.getAttribute('data-tab');
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var tab = e.target.closest && e.target.closest('[role="tab"][data-tab]');
+    if (tab) selectTab(tab);
+  });
+  document.addEventListener('keydown', function (e) {
+    var keys = { ArrowLeft: -1, ArrowRight: 1, Home: 'first', End: 'last' };
+    var dir = keys[e.key];
+    if (dir === undefined) return;
+    var tab = e.target.closest && e.target.closest('[role="tab"][data-tab]');
+    if (!tab) return;
+    var tabs = Array.prototype.slice.call(tab.closest('[data-tabs]').querySelectorAll('[role="tab"][data-tab]'));
+    var next = dir === 'first' ? tabs[0] : dir === 'last' ? tabs[tabs.length - 1] : tabs[(tabs.indexOf(tab) + dir + tabs.length) % tabs.length];
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+    selectTab(next);
+  });
+
+  // Course form: keep the counted-lesson total in step with the per-type counts.
+  document.addEventListener('input', function (e) {
+    var field = e.target.closest && e.target.closest('[data-plan-count]');
+    if (!field) return;
+    var box = field.closest('#plan-fields');
+    if (!box) return;
+    var total = 0;
+    box.querySelectorAll('[data-plan-count][data-counts-toward="1"]').forEach(function (el) {
+      total += parseInt(el.value, 10) || 0;
+    });
+    box.querySelector('[data-plan-total]').textContent = String(total);
+  });
 
   // Diary drag and drop: drop a booked lesson on a half-hour slot. The lower half
   // of a slot means quarter past. The server checks clashes; the grid then reloads.

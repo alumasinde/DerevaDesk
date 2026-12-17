@@ -23,7 +23,7 @@ use DateTimeImmutable;
  */
 final class ComplianceService
 {
-    private const EXPIRY_TYPES = ['insurance_expiry', 'inspection_expiry', 'instructor_licence_expiry', 'school_licence_expiry'];
+    private const EXPIRY_TYPES = ['insurance_expiry', 'inspection_expiry', 'instructor_licence_expiry', 'medical_fitness_expiry', 'dci_clearance_expiry', 'school_licence_expiry', 'annual_report'];
 
     public function __construct(
         private readonly AlertRepository $alerts,
@@ -194,6 +194,9 @@ final class ComplianceService
             'insurance_expiry' => "The insurance of {$label}",
             'inspection_expiry' => "The inspection of {$label}",
             'instructor_licence_expiry' => "{$label}'s instructor licence",
+            'medical_fitness_expiry' => "{$label}'s medical fitness certificate",
+            'dci_clearance_expiry' => "{$label}'s DCI clearance",
+            'annual_report' => 'The annual report to NTSA',
             default => 'Your school NTSA licence',
         };
         $date = (new DateTimeImmutable((string) $alert['due_on']))->format('j M Y');
@@ -257,6 +260,27 @@ final class ComplianceService
         $this->tenant->set(array_merge($before, $values));
         $this->audit->record('update', 'school', $this->tenant->schoolId(), AuditService::diff($before, $values));
         $this->sync();
+    }
+
+    /** Updates the school's NTSA registration detail (compliance.school_registration_update). @param array<string, mixed> $input */
+    public function updateSchoolRegistration(array $input): void
+    {
+        $this->auth->require('compliance.school_registration_update');
+        $v = new Validator($input);
+        $values = [
+            'kra_pin' => $v->text('kra_pin', 'the KRA PIN', false, 20),
+            'registration_cert_no' => $v->text('registration_cert_no', 'the registration certificate number', false, 50),
+            'directors_info' => $v->text('directors_info', "the directors' details", false, 2000),
+            'licence_displayed' => in_array((string) ($input['licence_displayed'] ?? ''), ['1', 'on'], true) ? 1 : 0,
+        ];
+        if ($values['kra_pin'] !== null) {
+            $values['kra_pin'] = strtoupper($values['kra_pin']);
+        }
+        $v->throwIfFailed();
+        $before = $this->tenant->school();
+        $this->schools->updateOwn($this->tenant->schoolId(), $values);
+        $this->tenant->set(array_merge($before, $values));
+        $this->audit->record('update', 'school', $this->tenant->schoolId(), AuditService::diff($before, $values));
     }
 
     /**

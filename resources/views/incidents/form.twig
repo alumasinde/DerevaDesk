@@ -1,0 +1,25 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}Log an incident{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Log an incident', subtitle: 'Accidents and incidents involving your cars, instructors or learners', back_href: path('incidents.index', {school: school.slug}), back_label: 'Incident log'} %}{% endembed %}
+{% embed 'components/card.twig' with {title: 'Incident details'} %}
+  {% block body %}
+    <form method="post" action="{{ path('incidents.store', {school: school.slug}) }}" class="flex max-w-xl flex-col gap-4">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {% include 'components/form_errors.twig' %}
+      <p class="rounded-lg border border-warning-600 bg-warning-100 px-3 py-2 text-sm text-warning-800">A fatal accident must be reported to NTSA at once. This log keeps the record; it does not send the report.</p>
+      {% include 'components/select.twig' with {name: 'branch_id', label: 'Branch', options: branchOptions, value: old.branch_id ?? '', required: true, errors: errors ?? {}} %}
+      {% include 'components/select.twig' with {name: 'incident_severity_id', label: 'How serious', options: severityOptions, value: old.incident_severity_id ?? '', required: true, errors: errors ?? {}} %}
+      {% include 'components/field.twig' with {name: 'occurred_on', label: 'Date it happened', type: 'date', value: old.occurred_on ?? '', required: true, errors: errors ?? {}} %}
+      {% include 'components/textarea.twig' with {name: 'description', label: 'What happened', value: old.description ?? '', rows: 4, maxlength: 1000, required: true, errors: errors ?? {}} %}
+      <div class="grid gap-4 sm:grid-cols-3">
+        {% include 'components/select.twig' with {name: 'vehicle_id', label: 'Car', options: vehicleOptions, value: old.vehicle_id ?? '', placeholder: 'None involved', required: false, errors: errors ?? {}} %}
+        {% include 'components/select.twig' with {name: 'instructor_id', label: 'Instructor', options: instructorOptions, value: old.instructor_id ?? '', placeholder: 'None involved', required: false, errors: errors ?? {}} %}
+        {% include 'components/field.twig' with {name: 'learner_no', label: 'Learner no', value: old.learner_no ?? '', maxlength: 20, errors: errors ?? {}, hint: 'Like LN-000123'} %}
+      </div>
+      {% include 'components/checkbox.twig' with {name: 'reported_to_ntsa', label: 'Already reported to NTSA', checked: old.reported_to_ntsa is defined and old.reported_to_ntsa} %}
+      <div>{% include 'components/button.twig' with {label: 'Log incident'} only %}</div>
+    </form>
+  {% endblock %}
+{% endembed %}
+{% endblock %}

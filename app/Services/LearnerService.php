@@ -70,8 +70,14 @@ final class LearnerService
             'date_of_birth' => $v->date('date_of_birth', 'the date of birth', false, '1920-01-01', $today),
             'provisional_licence_no' => $v->text('provisional_licence_no', 'a provisional licence number', false, 30),
             'provisional_expires_on' => $v->date('provisional_expires_on', 'the provisional licence expiry', false),
+            'address' => $v->text('address', 'a home address or estate', false, 160),
+            'notes' => $v->text('notes', 'notes about the learner', false, 2000),
+            'next_of_kin_name' => $v->text('next_of_kin_name', "the next of kin's name", false, 120),
+            'next_of_kin_phone' => $v->phone('next_of_kin_phone', false),
+            'next_of_kin_relationship_id' => $v->choice('next_of_kin_relationship_id', 'who they are to the learner', array_column($this->lookups->options('next_of_kin_relationships'), 'value'), false),
         ];
         $this->cleanGuardian($v, $values, $today);
+        $this->cleanNextOfKin($v, $values);
         if ($values['id_number'] !== null && $values['id_document_type_id'] === null) {
             $v->error('id_document_type_id', 'Choose the ID type for this number.');
         }
@@ -126,6 +132,26 @@ final class LearnerService
             $consent = false;
         }
         $values['guardian_consent'] = $consent && $values['guardian_first_name'] !== null;
+    }
+
+    /**
+     * A next of kin is the person the school calls in an emergency, for learners of any age.
+     * Once a school starts filling it in, a name and a phone are both needed to be useful.
+     *
+     * @param array<string, mixed> $values filled in place
+     */
+    private function cleanNextOfKin(Validator $v, array &$values): void
+    {
+        $any = $values['next_of_kin_name'] !== null || $values['next_of_kin_phone'] !== null || $values['next_of_kin_relationship_id'] !== null;
+        if (!$any) {
+            return;
+        }
+        if ($values['next_of_kin_name'] === null) {
+            $v->error('next_of_kin_name', "Enter the next of kin's name, or clear these fields.");
+        }
+        if ($values['next_of_kin_phone'] === null) {
+            $v->error('next_of_kin_phone', "Enter the next of kin's phone, or clear these fields.");
+        }
     }
 
     /**

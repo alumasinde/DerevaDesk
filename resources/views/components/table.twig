@@ -19,7 +19,7 @@
     </thead>
     <tbody class="divide-y divide-asphalt-200">
       {% for item in page.items %}
-        <tr class="hover:bg-asphalt-50">{% block row %}{% endblock %}</tr>
+        <tr class="transition-colors duration-100 hover:bg-asphalt-50">{% block row %}{% endblock %}</tr>
       {% endfor %}
     </tbody>
   </table>
@@ -28,10 +28,10 @@
   <span class="num">{{ page.from }} to {{ page.to }} of {{ page.total }}</span>
   <span class="flex gap-2">
     {% if page.hasPrevious %}
-      <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 hover:bg-asphalt-50" href="{{ path(url, params|merge(query_with(query, {page: page.page - 1}))) }}" hx-get="{{ path(url, params|merge(query_with(query, {page: page.page - 1}))) }}" hx-target="#{{ target }}" hx-push-url="true">Previous</a>
+      <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 transition-colors hover:bg-asphalt-50 active:bg-asphalt-100" href="{{ path(url, params|merge(query_with(query, {page: page.page - 1}))) }}" hx-get="{{ path(url, params|merge(query_with(query, {page: page.page - 1}))) }}" hx-target="#{{ target }}" hx-push-url="true">Previous</a>
     {% endif %}
     {% if page.hasNext %}
-      <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 hover:bg-asphalt-50" href="{{ path(url, params|merge(query_with(query, {page: page.page + 1}))) }}" hx-get="{{ path(url, params|merge(query_with(query, {page: page.page + 1}))) }}" hx-target="#{{ target }}" hx-push-url="true">Next</a>
+      <a class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-3 transition-colors hover:bg-asphalt-50 active:bg-asphalt-100" href="{{ path(url, params|merge(query_with(query, {page: page.page + 1}))) }}" hx-get="{{ path(url, params|merge(query_with(query, {page: page.page + 1}))) }}" hx-target="#{{ target }}" hx-push-url="true">Next</a>
     {% endif %}
   </span>
 </nav>

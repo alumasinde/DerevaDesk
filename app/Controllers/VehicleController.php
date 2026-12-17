@@ -12,6 +12,7 @@ use App\Repositories\BranchRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\VehicleRepository;
 use App\Services\VehicleService;
+use App\Support\LocalTime;
 
 final class VehicleController
 {
@@ -22,6 +23,7 @@ final class VehicleController
         private readonly BranchRepository $branches,
         private readonly LookupRepository $lookups,
         private readonly VehicleService $service,
+        private readonly LocalTime $time,
     ) {
     }
 
@@ -50,6 +52,35 @@ final class VehicleController
             'classOptions' => $this->lookups->options('licence_classes'),
             'nav' => 'vehicles',
         ];
+    }
+
+    public function show(Request $request): Response
+    {
+        $vehicle = $this->service->find($request->routeInt('id'), 'vehicles.view', $this->auth->can('vehicles.restore'));
+        return $this->page->render('vehicles/show.twig', [
+            'vehicle' => $vehicle,
+            'check' => $this->vehicles->latestCheck((int) $vehicle['id']),
+            'safetyItems' => VehicleService::SAFETY_ITEMS,
+            'nav' => 'vehicles',
+        ]);
+    }
+
+    public function checkForm(Request $request): Response
+    {
+        $vehicle = $this->service->find($request->routeInt('id'), 'vehicles.update');
+        return $this->page->render('vehicles/check.twig', ['vehicle' => $vehicle, 'safetyItems' => VehicleService::SAFETY_ITEMS, 'today' => $this->time->today(), 'nav' => 'vehicles']);
+    }
+
+    public function recordCheck(Request $request): Response
+    {
+        $id = $request->routeInt('id');
+        try {
+            $this->service->recordCheck($id, $request->body);
+        } catch (ValidationException $e) {
+            $vehicle = $this->service->find($id, 'vehicles.update');
+            return $this->page->invalid($request, 'vehicles/check.twig', ['vehicle' => $vehicle, 'safetyItems' => VehicleService::SAFETY_ITEMS, 'today' => $this->time->today(), 'nav' => 'vehicles'], $e);
+        }
+        return $this->page->redirect($request, 'vehicles.show', ['id' => $id], 'Safety check saved.');
     }
 
     public function create(Request $request): Response

@@ -119,6 +119,37 @@ final class VehicleService
         }
     }
 
+    /** The NTSA safety-gear items a check ticks off, key = table column. @var array<string, string> */
+    public const SAFETY_ITEMS = [
+        'dual_controls' => 'Dual controls fitted (instructor brake and clutch)',
+        'mirrors' => 'Mirrors in good order',
+        'lights' => 'Indicators and hazard lights working',
+        'belts_headrests' => 'Seat belts and headrests in place',
+        'fire_extinguisher' => 'Fire extinguisher of at least 1 kg, in date',
+        'first_aid_kit' => 'First aid kit stocked',
+        'signage' => '"CAUTION: DRIVER UNDER INSTRUCTION" signage',
+        'branding' => 'School name and contacts marked on the car',
+    ];
+
+    /** Records a dated safety-gear check on the car (vehicles.update). @param array<string, mixed> $input */
+    public function recordCheck(int $id, array $input): void
+    {
+        $vehicle = $this->find($id, 'vehicles.update');
+        $v = new Validator($input);
+        $values = [
+            'vehicle_id' => (int) $vehicle['id'],
+            'checked_on' => $v->date('checked_on', 'the check date', true, '2000-01-01', '2100-12-31'),
+            'notes' => $v->text('notes', 'a note', false, 500),
+            'checked_by_user_id' => $this->auth->id(),
+        ];
+        foreach (array_keys(self::SAFETY_ITEMS) as $item) {
+            $values[$item] = in_array((string) ($input[$item] ?? ''), ['1', 'on'], true) ? 1 : 0;
+        }
+        $v->throwIfFailed();
+        $this->vehicles->recordCheck($values);
+        $this->audit->record('safety_check', 'vehicle', $id, ['checked_on' => $values['checked_on']] + array_intersect_key($values, self::SAFETY_ITEMS));
+    }
+
     public function restore(int $id): void
     {
         $vehicle = $this->find($id, 'vehicles.restore', true);

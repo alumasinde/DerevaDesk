@@ -79,6 +79,7 @@ final class LessonController
                 'lesson_type_id' => (string) $this->lookups->idFor('lesson_types', 'practical'),
             ],
             'canOverride' => $this->auth->can('lessons.override_clash'),
+            'canOverridePdl' => $this->auth->can('lessons.override_pdl'),
             'nav' => 'diary',
         ] + $this->resourceOptions($scope);
     }
@@ -97,7 +98,8 @@ final class LessonController
             $enrolment = $this->bookableEnrolment((int) $request->string('enrolment_id'));
             return $this->page->invalid($request, 'lessons/form.twig', $this->bookingData($request, $enrolment), $e);
         }
-        return $this->page->redirect($request, 'lessons.show', ['id' => $id], 'Lesson booked.');
+        $warnings = $this->service->bookingWarnings();
+        return $this->page->redirect($request, 'lessons.show', ['id' => $id], $warnings === [] ? 'Lesson booked.' : 'Lesson booked. ' . implode(' ', $warnings));
     }
 
     /** @return array<string, mixed> */
@@ -141,6 +143,7 @@ final class LessonController
             ],
             'needsCar' => $lesson['type_code'] !== 'theory',
             'canOverride' => $this->auth->canInBranch('lessons.override_clash', (int) $lesson['branch_id']),
+            'canOverridePdl' => $this->auth->canInBranch('lessons.override_pdl', (int) $lesson['branch_id']),
             'nav' => 'diary',
         ] + $this->resourceOptions([(int) $lesson['branch_id']]);
     }
@@ -193,7 +196,7 @@ final class LessonController
         $id = $request->routeInt('id');
         $note = $request->string('note');
         try {
-            $this->service->complete($id, $note === '' ? null : $note);
+            $this->service->complete($id, $note === '' ? null : $note, $request->string('score'));
         } catch (ValidationException $e) {
             return $this->page->invalid($request, 'lessons/show.twig', $this->showData($this->service->find($id)), $e);
         }

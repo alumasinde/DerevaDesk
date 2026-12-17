@@ -2,7 +2,7 @@
 {% block title %}Lesson · {{ lesson|person_short }}{% endblock %}
 {% set tone = {booked: 'brand', done: 'success', missed: 'warning', cancelled: 'neutral'}[lesson.status_code] ?? 'neutral' %}
 {% block content %}
-{% embed 'components/page_header.twig' with {title: lesson.type_name ~ ' lesson', subtitle: lesson.starts_at|local_day ~ ', ' ~ lesson.starts_at|local_time ~ ' to ' ~ lesson.ends_at|local_time, back_href: can('diary.view_branch|diary.view_all_branches') ? path('diary.show', {school: school.slug, date: lesson.starts_at|local_date('Y-m-d')}) : (may.learner ? path('learners.show', {school: school.slug, id: lesson.learner_id}) : (own ? path('today', {school: school.slug}) : null)), back_label: can('diary.view_branch|diary.view_all_branches') ? 'Diary' : (may.learner ? 'Learner' : 'Today')} %}
+{% embed 'components/page_header.twig' with {title: lesson.type_name ~ ' lesson', subtitle: lesson.starts_at|local_day ~ ', ' ~ lesson.starts_at|local_time ~ ' to ' ~ lesson.ends_at|local_time, back_href: can('diary.view_branch|diary.view_all_branches') ? path('diary.show', {school: school.slug, date: lesson.starts_at|local_date('Y-m-d')}) : (may.learner ? path('learners.show', {school: school.slug, id: lesson.learner_id}) : (own ? path('today', {school: school.slug}) : null)), back_label: can('diary.view_branch|diary.view_all_branches') ? 'Schedule' : (may.learner ? 'Learner' : 'Today')} %}
   {% block actions %}
     {% if may.move %}{% include 'components/button.twig' with {label: 'Move', style: 'secondary', href: path('lessons.move.form', {school: school.slug, id: lesson.id})} only %}{% endif %}
     {% if may.missed %}{% include 'components/confirm.twig' with {action: path('lessons.missed', {school: school.slug, id: lesson.id}), label: 'Mark missed', style: 'secondary', message: 'Mark this lesson as missed by the learner?'} %}{% endif %}
@@ -26,6 +26,7 @@
         <dt class="text-asphalt-600">Car</dt><dd>{{ lesson.plate ?? 'No car' }}</dd>
         <dt class="text-asphalt-600">Branch</dt><dd>{{ lesson.branch_name }}</dd>
         {% if lesson.completed_at %}<dt class="text-asphalt-600">Done</dt><dd>{{ lesson.completed_at|local_datetime }}</dd>{% endif %}
+        {% if lesson.score is not null %}<dt class="text-asphalt-600">Mock score</dt><dd><span class="num font-semibold">{{ lesson.score }}%</span>{% if lesson.score >= 80 %} {% include 'components/badge.twig' with {label: 'Test ready', tone: 'success'} only %}{% endif %}</dd>{% endif %}
       </dl>
     {% endblock %}
   {% endembed %}
@@ -37,6 +38,9 @@
       <form method="post" action="{{ path('lessons.complete', {school: school.slug, id: lesson.id}) }}" class="flex flex-col gap-3 rounded-card border border-asphalt-200 bg-white p-4">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         {% include 'components/textarea.twig' with {name: 'note', label: 'How did it go?', value: old.note ?? lesson.note ?? '', rows: 3, maxlength: 500, hint: 'Shown to staff on the learner\'s record.'} %}
+        {% if lesson.type_code == 'mock_test' %}
+          {% include 'components/field.twig' with {name: 'score', label: 'Score out of 100', type: 'number', value: old.score ?? '', min: 0, max: 100, inputmode: 'numeric', hint: 'Their mock test result, shown on the learner\'s progress.'} %}
+        {% endif %}
         <div>{% include 'components/button.twig' with {label: 'Mark done'} only %}</div>
       </form>
     {% elseif may.note %}

@@ -1,0 +1,29 @@
+{% embed 'components/table.twig' with {url: 'incidents.index', params: {school: school.slug}, empty_title: 'No incidents logged.', empty_text: 'Log accidents and incidents here. Fatal accidents must also be reported to NTSA at once.'} %}
+  {% block head %}
+    <th class="px-4 py-2">Date</th>
+    <th class="px-4 py-2">Severity</th>
+    <th class="px-4 py-2">What happened</th>
+    <th class="px-4 py-2">Involved</th>
+    <th class="px-4 py-2">Branch</th>
+    <th class="px-4 py-2">NTSA</th>
+    {% if can('incidents.mark_reported') %}<th class="px-4 py-2"><span class="sr-only">Actions</span></th>{% endif %}
+  {% endblock %}
+  {% block row %}
+    <td class="px-4 py-2 whitespace-nowrap">{{ item.occurred_on|local_date }}</td>
+    <td class="px-4 py-2">{% include 'components/badge.twig' with {label: item.severity_name, tone: {fatal: 'danger', injury: 'warning'}[item.severity_code] ?? 'neutral'} only %}</td>
+    <td class="px-4 py-2 max-w-72"><p class="line-clamp-2">{{ item.description }}</p></td>
+    <td class="px-4 py-2 text-asphalt-600">
+      {% set involved = [item.plate, item|person_short('instructor_'), item.learner_no ? item|person_name ~ ' (' ~ item.learner_no ~ ')' : null]|filter(v => v) %}
+      {{ involved|join(', ') ?: 'None on record' }}
+    </td>
+    <td class="px-4 py-2">{{ item.branch_name }}</td>
+    <td class="px-4 py-2">{% if item.reported_to_ntsa %}{% include 'components/badge.twig' with {label: 'Reported', tone: 'success'} only %}{% elseif item.severity_code == 'fatal' %}{% include 'components/badge.twig' with {label: 'Report now', tone: 'danger'} only %}{% else %}<span class="text-asphalt-500">Not reported</span>{% endif %}</td>
+    {% if can('incidents.mark_reported') %}
+      <td class="px-4 py-2 text-right">
+        {% if not item.reported_to_ntsa %}
+          {% include 'components/confirm.twig' with {action: path('incidents.reported', {school: school.slug, id: item.id}), label: 'Reported', style: 'secondary', message: 'Mark this incident as reported to NTSA?'} %}
+        {% endif %}
+      </td>
+    {% endif %}
+  {% endblock %}
+{% endembed %}

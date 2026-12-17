@@ -3,7 +3,7 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Receipt ' ~ payment.receipt_no, back_href: path('learners.show', {school: school.slug, id: payment.learner_id}), back_label: payment|person_short} %}
   {% block actions %}
-    <button type="button" data-action="print" class="inline-flex min-h-11 items-center rounded-lg border border-asphalt-300 bg-white px-4 font-medium hover:bg-asphalt-50">Print</button>
+    {% include 'components/button.twig' with {label: 'Print', style: 'secondary', type: 'button', attrs: {'data-action': 'print'}} only %}
   {% endblock %}
 {% endembed %}
 {% if payment.status_code == 'reversed' %}
@@ -23,6 +23,7 @@
     <dt class="text-asphalt-600">Learner</dt><dd>{{ payment|person_name }} ({{ payment.learner_no }})</dd>
     <dt class="text-asphalt-600">Course</dt><dd>{{ payment.course_name }}</dd>
     <dt class="text-asphalt-600">Method</dt><dd>{{ payment.method_name }}{% if payment.reference %}, {{ payment.reference }}{% endif %}</dd>
+    {% if payment.fee_type_name %}<dt class="text-asphalt-600">For</dt><dd>{{ payment.fee_type_name }}</dd>{% endif %}
     <dt class="text-asphalt-600">Amount</dt><dd class="num text-lg font-semibold">{{ payment.amount|money }}</dd>
     <dt class="text-asphalt-600">Balance now</dt><dd>{% include 'components/money.twig' with {amount: payment.enrolment_balance, paid: true} only %}</dd>
     {% if payment.recorded_first_name %}<dt class="text-asphalt-600">Received by</dt><dd>{{ payment.recorded_first_name }} {{ payment.recorded_last_name }}</dd>{% endif %}

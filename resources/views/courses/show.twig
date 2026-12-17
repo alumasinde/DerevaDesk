@@ -1,0 +1,54 @@
+{% extends 'layouts/school.twig' %}
+{% block title %}{{ course.name }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: course.name, subtitle: course.class_name ~ ' (' ~ course.class_code ~ ')', back_href: path('courses.index', {school: school.slug}), back_label: 'Courses'} %}
+  {% block actions %}
+    {% if course.deleted_at %}
+      {% if can('courses.restore') %}{% include 'components/confirm.twig' with {action: path('courses.restore', {school: school.slug, id: course.id}), label: 'Restore', style: 'secondary', icon: 'restore', message: 'Restore ' ~ course.name ~ '?'} %}{% endif %}
+    {% else %}
+      {% if can('courses.update') %}{% include 'components/button.twig' with {label: 'Edit', style: 'secondary', icon: 'pencil', href: path('courses.edit', {school: school.slug, id: course.id})} only %}{% endif %}
+      {% if can('courses.delete') %}{% include 'components/confirm.twig' with {action: path('courses.delete', {school: school.slug, id: course.id}), label: 'Delete', icon: 'trash', message: 'Delete ' ~ course.name ~ '? Current enrolments keep their price.'} %}{% endif %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="mb-4 flex flex-wrap gap-2">
+  {% if course.deleted_at %}{% include 'components/badge.twig' with {label: 'Deleted', tone: 'danger'} only %}
+  {% elseif course.is_active %}{% include 'components/badge.twig' with {label: 'Offered', tone: 'success'} only %}
+  {% else %}{% include 'components/badge.twig' with {label: 'Not offered'} only %}{% endif %}
+</div>
+{% embed 'components/card.twig' with {title: 'Details', icon: 'courses'} %}
+  {% block body %}
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-asphalt-600">Licence class</dt><dd>{% include 'components/badge.twig' with {label: course.class_code, tone: 'brand'} only %} {{ course.class_name }}</dd>
+      {% if course.description %}<dt class="text-asphalt-600">Covers</dt><dd>{{ course.description }}</dd>{% endif %}
+      <dt class="text-asphalt-600">Price</dt><dd>{% include 'components/money.twig' with {amount: course.price} only %}</dd>
+      <dt class="text-asphalt-600">Lesson plan</dt>
+      <dd class="num">
+        {% if plan is not empty %}
+          {{ plan|map(r => (r.lesson_count ~ ' ' ~ r.type_name|lower) ~ (r.minutes_per_lesson ? ' (' ~ r.minutes_per_lesson ~ ' min)' : ''))|join(', ') }}
+        {% else %}No fixed count{% endif %}
+      </dd>
+      <dt class="text-asphalt-600">Takes about</dt><dd class="num">{{ course.weeks ? course.weeks ~ (course.weeks == 1 ? ' week' : ' weeks') : 'Not set' }}</dd>
+      <dt class="text-asphalt-600">Enrolments</dt><dd class="num">{{ course.enrolment_count }}</dd>
+      <dt class="text-asphalt-600">Added</dt><dd>{{ course.created_at|local_date }}</dd>
+      {% if course.deleted_at %}<dt class="text-asphalt-600">Deleted</dt><dd>{{ course.deleted_at|local_date }}</dd>{% endif %}
+    </dl>
+  {% endblock %}
+{% endembed %}
+{% if enrolments is not empty %}
+  {% embed 'components/card.twig' with {title: 'Learners on this course', icon: 'learners'} %}
+    {% block body %}
+      <ul class="divide-y divide-asphalt-100">
+        {% for e in enrolments %}
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+            {% if can('learners.view') %}<a class="font-medium text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: e.learner_id}) }}">{{ e|person_name }}</a>{% else %}<span class="font-medium">{{ e|person_name }}</span>{% endif %}
+            <span class="text-asphalt-600">{{ e.learner_no }} · {{ e.branch_name }} · from {{ e.starts_on|date('j M Y') }}</span>
+            {% include 'components/badge.twig' with {label: e.status_name, tone: e.status_code == 'active' ? 'success' : (e.status_code == 'withdrawn' ? 'danger' : 'neutral')} only %}
+          </li>
+        {% endfor %}
+      </ul>
+      {% if course.enrolment_count > enrolments|length %}<p class="mt-2 border-t border-asphalt-100 pt-2 text-sm text-asphalt-600">Showing {{ enrolments|length }} of {{ course.enrolment_count }}.</p>{% endif %}
+    {% endblock %}
+  {% endembed %}
+{% endif %}
+{% endblock %}

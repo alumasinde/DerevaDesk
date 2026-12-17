@@ -107,6 +107,34 @@ final class LessonRepository extends TenantRepository
         );
     }
 
+    /**
+     * Lessons of an enrolment counted per type, only in the given statuses.
+     *
+     * @param list<int> $statusIds
+     * @return array<int, int> lesson_type_id => count
+     */
+    public function countByType(int $enrolmentId, array $statusIds): array
+    {
+        $statuses = implode(', ', array_map('intval', $statusIds));
+        $rows = $this->db->all(
+            "SELECT lesson_type_id, COUNT(*) AS n FROM lessons
+              WHERE enrolment_id = ? AND school_id = ? AND deleted_at IS NULL AND lesson_status_id IN ({$statuses})
+              GROUP BY lesson_type_id",
+            [$enrolmentId, $this->schoolId()],
+        );
+        return array_map('intval', array_column($rows, 'n', 'lesson_type_id'));
+    }
+
+    /** Best score out of 100 from done mock tests, or null when none is done. */
+    public function bestMockScore(int $enrolmentId, int $mockTypeId, int $doneStatusId): ?int
+    {
+        $score = $this->db->value(
+            'SELECT MAX(score) FROM lessons WHERE enrolment_id = ? AND school_id = ? AND deleted_at IS NULL AND lesson_type_id = ? AND lesson_status_id = ?',
+            [$enrolmentId, $this->schoolId(), $mockTypeId, $doneStatusId],
+        );
+        return $score === null ? null : (int) $score;
+    }
+
     /** @return array<string, mixed>|null the next booked lesson from now */
     public function nextBooked(int $enrolmentId, int $bookedStatusId, string $nowUtc): ?array
     {
