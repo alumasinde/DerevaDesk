@@ -12,7 +12,7 @@ This doc sets the rules for plans, free trials, subscription invoices, paying th
 
 - A new school starts on a free trial of `BILLING_TRIAL_DAYS` (30) days, counted from the day it signs up in Nairobi time. Its status is **trial**.
 - The trial needs no M-Pesa details up front. The dashboard shows "Free trial until …" to anyone who can see Subscription.
-- Platform staff can extend a trial (`platform.trials.extend`).
+- Platform staff can extend a trial (`platform.trials.extend`). Extending also voids any open invoice with nothing paid whose period starts on or before the new trial end, since those days are now free; the next invoice starts the day after the trial. A school suspended for an unpaid bill is reactivated at once, and it isn't suspended again for the voided invoice.
 
 ## Invoices
 

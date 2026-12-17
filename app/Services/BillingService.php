@@ -325,23 +325,48 @@ final class BillingService
         if ($invoice['status_code'] !== 'open' || (int) Money::toCents($invoice['amount_paid']) > 0) {
             throw new ValidationException(['_form' => 'Only an open invoice with nothing paid on it can be voided.']);
         }
-        $this->db->transaction(function () use ($invoice, $invoiceId, $reason): void {
-            $this->invoices->updateAcrossSchools($invoiceId, [
-                'invoice_status_id' => $this->lookups->idFor('invoice_statuses', 'void'),
-                'voided_at' => gmdate('Y-m-d H:i:s'),
-                'void_reason' => mb_substr($reason, 0, 255),
-                'voided_by_user_id' => $this->auth->id(),
-            ]);
-            foreach ($this->invoices->lines($invoiceId) as $line) {
-                if ($line['type_code'] === 'sms_credit') {
-                    $this->invoices->addCredit([
-                        'school_id' => (int) $invoice['school_id'], 'amount' => Money::toDecimal(-(int) Money::toCents($line['amount'])),
-                        'reason' => 'Returned from void invoice ' . $invoice['invoice_no'], 'invoice_id' => $invoiceId, 'created_by_user_id' => $this->auth->id(),
-                    ]);
-                }
+        $this->db->transaction(fn () => $this->voidInvoice($invoice, $reason, $this->auth->id()));
+    }
+
+    /**
+     * Voids the school's open, unpaid invoices for periods that start on or before $coveredTo,
+     * after the trial was moved past them: those months are now free, and left open they would
+     * suspend the school again. An invoice with money on it stays for staff to settle.
+     *
+     * @return int how many were voided
+     */
+    public function voidUncoveredPeriods(int $schoolId, string $coveredTo, string $reason, ?int $userId): int
+    {
+        $voided = 0;
+        foreach ($this->invoices->openForSchoolAcrossSchools($schoolId) as $open) {
+            if ((string) $open['period_start'] > $coveredTo || (int) Money::toCents($open['amount_paid']) > 0) {
+                continue;
             }
-            $this->audit->record('void', 'invoice', $invoiceId, ['invoice_no' => $invoice['invoice_no'], 'reason' => $reason], (int) $invoice['school_id']);
-        });
+            $this->voidInvoice($open, $reason, $userId);
+            $voided++;
+        }
+        return $voided;
+    }
+
+    /** @param array<string, mixed> $invoice */
+    private function voidInvoice(array $invoice, string $reason, ?int $userId): void
+    {
+        $invoiceId = (int) $invoice['id'];
+        $this->invoices->updateAcrossSchools($invoiceId, [
+            'invoice_status_id' => $this->lookups->idFor('invoice_statuses', 'void'),
+            'voided_at' => gmdate('Y-m-d H:i:s'),
+            'void_reason' => mb_substr($reason, 0, 255),
+            'voided_by_user_id' => $userId,
+        ]);
+        foreach ($this->invoices->lines($invoiceId) as $line) {
+            if ($line['type_code'] === 'sms_credit') {
+                $this->invoices->addCredit([
+                    'school_id' => (int) $invoice['school_id'], 'amount' => Money::toDecimal(-(int) Money::toCents($line['amount'])),
+                    'reason' => 'Returned from void invoice ' . $invoice['invoice_no'], 'invoice_id' => $invoiceId, 'created_by_user_id' => $userId,
+                ]);
+            }
+        }
+        $this->audit->record('void', 'invoice', $invoiceId, ['invoice_no' => $invoice['invoice_no'], 'reason' => $reason], (int) $invoice['school_id'], $userId);
     }
 
     // ---- School status ---------------------------------------------------------------------

@@ -289,6 +289,33 @@ final class BillingTest extends LessonsTestCase
         $this->assertStatus(200, $this->get($this->base . '/learners'));
     }
 
+    public function testExtendingTheTrialOfASuspendedSchoolVoidsTheUnpaidInvoiceSoItStaysOpen(): void
+    {
+        $invoice = $this->issueFirstInvoice();
+        $due = (string) $invoice['due_on'];
+        self::assertSame(1, $this->billing()->suspendOverdue(self::day($due, 8)));
+        self::assertSame('suspended', $this->schoolRow()['status_code']);
+
+        $staff = $this->container()->get(\App\Services\PlatformService::class)->createStaff([
+            'first_name' => 'Fake', 'last_name' => 'Staff', 'phone' => $this->uniquePhone(),
+            'password' => self::PASSWORD, 'role' => 'platform_admin', 'temporary' => false,
+        ]);
+        $this->signIn($staff);
+        $later = self::day($this->trialEnds(), 30);
+        $this->assertStatus(303, $this->request('POST', '/platform/schools/' . $this->school['school_id'] . '/trial', ['trial_ends_on' => $later, 'trial_reason' => 'Fake test: owner asked for time']));
+        self::assertSame('trial', $this->schoolRow()['status_code']);
+        self::assertSame('void', $this->onlyInvoice()['status_code'], 'the month the trial now covers is not owed');
+
+        // The next job run must not suspend the school again over the voided invoice.
+        self::assertSame(0, $this->billing()->suspendOverdue(self::day($due, 9)));
+        self::assertSame('trial', $this->schoolRow()['status_code']);
+
+        // Billing picks up from the new trial end.
+        self::assertSame(1, $this->billing()->issueDue(self::day($later, -7)));
+        $periods = $this->db->all("SELECT i.period_start FROM invoices i JOIN invoice_statuses st ON st.id = i.invoice_status_id WHERE i.school_id = ? AND st.code = 'open'", [$this->school['school_id']]);
+        self::assertSame([self::day($later, 1)], array_column($periods, 'period_start'));
+    }
+
     public function testTheBillingJobRunsEveryStep(): void
     {
         $summary = $this->container()->get(BillingJob::class)->run();

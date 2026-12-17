@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Auth;
+use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\Session;
 use App\Core\ValidationException;
@@ -38,6 +39,7 @@ final class PlatformService
         private readonly Auth $auth,
         private readonly Session $session,
         private readonly LocalTime $time,
+        private readonly Database $db,
     ) {
     }
 
@@ -188,8 +190,13 @@ final class PlatformService
             $v->error('_form', 'Only a school on trial, or suspended at the end of its trial, can have its trial extended.');
         }
         $v->throwIfFailed();
-        $this->schools->updateAcrossSchoolsForPlatform($schoolId, ['trial_ends_on' => $ends]);
-        $this->record('extend_trial', $schoolId, ['from' => $school['trial_ends_on'], 'to' => $ends, 'reason' => $reason]);
+        $this->db->transaction(function () use ($schoolId, $school, $ends, $reason): void {
+            $this->schools->updateAcrossSchoolsForPlatform($schoolId, ['trial_ends_on' => $ends]);
+            // Months the longer trial now covers are free: their unpaid invoices go, or the
+            // billing job would suspend the school again over them. The job bills from the new end.
+            $voided = $this->billing->voidUncoveredPeriods($schoolId, (string) $ends, 'Trial extended to ' . $ends, $this->auth->id());
+            $this->record('extend_trial', $schoolId, ['from' => $school['trial_ends_on'], 'to' => $ends, 'reason' => $reason, 'invoices_voided' => $voided]);
+        });
         if ($school['status_code'] === 'suspended' && (int) $school['suspended_by_billing'] === 1) {
             $this->billing->reactivate($schoolId, $this->auth->id(), 'trial extended');
         }
