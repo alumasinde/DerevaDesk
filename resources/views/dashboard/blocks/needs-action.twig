@@ -1,6 +1,6 @@
 {# Needs action: each row says what is wrong, how urgent it is and links to the fix. #}
 {% set has_overdue = data.overdue is not null and data.overdue.count > 0 %}
-{% set total = (has_overdue ? 1 : 0) + (data.unmatched ? 1 : 0) + data.alert_count %}
+{% set total = (has_overdue ? 1 : 0) + (data.unmatched ? 1 : 0) + (data.paid_apps ? 1 : 0) + (data.awaiting_apps ? 1 : 0) + (data.new_enquiries ? 1 : 0) + data.alert_count %}
 {% set link = 'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-sm font-medium text-brand-600 hover:bg-brand-50 hover:text-brand-700' %}
 {% set arrow %}{% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}{% endset %}
 {% embed 'components/card.twig' with {title: 'Needs action', icon: 'alert', count: total} %}
@@ -33,6 +33,36 @@
               <p class="text-sm text-asphalt-600">Not linked to a learner yet</p>
             </div>
             <a class="{{ link }}" href="{{ path('mpesa.index', {school: school.slug}) }}">Match{{ arrow }}</a>
+          </li>
+        {% endif %}
+        {% if data.paid_apps %}
+          <li class="flex items-center gap-3 py-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-100 text-info-700">{% include 'components/icon.twig' with {name: 'cap', class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ data.paid_apps }} paid {{ data.paid_apps == 1 ? 'application' : 'applications' }} to review</p>
+              <p class="text-sm text-asphalt-600">Deposit received, ready to admit</p>
+            </div>
+            <a class="{{ link }}" href="{{ path('applications.index', {school: school.slug, status: 'paid'}) }}">Review{{ arrow }}</a>
+          </li>
+        {% endif %}
+        {% if data.awaiting_apps %}
+          <li class="flex items-center gap-3 py-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-warning-100 text-warning-700">{% include 'components/icon.twig' with {name: 'cap', class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ data.awaiting_apps }} {{ data.awaiting_apps == 1 ? 'application' : 'applications' }} waiting for a deposit</p>
+              <p class="text-sm text-asphalt-600">Call to arrange payment, or record it on the application</p>
+            </div>
+            <a class="{{ link }}" href="{{ path('applications.index', {school: school.slug, status: 'awaiting_deposit'}) }}">See them{{ arrow }}</a>
+          </li>
+        {% endif %}
+        {% if data.new_enquiries %}
+          <li class="flex items-center gap-3 py-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-info-100 text-info-700">{% include 'components/icon.twig' with {name: 'sms', class: 'h-[1.125rem] w-[1.125rem]'} only %}</span>
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">{{ data.new_enquiries }} new {{ data.new_enquiries == 1 ? 'enquiry' : 'enquiries' }} to call</p>
+              <p class="text-sm text-asphalt-600">From the public page</p>
+            </div>
+            <a class="{{ link }}" href="{{ path('enquiries.index', {school: school.slug, status: 'new'}) }}">Call{{ arrow }}</a>
           </li>
         {% endif %}
         {% for alert in data.alerts %}

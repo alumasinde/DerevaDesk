@@ -8,6 +8,8 @@ use App\Core\Auth;
 use App\Repositories\AlertRepository;
 use App\Repositories\BranchRepository;
 use App\Repositories\DashboardRepository;
+use App\Repositories\ApplicationRepository;
+use App\Repositories\EnquiryRepository;
 use App\Repositories\MpesaCallbackRepository;
 use App\Repositories\ReportRepository;
 use App\Support\LocalTime;
@@ -27,6 +29,8 @@ final class DashboardService
         private readonly ReportService $reportService,
         private readonly AlertRepository $alerts,
         private readonly MpesaCallbackRepository $callbacks,
+        private readonly ApplicationRepository $applications,
+        private readonly EnquiryRepository $enquiries,
         private readonly BranchRepository $branches,
         private readonly Auth $auth,
         private readonly LocalTime $time,
@@ -107,6 +111,9 @@ final class DashboardService
             'unmatched' => $this->auth->can('mpesa.callbacks_view') && $scope === null ? $this->callbacks->needsReviewCount() : null,
             'alerts' => $alertScope === [] ? [] : $this->alerts->openVisible($alertScope, 8),
             'alert_count' => $alertScope === [] ? 0 : array_sum($this->alerts->openCountByBranch($alertScope)),
+            'paid_apps' => $this->auth->can('applications.view') ? $this->applications->paidCounts($scope) : null,
+            'awaiting_apps' => $this->auth->can('applications.view') ? $this->applications->awaitingCounts($scope) : null,
+            'new_enquiries' => $this->auth->can('enquiries.view') ? $this->enquiries->newCount($scope) : null,
         ];
     }
 

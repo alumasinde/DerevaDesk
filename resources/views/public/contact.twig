@@ -1,0 +1,48 @@
+{# Contact: the enquiry form on one side, branches and phone details on the other. #}
+{% extends 'layouts/public.twig' %}
+{% set nav = 'contact' %}
+{% block title %}Contact · {{ school.name }}{% endblock %}
+{% block page %}
+{% include 'public/_page_hero.twig' with {heading: 'Talk to us', lede: 'Leave your number and the school calls you back, or reach a branch directly.'} %}
+
+<main class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+  <div class="grid items-start gap-8 lg:grid-cols-[1.3fr_1fr]">
+
+    <section class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-asphalt-900">Ask a question</h2>
+      <p class="mt-1 text-sm text-asphalt-600">Not ready to apply? Leave your number and the school calls you back.</p>
+      {% include 'components/form_errors.twig' %}
+      {% set f = old %}
+      <form method="post" action="{{ path('school.enquire', {school: school.slug}) }}" hx-boost="false" class="mt-5 grid gap-4 sm:grid-cols-2">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <div class="hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        {% include 'components/field.twig' with {name: 'first_name', label: 'First name', value: f.first_name ?? '', required: true, autocomplete: 'given-name'} %}
+        {% include 'components/field.twig' with {name: 'last_name', label: 'Last name', value: f.last_name ?? '', required: true, autocomplete: 'family-name'} %}
+        {% include 'components/phone.twig' with {name: 'phone', label: 'Phone', value: f.phone ?? '', required: true} %}
+        {% include 'components/select.twig' with {name: 'branch_id', label: 'Branch', options: branchOptions, value: f.branch_id ?? '', required: true, placeholder: 'Choose a branch'} %}
+        <div class="sm:col-span-2">{% include 'components/select.twig' with {name: 'course_id', label: 'Course of interest', options: courseOptions, value: f.course_id ?? preselectCourse ?? '', placeholder: 'Any course'} %}</div>
+        <div class="sm:col-span-2">{% include 'components/textarea.twig' with {name: 'message', label: 'Your question', value: f.message ?? '', rows: 4, maxlength: 1000} %}</div>
+        <div class="sm:col-span-2">
+          <button type="submit" class="min-h-11 w-full rounded-lg px-5 font-semibold text-white transition-transform hover:-translate-y-0.5 sm:w-auto" style="background: var(--sc)">Send my question</button>
+        </div>
+      </form>
+    </section>
+
+    <aside class="flex flex-col gap-5">
+      {% if school.phone or school.email %}
+        <div class="rounded-card p-6 text-white" style="background: linear-gradient(150deg, var(--sc), #111827 150%)">
+          <p class="text-sm font-semibold uppercase tracking-widest text-white/70">Direct lines</p>
+          <ul class="mt-3 space-y-2">
+            {% if school.phone %}<li><a class="inline-flex min-h-10 items-center gap-2 font-semibold text-white" href="tel:{{ school.phone|replace({' ': ''}) }}">{% include 'components/icon.twig' with {name: 'phone', class: 'h-4 w-4'} only %} {{ school.phone|phone }}</a></li>{% endif %}
+            {% if school.email %}<li><a class="inline-flex min-h-10 items-center gap-2 font-semibold text-white" href="mailto:{{ school.email }}">{% include 'components/icon.twig' with {name: 'mail', class: 'h-4 w-4'} only %} {{ school.email }}</a></li>{% endif %}
+            {% if settings.whatsapp_phone %}<li><a class="inline-flex min-h-10 items-center gap-2 font-semibold text-white" href="https://wa.me/{{ settings.whatsapp_phone }}" target="_blank" rel="noopener">{% include 'components/icon.twig' with {name: 'sms', class: 'h-4 w-4'} only %} WhatsApp us</a></li>{% endif %}
+          </ul>
+        </div>
+      {% endif %}
+      {% for b in branches %}
+        {% include 'public/_branch_card.twig' %}
+      {% endfor %}
+    </aside>
+  </div>
+</main>
+{% endblock %}

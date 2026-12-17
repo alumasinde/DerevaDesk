@@ -1,12 +1,15 @@
 # Public school page (later phase)
 
-This doc describes the public page each school gets: how one page design carries every school's name and brand, what it shows, and how an online application with an M-Pesa deposit turns into an admission. It adds detail to the [Public school page](02-users-roles-portals.md) portal and the [later features](03-features.md#later-features) list. Everything here is **Proposed** until confirmed.
+This doc describes the public site each school gets: how one design carries every school's name and brand, what it shows, and how an online application with an M-Pesa deposit turns into an admission. It adds detail to the [Public school page](02-users-roles-portals.md) portal and the [later features](03-features.md#later-features) list. **Built** (migrations 0021, 0022), except where marked Proposed.
 
-## One page design, many schools
+## One site design, many schools
 
-- Every school gets the same page, filled in from its own records. No school has its own code or template.
-- **Address:** `/s/{slug}` (for example `/s/rapid-drivers`), as the rest of the docs assume. A subdomain (`{slug}.{APP_DOMAIN}`) or a school's own domain can be added later without changing the page. Path or subdomain is still open in [Risks and open questions](10-risks-and-open-questions.md).
-- **Brand:** the school sets a logo and one primary colour in Settings (`settings.branding_manage`). The page uses that colour for buttons, links and headings. When the save happens, the app checks that white text on the colour and the colour on white both reach 4.5:1; if not, it refuses the colour and says why, and the page keeps `brand-600`. No other colour is set by schools, so red and green keep their meaning.
+- Every school gets the same site, filled in from its own records. No school has its own code or template.
+- **Pages:** `/s/{slug}` is the landing page, with `/about`, `/courses`, `/apply`, `/contact` and `/check` under it. A shared sticky menu, a dark footer and per-page hero bands carry the design; public pages are indexable (`robots` opens up there only).
+- **Template and sections:** under Settings → Public page (`public_page.manage`) the school picks a template (`classic` light or `bold` full-colour hero), writes its own headline and about text, and switches optional sections on and off (numbers strip, about, branches on home, requirements, pass rate, fleet). Turning off About removes the menu link and the page too.
+- **Address:** `/s/{slug}` (for example `/s/rapid-drivers`), as the rest of the docs assume. A subdomain (`{slug}.{APP_DOMAIN}`) or a school's own domain can be added later without changing the site. Path or subdomain is still open in [Risks and open questions](10-risks-and-open-questions.md).
+- **Brand:** the school sets a logo and one primary colour under Settings → Public page (`public_page.manage`), either typed as a hex code or picked from a fixed palette of eight colours. The page uses that colour for buttons, links and headings. When the save happens, the app checks the colour against white at 4.5:1 (white text on it, or it as text on white); too light a colour is refused and the page keeps `brand-600`. No other colour is set by schools, so red and green keep their meaning.
+- **Photos:** the school uploads up to 8 photos (JPG, PNG or WebP, 8 MB each) under Settings → Public page. They are resized to 1600px, re-encoded as JPEG and stored under `storage/uploads/public/{school}/`, never in the webroot, and served through `/s/{slug}/media/{file}` only while the page is published. On the site they form a carousel: the hero's right column on Home, and a band on About.
 - **Platform credit:** "Runs on {{ app.name }}" in the footer, linking to the public sign-up page. Every school page advertises DerevaDesk.
 - **Content source:** courses, prices, instalment options and branches come from the same tables the office uses (`courses`, `branches`, payment plan rules). A price change in the office shows on the page at once. Only rows the school marks as shown online appear.
 - **Off switch:** the owner can hide the page. A suspended or closed school's page shows a plain "not taking online applications" message, never its data.
@@ -31,13 +34,13 @@ Pass rate shows only when the school switches it on and has at least 20 recorded
 1. **Apply:** the visitor picks a course and branch and gives first, middle and last name, phone, ID document type and number, and date of birth. Under-18s also give a guardian, under the rules in [Privacy and consent](15-privacy-and-consent.md). They accept the school's terms and the privacy notice.
 2. **Application, not learner:** this creates a row in `online_applications` with status **awaiting_deposit**. Nothing is written to `learners` or `enrolments` yet, so spam and abandoned forms never touch real records.
 3. **Deposit:** the page sends an STK push for the course deposit to the school's own Daraja shortcode (`mpesa_credentials`), never the platform's. The callback is saved and matched like any STK payment; the account reference is the application number (`APP000123`).
-4. **Paid:** a confirmed deposit moves the application to **paid**, sends the applicant an SMS with the application number, and puts it on the branch dashboard under **Needs action: new applications**.
-5. **Admit:** a clerk with `applications.admit` opens it, checks the ID and details, and presses **Admit**. That creates the learner, the enrolment and the payment plan in one transaction, records the deposit as the first payment on that enrolment, and sends the learner number by SMS, exactly as an office enrolment does.
+4. **Paid:** a confirmed deposit moves the application to **paid**, sends the applicant an SMS with the application number, and puts it on the branch dashboard under **Needs action: new applications**. A deposit paid at the office (cash, bank, a till the app does not see) gets there the same way: a clerk with `applications.admit` presses **Deposit received** on the application.
+5. **Admit:** a clerk with `applications.admit` opens it, checks the ID and details, and presses **Admit**. That creates the learner, the enrolment and the payment plan in one transaction, records the deposit as the first payment on that enrolment, and sends the learner number by SMS, exactly as an office enrolment does. An application on a course with no deposit can be admitted straight from **awaiting_deposit**.
 6. **Reject or refund:** a clerk with `applications.reject` can turn an application down with a reason. A paid deposit then goes to the refund list (`payments.refund`) rather than vanishing.
 7. **Expiry:** an application with no deposit after `PUBLIC_APPLICATION_EXPIRY_DAYS` (3) days is marked **expired** by the hourly job.
 8. **Duplicates:** an application whose phone or ID number matches an existing learner is flagged on the review screen, so the clerk can attach it to that learner instead of creating a second one.
 
-If the school has no working Daraja credentials, the page hides **Apply and pay** and shows only the enquiry form.
+If the school's plan has no `has_apply_pay`, or the school unticks **Accept applications online** in page settings (`accepts_applications`), the apply page shows a plain notice pointing at the enquiry form, and a posted application is refused. With the flag but no Daraja credentials, visitors still apply online; the SMS tells them the school calls to arrange the deposit, and the dashboard lists the application under **Needs action** until a clerk records the deposit or it expires.
 
 ## Enquiries
 
@@ -50,9 +53,10 @@ Following the rules in the [Data model](06-data-model.md): `school_id` on every 
 
 | Table | Fields |
 | --- | --- |
-| `online_applications` | `school_id`, `branch_id`, `course_id`, `application_number`, `first_name`, `middle_name`, `last_name`, `phone`, `id_document_type_id`, `id_number`, `date_of_birth`, guardian fields, `online_application_status_id`, `mpesa_stk_request_id`, `learner_id` (set on admit), `enrolment_id` (set on admit), `decided_by`, `decided_at`, `reject_reason`, `expires_at` |
-| `online_enquiries` | `school_id`, `branch_id`, `course_id` (optional), `first_name`, `last_name`, `phone`, `message`, `online_enquiry_status_id`, `handled_by` |
-| `school_public_pages` | `school_id`, `is_published`, `primary_colour`, `logo_path`, `requirements_text`, `show_pass_rate`, `show_fleet`, `whatsapp_phone` |
+| `online_applications` | `school_id`, `branch_id`, `course_id`, `application_number`, `first_name`, `middle_name`, `last_name`, `phone`, `id_document_type_id`, `id_number`, `date_of_birth`, guardian fields, `online_application_status_id`, `deposit_amount`, `paid_at`, `paid_amount`, `paid_mpesa_receipt`, `mpesa_stk_request_id`, `check_code_*`, `learner_id` (set on admit), `enrolment_id` (set on admit), `decided_by_user_id`, `decided_at`, `reject_reason`, `expires_at` |
+| `online_enquiries` | `school_id`, `branch_id`, `course_id` (optional), `first_name`, `last_name`, `phone`, `message`, `online_enquiry_status_id`, `handled_by_user_id`, `handled_at` |
+| `school_public_pages` | `school_id`, `is_published`, `primary_colour`, `tagline`, `logo_path`, `requirements_text`, `about_text`, `template`, `show_about`, `show_stats`, `show_branches`, `show_requirements`, `show_pass_rate`, `show_fleet`, `whatsapp_phone` |
+| `school_public_photos` | `school_id`, `file_name`, `caption`, `sort_order` |
 | `courses`, `branches` | add `show_online` TINYINT(1) |
 
 | Lookup table | Seeded values |

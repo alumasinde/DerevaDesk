@@ -1,0 +1,186 @@
+{# Public school page settings (docs/16): publish switch, template, brand
+   colour and palette, section toggles, contact words, and the photo gallery.
+   Sections sit in tabs; the photo controls point at forms outside the settings
+   form via the form= attribute (a form cannot nest inside another). #}
+{% extends 'layouts/school.twig' %}
+{% set f = old ?: settings %}
+{% block title %}Public page{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: 'Public school page', back_href: path('settings.edit', {school: school.slug}), back_label: 'Settings'} %}
+  {% block actions %}
+    {% if settings.is_published %}<a href="{{ path('school.page', {school: school.slug}) }}" target="_blank" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-asphalt-300 px-3 text-sm font-medium hover:bg-asphalt-50">Open the page {% include 'components/icon.twig' with {name: 'eye', class: 'h-4 w-4'} only %}</a>{% endif %}
+  {% endblock %}
+{% endembed %}
+
+<p class="mb-4 max-w-2xl text-sm text-asphalt-600">
+  Your public site lives at <span class="num font-medium">/s/{{ pageUrl }}</span>: a home page plus About, Courses, Apply,
+  Check status and Contact. Pick a template and which sections show; the pages fill themselves from your records.
+</p>
+
+<form method="post" action="{{ path('settings.public_page.update', {school: school.slug}) }}" class="flex max-w-3xl flex-col gap-4">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+
+  <div data-tabs class="flex flex-col gap-4">
+    {% include 'components/tabs.twig' with {tabs: [
+      {id: 'general', label: 'General'},
+      {id: 'look', label: 'Look and feel'},
+      {id: 'sections', label: 'Sections'},
+      {id: 'words', label: 'Words and contact'},
+      {id: 'photos', label: 'Photos'},
+    ]} only %}
+
+    <div role="tabpanel" id="panel-general" data-tab-panel="general" aria-labelledby="tab-general">
+      <div class="flex flex-col gap-4 rounded-card border border-asphalt-200 bg-white p-5">
+        {% include 'components/checkbox.twig' with {name: 'is_published', label: 'Publish the site', checked: (f.is_published ?? 0) in [1, '1', 'on'], hint: 'When off, every public address shows a plain "not taking online applications" notice.'} %}
+        {% if canApplyOnline %}
+          {% include 'components/checkbox.twig' with {name: 'accepts_applications', label: 'Accept applications online', checked: (f.accepts_applications ?? 1) in [1, '1', 'on'], hint: 'Unticked, the Apply page shows a notice and visitors send enquiries instead. Your plan ' ~ (daraja ? 'takes M-Pesa deposits.' : 'takes applications; add Daraja credentials in M-Pesa settings to also take M-Pesa deposits.')} %}
+        {% endif %}
+        <div class="grid gap-2 border-t border-asphalt-100 pt-4 text-sm">
+          <p class="font-medium text-asphalt-700">Readiness</p>
+          <p class="flex items-center gap-2">
+            {% if courseCount %}<span class="text-success-700">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span> {{ courseCount }} {{ courseCount == 1 ? 'course' : 'courses' }} shown
+            {% else %}<span class="text-warning-700">{% include 'components/icon.twig' with {name: 'alert', class: 'h-4 w-4'} only %}</span> No courses shown yet; tick "Show on the public school page" on a course
+            {% endif %}
+          </p>
+          <p class="flex items-center gap-2">
+            {% if branchCount %}<span class="text-success-700">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span> {{ branchCount }} {{ branchCount == 1 ? 'branch' : 'branches' }} shown
+            {% else %}<span class="text-warning-700">{% include 'components/icon.twig' with {name: 'alert', class: 'h-4 w-4'} only %}</span> No branches shown yet; tick "Show on the public school page" on a branch
+            {% endif %}
+          </p>
+          <p class="flex items-center gap-2">
+            {% if not canApplyOnline %}<span class="text-warning-700">{% include 'components/icon.twig' with {name: 'alert', class: 'h-4 w-4'} only %}</span> Apply online is off (not in your plan); the page shows the enquiry form
+            {% elseif (settings.accepts_applications ?? 1) not in [1, '1'] %}<span class="text-warning-700">{% include 'components/icon.twig' with {name: 'alert', class: 'h-4 w-4'} only %}</span> Apply online is off (tick the box above to turn it back on); the Apply page shows a notice
+            {% elseif daraja %}<span class="text-success-700">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span> Apply online is on; deposits land by M-Pesa on your own Daraja number
+            {% else %}<span class="text-success-700">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span> Apply online is on; applicants pay the deposit at the office (add Daraja credentials in M-Pesa settings to take M-Pesa deposits)
+            {% endif %}
+          </p>
+          {% if not hasTrust %}<p class="flex items-center gap-2"><span class="text-asphalt-400">{% include 'components/icon.twig' with {name: 'lock', class: 'h-4 w-4'} only %}</span> Pass rate and fleet sections come with Standard and up.</p>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-look" data-tab-panel="look" aria-labelledby="tab-look" hidden>
+      <div class="flex flex-col gap-4 rounded-card border border-asphalt-200 bg-white p-5">
+        <div>
+          <p class="text-sm font-medium text-asphalt-700">School logo</p>
+          <div class="mt-2 flex items-center gap-4">
+            <span class="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-asphalt-200 bg-asphalt-50">
+              {% if logoUrl %}<img src="{{ logoUrl }}" alt="Your logo" class="max-h-full max-w-full object-contain">{% else %}<span class="text-2xl font-bold text-asphalt-300">{{ school.name|first }}</span>{% endif %}
+            </span>
+            <div class="flex flex-wrap items-center gap-3">
+              <input type="file" name="logo" form="logo-upload" accept="image/jpeg,image/png,image/webp"
+                     class="text-sm text-asphalt-600 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700">
+              <button type="submit" form="logo-upload" class="inline-flex min-h-10 items-center rounded-lg border border-asphalt-300 px-4 text-sm font-semibold text-asphalt-800 hover:bg-asphalt-50">Upload logo</button>
+            </div>
+          </div>
+          <p class="mt-2 text-xs text-asphalt-500">Shows in the site header and footer. Square or wide, up to 8&nbsp;MB; it is resized to 512px. PNG keeps transparency.</p>
+        </div>
+
+        <div>
+          <p class="text-sm font-medium text-asphalt-700">Page template</p>
+          {% set template_error = (errors|default({})).template ?? null %}
+          {% if template_error %}<p class="mt-1 text-sm text-danger-700">{{ template_error }}</p>{% endif %}
+          <div class="mt-2 grid gap-3 sm:grid-cols-2">
+            {% for t in templateOptions %}
+              <label class="flex cursor-pointer items-start gap-3 rounded-lg border p-4 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+                <input type="radio" name="template" value="{{ t.value }}" class="mt-1" {{ (f.template ?? 'classic') == t.value ? 'checked' }}>
+                <span>
+                  <span class="block font-medium text-asphalt-900">{{ t.label }}</span>
+                  <span class="block text-sm text-asphalt-500">{{ t.value == 'classic' ? 'Light pages with your colour on accents. Calm and tidy.' : 'A full-colour hero band and bolder blocks. More dramatic.' }}</span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% include 'components/field.twig' with {name: 'primary_colour', label: 'Brand colour', value: f.primary_colour ?? '#1D4ED8', required: true, maxlength: 7, placeholder: '#1D4ED8', hint: 'One colour for buttons, links and headings. Light colours that fail the readability check are refused.'} %}
+        <div class="-mt-2 flex items-center gap-3">
+          <span id="colour-swatch" class="h-9 w-9 rounded-lg border border-asphalt-200" style="background: {{ f.primary_colour ?? '#1D4ED8' }}"></span>
+          <p class="text-xs text-asphalt-500">Preview of your colour</p>
+        </div>
+        <div class="-mt-2">
+          <p class="text-sm font-medium text-asphalt-700">Or pick from the palette</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {% for p in palette %}
+              <button type="button" data-colour-pick="{{ p.colour }}" title="{{ p.label }}" aria-label="{{ p.label }} {{ p.colour }}"
+                      class="h-9 w-9 rounded-full border border-asphalt-200 transition-transform hover:scale-110 {{ (f.primary_colour ?? '#1D4ED8')|upper == p.colour ? 'ring-2 ring-brand-600 ring-offset-2' }}"
+                      style="background: {{ p.colour }}"></button>
+            {% endfor %}
+          </div>
+          <p class="mt-2 text-xs text-asphalt-500">Every palette colour passes the readability check. You can still type your own shade above.</p>
+        </div>
+
+        {% include 'components/field.twig' with {name: 'tagline', label: 'Home page headline', value: f.tagline ?? '', maxlength: 160, placeholder: defaultTagline, hint: 'The big line on your home page. Leave empty for the text shown above.'} %}
+
+        {% include 'components/textarea.twig' with {name: 'about_text', label: 'About the school', value: f.about_text ?? '', rows: 5, maxlength: 4000, placeholder: defaultAbout, hint: 'Your story, on the home page and the About page. Leave empty for the text shown above.'} %}
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-sections" data-tab-panel="sections" aria-labelledby="tab-sections" hidden>
+      <div class="flex flex-col gap-4 rounded-card border border-asphalt-200 bg-white p-5">
+        {% include 'components/checkbox.twig' with {name: 'show_stats', label: 'Numbers strip', checked: (f.show_stats ?? 1) in [1, '1', 'on'], hint: 'Learners trained, pass rate, cars and branches on the home page.'} %}
+        {% include 'components/checkbox.twig' with {name: 'show_about', label: 'About section and page', checked: (f.show_about ?? 1) in [1, '1', 'on'], hint: 'Unticked, the About link leaves the menu too.'} %}
+        {% include 'components/checkbox.twig' with {name: 'show_branches', label: 'Branches on the home page', checked: (f.show_branches ?? 1) in [1, '1', 'on'], hint: 'Branch cards always show on Contact as well.'} %}
+        {% include 'components/checkbox.twig' with {name: 'show_requirements', label: 'What learners bring', checked: (f.show_requirements ?? 1) in [1, '1', 'on'], hint: 'The joining documents list on Home and About.'} %}
+        {% if hasTrust %}
+          {% include 'components/checkbox.twig' with {name: 'show_pass_rate', label: 'Show our NTSA pass rate', checked: (f.show_pass_rate ?? 0) in [1, '1', 'on'], hint: 'Shown only once at least 20 results are recorded. You have ' ~ passRate.results ~ ' (' ~ passRate.rate ~ '% pass rate).' } %}
+          {% include 'components/checkbox.twig' with {name: 'show_fleet', label: 'Show our fleet size', checked: (f.show_fleet ?? 0) in [1, '1', 'on'], hint: 'You have ' ~ fleetCount ~ ' cars on the road.'} %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-words" data-tab-panel="words" aria-labelledby="tab-words" hidden>
+      <div class="flex flex-col gap-4 rounded-card border border-asphalt-200 bg-white p-5">
+        {% include 'components/phone.twig' with {name: 'whatsapp_phone', label: 'WhatsApp number', value: f.whatsapp_phone ?? '', hint: 'Shown as a WhatsApp button on each branch. Leave empty to hide it.'} %}
+        {% include 'components/textarea.twig' with {name: 'requirements_text', label: 'Documents list', value: f.requirements_text ?? '', rows: 4, maxlength: 2000, placeholder: defaultRequirements, hint: 'One item per line. Leave empty for the list shown above.'} %}
+      </div>
+    </div>
+
+    <div role="tabpanel" id="panel-photos" data-tab-panel="photos" aria-labelledby="tab-photos" hidden>
+      <div class="flex flex-col gap-4 rounded-card border border-asphalt-200 bg-white p-5">
+        <div>
+          <h2 class="text-sm font-semibold text-asphalt-700">Home page photos</h2>
+          <p class="mt-1 text-sm text-asphalt-500">
+            Up to {{ maxPhotos }} photos in the home page banner and on About: your yard, cars and classes.
+            JPG, PNG or WebP, up to 8&nbsp;MB each; they are resized automatically. {{ photos|length }} of {{ maxPhotos }} used.
+          </p>
+        </div>
+        {% if photos is not empty %}
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {% for p in photos %}
+              <li class="group relative overflow-hidden rounded-lg border border-asphalt-200">
+                <img src="{{ p.url }}" alt="" class="aspect-[4/3] w-full object-cover" loading="lazy">
+                <button type="submit" form="photo-del-{{ p.id }}" aria-label="Remove this photo"
+                        class="absolute right-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-danger-700 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100">
+                  {% include 'components/icon.twig' with {name: 'close', class: 'h-4 w-4'} only %}
+                </button>
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        {% if photos|length < maxPhotos %}
+          <div class="flex flex-wrap items-center gap-3">
+            <input type="file" name="photos[]" form="photo-upload" accept="image/jpeg,image/png,image/webp" multiple
+                   class="text-sm text-asphalt-600 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700">
+            <button type="submit" form="photo-upload" class="inline-flex min-h-10 items-center rounded-lg border border-asphalt-300 px-4 text-sm font-semibold text-asphalt-800 hover:bg-asphalt-50">Add photos</button>
+            <p class="text-xs text-asphalt-500">Pick several at once if you like.</p>
+          </div>
+        {% else %}
+          <p class="text-sm text-asphalt-500">The gallery is full; remove a photo to add another.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div>{% include 'components/button.twig' with {label: 'Save page settings'} only %}</div>
+</form>
+
+{# The photo forms live outside the settings form; their controls above reach
+   them through the form= attribute. #}
+<form id="logo-upload" method="post" action="{{ path('settings.public_page.logo', {school: school.slug}) }}" enctype="multipart/form-data"><input type="hidden" name="_token" value="{{ csrf_token }}"></form>
+<form id="photo-upload" method="post" action="{{ path('settings.public_page.photos', {school: school.slug}) }}" enctype="multipart/form-data"><input type="hidden" name="_token" value="{{ csrf_token }}"></form>
+{% for p in photos %}
+  <form id="photo-del-{{ p.id }}" method="post" action="{{ path('settings.public_page.photo.delete', {school: school.slug, id: p.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token }}"></form>
+{% endfor %}
+{% endblock %}

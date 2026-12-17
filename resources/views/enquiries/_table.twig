@@ -1,0 +1,14 @@
+{% embed 'components/table.twig' with {url: 'enquiries.index', params: {school: school.slug}, empty_title: 'No enquiries.', empty_text: 'Questions sent through the public school page show here.'} %}
+  {% block head %}
+    <th class="px-4 py-2">Name</th><th class="px-4 py-2">Phone</th><th class="px-4 py-2">Course</th><th class="px-4 py-2">Branch</th><th class="px-4 py-2">Status</th><th class="px-4 py-2">Received</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th>
+  {% endblock %}
+  {% block row %}
+    <td class="px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('enquiries.show', {school: school.slug, id: item.id}) }}">{{ item.first_name }} {{ item.last_name }}</a></td>
+    <td class="px-4 py-2">{{ item.phone|phone }}</td>
+    <td class="px-4 py-2">{{ item.course_name ?? 'Any' }}</td>
+    <td class="px-4 py-2">{{ item.branch_name }}</td>
+    <td class="px-4 py-2">{% set tone = {new: 'brand', called: 'warning', enrolled: 'success', closed: 'neutral'}[item.status_code] ?? 'neutral' %}{% include 'components/badge.twig' with {label: item.status_name, tone: tone} only %}</td>
+    <td class="px-4 py-2 text-sm text-asphalt-600">{{ item.created_at|local_date }}</td>
+    <td class="px-4 py-2 text-right">{% include 'components/button.twig' with {label: 'Open', style: 'ghost', size: 'sm', icon: 'eye', href: path('enquiries.show', {school: school.slug, id: item.id})} only %}</td>
+  {% endblock %}
+{% endembed %}

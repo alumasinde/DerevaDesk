@@ -168,6 +168,35 @@ final class PaymentService
         return $id;
     }
 
+    /**
+     * Records a deposit taken at the office (cash, bank) for an online
+     * application being admitted. Call inside a transaction. No permission
+     * check here: the caller decides.
+     */
+    public function recordOffice(int $enrolmentId, string $amount, string $paidAt, ?int $recordedBy, ?string $note = null): int
+    {
+        $enrolment = $this->enrolments->lockForUpdate($enrolmentId) ?? throw HttpException::notFound();
+        $receiptNo = 'RCT-' . str_pad((string) $this->counters->next('receipt_no'), 6, '0', STR_PAD_LEFT);
+        $id = $this->payments->create([
+            'branch_id' => (int) $enrolment['branch_id'],
+            'enrolment_id' => $enrolmentId,
+            'receipt_no' => $receiptNo,
+            'amount' => $amount,
+            'payment_method_id' => $this->lookups->idFor('payment_methods', 'cash'),
+            'fee_type_id' => $this->lookups->idFor('payment_fee_types', 'tuition'),
+            'payment_status_id' => $this->lookups->idFor('payment_statuses', 'recorded'),
+            'note' => $note,
+            'paid_at' => $paidAt,
+            'match_method_id' => $this->lookups->idFor('match_methods', 'manual'),
+            'matched_by_user_id' => $recordedBy,
+            'recorded_by_user_id' => $recordedBy,
+        ]);
+        $this->enrolments->adjustBalance($enrolmentId, '-' . $amount);
+        $this->audit->record('create', 'payment', $id, ['receipt_no' => $receiptNo, 'amount' => $amount, 'enrolment_id' => $enrolmentId]);
+        $this->sms->queueReceipt($id);
+        return $id;
+    }
+
     /** @return list<array{value: int, label: string}> */
     public function refundMethodOptions(): array
     {

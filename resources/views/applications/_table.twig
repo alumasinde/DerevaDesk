@@ -1,0 +1,14 @@
+{% embed 'components/table.twig' with {url: 'applications.index', params: {school: school.slug}, empty_title: 'No applications found.', empty_text: 'Applications from the public school page show here.'} %}
+  {% block head %}
+    <th class="px-4 py-2">Number</th><th class="px-4 py-2">Applicant</th><th class="px-4 py-2">Course</th><th class="px-4 py-2">Branch</th><th class="px-4 py-2">Status</th><th class="px-4 py-2">Applied</th><th class="px-4 py-2"><span class="sr-only">Actions</span></th>
+  {% endblock %}
+  {% block row %}
+    <td class="num px-4 py-2"><a class="font-medium text-brand-600 hover:underline" href="{{ path('applications.show', {school: school.slug, id: item.id}) }}">{{ item.application_number }}</a></td>
+    <td class="px-4 py-2">{{ item.first_name }} {{ item.last_name }}<br><span class="text-sm text-asphalt-500">{{ item.phone|phone }}</span></td>
+    <td class="px-4 py-2">{{ item.course_name }} <span class="text-asphalt-500">({{ item.class_code }})</span></td>
+    <td class="px-4 py-2">{{ item.branch_name }}</td>
+    <td class="px-4 py-2">{% set tone = {awaiting_deposit: 'brand', paid: 'warning', admitted: 'success', rejected: 'danger', expired: 'neutral'}[item.status_code] ?? 'neutral' %}{% include 'components/badge.twig' with {label: item.status_name, tone: tone} only %}</td>
+    <td class="px-4 py-2 text-sm text-asphalt-600">{{ item.created_at|local_date }}</td>
+    <td class="px-4 py-2 text-right">{% include 'components/button.twig' with {label: 'Review', style: 'ghost', size: 'sm', icon: 'eye', href: path('applications.show', {school: school.slug, id: item.id})} only %}</td>
+  {% endblock %}
+{% endembed %}

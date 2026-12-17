@@ -17,6 +17,8 @@
     {% include 'components/checkbox.twig' with {name: 'has_compliance', label: 'Compliance alerts', checked: posted ? old.has_compliance is defined : plan.has_compliance} only %}
     {% include 'components/checkbox.twig' with {name: 'has_reports', label: 'Reports', checked: posted ? old.has_reports is defined : plan.has_reports} only %}
     {% include 'components/checkbox.twig' with {name: 'has_owner_dashboard', label: 'Owner dashboard across branches', checked: posted ? old.has_owner_dashboard is defined : plan.has_owner_dashboard} only %}
+    {% include 'components/checkbox.twig' with {name: 'has_apply_pay', label: 'Apply and pay on the public page', hint: 'The online application form; the deposit step also needs the school\'s Daraja credentials.', checked: posted ? old.has_apply_pay is defined : plan.has_apply_pay} only %}
+    {% include 'components/checkbox.twig' with {name: 'has_trust_sections', label: 'Trust sections on the public page', hint: 'Pass rate and fleet size; the school still opts in per section.', checked: posted ? old.has_trust_sections is defined : plan.has_trust_sections} only %}
     {% include 'components/checkbox.twig' with {name: 'is_active', label: 'Offered to schools', hint: 'Schools already on it keep it when this is off.', checked: posted ? old.is_active is defined : plan.is_active} only %}
   </fieldset>
   <p class="text-sm text-asphalt-600">Turning a feature off takes it away from every school on this plan at once.</p>

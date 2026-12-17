@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Repositories\ApplicationRepository;
 use App\Repositories\EnrolmentRepository;
 use App\Repositories\LearnerRepository;
 use App\Repositories\LookupRepository;
@@ -37,6 +38,8 @@ final class MpesaMatcher
         private readonly PaymentService $payments,
         private readonly SettingsService $settings,
         private readonly PaymentRepository $paymentRepo,
+        private readonly ApplicationRepository $applications,
+        private readonly SmsService $sms,
     ) {
     }
 
@@ -98,6 +101,11 @@ final class MpesaMatcher
         if (Money::toCents((string) $cb['amount']) !== Money::toCents((string) $request['amount'])) {
             return $this->review($cb, 'The amount paid does not match the amount asked for.');
         }
+        // An application deposit: mark the application paid instead of posting a
+        // payment. The deposit becomes the enrolment's first payment at admit.
+        if ($request['enrolment_id'] === null && $request['online_application_id'] !== null) {
+            return $this->applicationResult($cb, $request, $resultDesc);
+        }
         $paymentId = $this->payments->recordMpesa(
             (int) $request['enrolment_id'],
             (string) $cb['amount'],
@@ -116,6 +124,49 @@ final class MpesaMatcher
             'completed_at' => gmdate('Y-m-d H:i:s'),
         ]);
         $this->done($cb, ['is_matched' => 1, 'needs_review' => 0, 'payment_id' => $paymentId, 'error' => null]);
+        return 'matched';
+    }
+
+    /**
+     * A paid STK push for an online application: move it to paid and text the
+     * applicant their number. No payment row yet; admit posts the deposit.
+     *
+     * @param array<string, mixed> $cb
+     * @param array<string, mixed> $request
+     */
+    private function applicationResult(array $cb, array $request, string $resultDesc): string
+    {
+        $applicationId = (int) $request['online_application_id'];
+        $paidId = $this->lookups->idFor('online_application_statuses', 'paid');
+        $app = $this->db->one(
+            'SELECT a.*, s.code AS status_code FROM online_applications a JOIN online_application_statuses s ON s.id = a.online_application_status_id
+              WHERE a.id = ? AND a.school_id = ? AND a.deleted_at IS NULL',
+            [$applicationId, (int) $request['school_id']],
+        );
+        if ($app === null || !in_array($app['status_code'], ['awaiting_deposit', 'paid'], true)) {
+            return $this->review($cb, 'The application this deposit was for is no longer open.');
+        }
+        $this->applications->updateAcrossSchools($applicationId, [
+            'online_application_status_id' => $paidId,
+            'paid_at' => gmdate('Y-m-d H:i:s'),
+            'paid_amount' => (string) $cb['amount'],
+            'paid_mpesa_receipt' => (string) $cb['receipt'],
+        ]);
+        $this->stk->update((int) $request['id'], [
+            'mpesa_stk_status_id' => $this->lookups->idFor('mpesa_stk_statuses', 'paid'),
+            'result_code' => '0',
+            'result_desc' => $resultDesc,
+            'mpesa_callback_id' => (int) $cb['id'],
+            'completed_at' => gmdate('Y-m-d H:i:s'),
+        ]);
+        $this->sms->queue('other', (string) $app['phone'], sprintf(
+            '%s: Hi %s, your deposit for %s is confirmed (%s). The school will contact you about starting. Keep your application number to check your status.',
+            $this->sms->schoolName(),
+            (string) $app['first_name'],
+            (string) $app['application_number'],
+            (string) $cb['receipt'],
+        ), 'online_application', $applicationId, null, (int) $app['branch_id']);
+        $this->done($cb, ['is_matched' => 1, 'needs_review' => 0, 'error' => null]);
         return 'matched';
     }
 

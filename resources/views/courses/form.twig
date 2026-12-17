@@ -15,6 +15,7 @@
   {% include 'components/textarea.twig' with {name: 'description', label: 'What the course covers', value: f.description ?? '', rows: 2, maxlength: 500, hint: 'Shown to staff when enrolling learners.'} %}
   {% if can('courses.set_price') %}
     {% include 'components/amount.twig' with {name: 'price', label: 'Price', value: f.price ?? '', required: true, hint: 'Changing the price does not change current enrolments.'} %}
+    {% include 'components/amount.twig' with {name: 'deposit', label: 'Online deposit', value: f.deposit ?? '', hint: 'What a new applicant pays by M-Pesa on the public page. Leave empty for no online payment.'} %}
   {% else %}
     <p class="text-sm">Price: {% include 'components/money.twig' with {amount: course.price ?? 0} only %}</p>
   {% endif %}
@@ -24,7 +25,10 @@
     <p class="text-sm">Lesson plan: {{ course.lessons }} lessons{% if course.theory_hours %} + {{ course.theory_hours }} theory hours{% endif %}.</p>
   {% endif %}
   {% include 'components/field.twig' with {name: 'weeks', label: 'Takes about (weeks)', type: 'number', value: f.weeks ?? '', min: 0, max: 104, inputmode: 'numeric'} %}
-  {% if course %}{% include 'components/checkbox.twig' with {name: 'is_active', label: 'Offered to new learners', checked: (f.is_active ?? 0) in [1, '1', 'on']} only %}{% else %}<input type="hidden" name="is_active" value="1">{% endif %}
+  {% if course %}
+    {% include 'components/checkbox.twig' with {name: 'is_active', label: 'Offered to new learners', checked: (f.is_active ?? 0) in [1, '1', 'on']} only %}
+    {% include 'components/checkbox.twig' with {name: 'show_online', label: 'Show on the public school page', checked: (f.show_online ?? 0) in [1, '1', 'on']} only %}
+  {% else %}<input type="hidden" name="is_active" value="1"><input type="hidden" name="show_online" value="1">{% endif %}
   <div>{% include 'components/button.twig' with {label: course ? 'Save course' : 'Add course'} only %}</div>
 </form>
 {% endblock %}

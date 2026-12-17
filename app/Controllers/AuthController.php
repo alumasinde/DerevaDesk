@@ -56,6 +56,35 @@ final class AuthController
         return Response::hardRedirect($target, $request);
     }
 
+    public function showPlatformLogin(Request $request): Response
+    {
+        return $this->view->page('auth/platform_login.twig');
+    }
+
+    /** The platform sign-in at ADMIN_URL: only platform staff (no school) may enter here. */
+    public function platformLogin(Request $request): Response
+    {
+        try {
+            $user = $this->authService->attempt($request->string('identifier'), (string) $request->input('password', ''), $request->ip());
+        } catch (ValidationException $e) {
+            return $this->view->page('auth/platform_login.twig', ['errors' => $e->errors, 'old' => ['identifier' => $request->string('identifier')]], [], 422);
+        }
+        if ($user['school_slug'] !== null) {
+            // A school account tried the staff door: sign it back out and send
+            // it to the school login so the portal keeps its own entrance.
+            $this->session->forget('user_id');
+            $this->session->forget('pw_stamp');
+            return $this->view->page('auth/platform_login.twig', [
+                'errors' => ['_form' => 'That is a school account. Sign in on the main login page instead.'],
+                'old' => ['identifier' => $request->string('identifier')],
+            ], [], 422);
+        }
+        $intended = (string) $this->session->get('intended', '');
+        $this->session->forget('intended');
+        $target = str_starts_with($intended, '/platform') ? $intended : $this->router->url('platform.overview');
+        return Response::hardRedirect($target, $request);
+    }
+
     /** @param array<string, mixed> $user */
     private function landing(array $user): string
     {
@@ -69,6 +98,7 @@ final class AuthController
         $user = $this->auth->user();
         $this->authService->logout($this->auth->id(), $user !== null && $user['school_id'] !== null ? (int) $user['school_id'] : null);
         $this->session->flash('You have logged out.');
-        return Response::hardRedirect($this->router->url('login'), $request);
+        $route = $user !== null && $user['school_id'] === null ? 'platform.login' : 'login';
+        return Response::hardRedirect($this->router->url($route), $request);
     }
 }

@@ -218,6 +218,89 @@
     var action = el.getAttribute('data-action');
     if (action === 'print') { e.preventDefault(); window.print(); }
     if (action === 'back') { e.preventDefault(); history.back(); }
+    // Public school page: "Apply for this course" pre-picks the course in the apply form.
+    if (action === 'apply-course') {
+      var course = document.getElementById('f-course_id');
+      if (course) course.value = el.getAttribute('data-course');
+    }
+  });
+
+  // Public page settings: the swatch previews the brand colour as it is typed.
+  document.addEventListener('input', function (e) {
+    var swatch = document.getElementById('colour-swatch');
+    if (swatch && e.target.id === 'f-primary_colour') swatch.style.background = e.target.value;
+  });
+
+  // Public page settings: palette swatches fill the brand colour field.
+  document.addEventListener('click', function (e) {
+    var pick = e.target.closest && e.target.closest('[data-colour-pick]');
+    if (!pick) return;
+    var colour = pick.getAttribute('data-colour-pick');
+    var input = document.getElementById('f-primary_colour');
+    var swatch = document.getElementById('colour-swatch');
+    if (input) input.value = colour;
+    if (swatch) swatch.style.background = colour;
+    document.querySelectorAll('[data-colour-pick]').forEach(function (b) {
+      var on = b === pick;
+      b.classList.toggle('ring-2', on);
+      b.classList.toggle('ring-offset-2', on);
+      b.classList.toggle('ring-brand-600', on);
+    });
+  });
+
+  // Public page photo carousel: arrows, dots and a 5s auto-advance that pauses on hover.
+  function carouselGo(wrap, index) {
+    var track = wrap.querySelector('[data-carousel-track]');
+    var count = track ? track.children.length : 0;
+    if (!count) return;
+    var i = ((index % count) + count) % count;
+    track.style.transform = 'translateX(-' + i * 100 + '%)';
+    wrap.querySelectorAll('[data-carousel-dot]').forEach(function (d, n) {
+      d.classList.toggle('bg-white', n === i);
+      d.classList.toggle('bg-white/50', n !== i);
+    });
+    wrap._carouselIndex = i;
+  }
+  function carouselStep(wrap, dir) {
+    carouselGo(wrap, (wrap._carouselIndex || 0) + dir);
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-carousel-prev],[data-carousel-next]');
+    if (!btn) return;
+    var wrap = btn.closest('[data-carousel]');
+    if (wrap) carouselStep(wrap, btn.hasAttribute('data-carousel-next') ? 1 : -1);
+  });
+  function armCarousels(root) {
+    (root || document).querySelectorAll('[data-carousel]').forEach(function (wrap) {
+      if (wrap._carouselArmed) return;
+      wrap._carouselArmed = true;
+      carouselGo(wrap, 0);
+      var timer = setInterval(function () { carouselStep(wrap, 1); }, 5000);
+      wrap.addEventListener('mouseenter', function () { clearInterval(timer); timer = null; });
+      wrap.addEventListener('mouseleave', function () {
+        if (!timer) timer = setInterval(function () { carouselStep(wrap, 1); }, 5000);
+      });
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () { armCarousels(); });
+  document.addEventListener('htmx:afterSettle', function (e) { armCarousels(e.target); });
+
+  // Apply page: the picked course's price, deposit and length show under the select.
+  document.addEventListener('change', function (e) {
+    if (e.target.id !== 'f-course_id') return;
+    var box = document.querySelector('[data-course-summary]');
+    if (!box) return;
+    var opt = e.target.selectedOptions[0];
+    box.classList.toggle('hidden', !(opt && opt.value));
+    if (!opt || !opt.value) return;
+    ['price', 'deposit', 'weeks', 'lessons'].forEach(function (k) {
+      var cell = box.querySelector('[data-course-' + k + ']');
+      if (!cell) return;
+      var v = opt.getAttribute('data-' + k) || '';
+      cell.textContent = v;
+      var row = box.querySelector('[data-course-' + k + '-row]');
+      if (row) row.classList.toggle('hidden', v === '');
+    });
   });
 
   // Password show/hide toggles (components/field.twig password_toggle option).
@@ -255,6 +338,22 @@
     var tab = e.target.closest && e.target.closest('[role="tab"][data-tab]');
     if (tab) selectTab(tab);
   });
+  // On load, open the first tab that holds a validation error so a failed save
+  // on a hidden panel still shows its message.
+  function openErrorTabs(root) {
+    (root || document).querySelectorAll('[data-tabs]').forEach(function (wrap) {
+      var panels = wrap.querySelectorAll('[data-tab-panel]');
+      for (var i = 0; i < panels.length; i++) {
+        if (panels[i].querySelector('.text-danger-700')) {
+          var tab = wrap.querySelector('[role="tab"][data-tab="' + panels[i].getAttribute('data-tab-panel') + '"]');
+          if (tab) selectTab(tab);
+          return;
+        }
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () { openErrorTabs(); });
+  document.addEventListener('htmx:afterSettle', function (e) { openErrorTabs(e.target); });
   document.addEventListener('keydown', function (e) {
     var keys = { ArrowLeft: -1, ArrowRight: 1, Home: 'first', End: 'last' };
     var dir = keys[e.key];

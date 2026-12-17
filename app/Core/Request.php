@@ -30,6 +30,7 @@ final class Request
         private readonly array $headers = [],
         public readonly array $server = [],
         public readonly string $rawBody = '',
+        public readonly array $files = [],
     ) {
     }
 
@@ -59,13 +60,50 @@ final class Request
         if ($method === 'POST' && str_contains(strtolower($headers['content-type'] ?? ''), 'json')) {
             $raw = (string) file_get_contents('php://input', false, null, 0, 65536);
         }
-        return new self($method, self::normalisePath($path), $_GET, $body, $headers, array_map('strval', array_filter($_SERVER, 'is_scalar')), $raw);
+        return new self($method, self::normalisePath($path), $_GET, $body, $headers, array_map('strval', array_filter($_SERVER, 'is_scalar')), $raw, self::normaliseFiles($_FILES));
     }
 
     public static function normalisePath(string $path): string
     {
         $path = '/' . trim(rawurldecode($path), '/');
         return $path === '' ? '/' : $path;
+    }
+
+    /**
+     * Flattens PHP's nested $_FILES shape into a plain list of
+     * `name => list<array{name,type,tmp_name,error,size}>`.
+     *
+     * @param array<string, mixed> $files
+     * @return array<string, list<array<string, mixed>>>
+     */
+    public static function normaliseFiles(array $files): array
+    {
+        $out = [];
+        foreach ($files as $name => $spec) {
+            if (!is_array($spec)) {
+                continue;
+            }
+            if (is_array($spec['name'] ?? null)) {
+                foreach ($spec['name'] as $i => $n) {
+                    $out[$name][] = [
+                        'name' => (string) $n,
+                        'type' => (string) ($spec['type'][$i] ?? ''),
+                        'tmp_name' => (string) ($spec['tmp_name'][$i] ?? ''),
+                        'error' => (int) ($spec['error'][$i] ?? UPLOAD_ERR_NO_FILE),
+                        'size' => (int) ($spec['size'][$i] ?? 0),
+                    ];
+                }
+            } else {
+                $out[$name][] = [
+                    'name' => (string) ($spec['name'] ?? ''),
+                    'type' => (string) ($spec['type'] ?? ''),
+                    'tmp_name' => (string) ($spec['tmp_name'] ?? ''),
+                    'error' => (int) ($spec['error'] ?? UPLOAD_ERR_NO_FILE),
+                    'size' => (int) ($spec['size'] ?? 0),
+                ];
+            }
+        }
+        return $out;
     }
 
     public function header(string $name, ?string $default = null): ?string

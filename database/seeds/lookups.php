@@ -181,6 +181,19 @@ return [
         ['delivered', 'Delivered'],
         ['failed', 'Failed'],
     ],
+    'online_application_statuses' => [
+        ['awaiting_deposit', 'Waiting for the deposit', 'Applied online; the M-Pesa deposit has not come through.'],
+        ['paid', 'Deposit paid', 'The deposit is confirmed; waiting for a clerk to admit or reject.'],
+        ['admitted', 'Admitted', 'A clerk turned the application into a learner and enrolment.'],
+        ['rejected', 'Rejected'],
+        ['expired', 'Expired', 'No deposit came in time; the application lapsed.'],
+    ],
+    'online_enquiry_statuses' => [
+        ['new', 'New'],
+        ['called', 'Called'],
+        ['enrolled', 'Enrolled'],
+        ['closed', 'Closed'],
+    ],
     'sms_types' => [
         ['receipt', 'Receipt'],
         ['reminder', 'Reminder'],

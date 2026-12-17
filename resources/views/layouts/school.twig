@@ -9,6 +9,8 @@
   ]},
   {label: 'Daily work', items: [
     {key: 'learners', label: 'Learners', icon: 'learners', href: path('learners.index', school_params), show: can('learners.view')},
+    {key: 'applications', label: 'Applications', icon: 'cap', href: path('applications.index', school_params), show: can('applications.view')},
+    {key: 'enquiries', label: 'Enquiries', icon: 'sms', href: path('enquiries.index', school_params), show: can('enquiries.view')},
     {key: 'diary', label: 'Schedule', icon: 'diary', href: path('diary.show', school_params), show: can('diary.view_branch|diary.view_all_branches')},
     {key: 'payments', label: 'Payments', icon: 'payments', href: path('payments.index', school_params), show: can('payments.view')},
   ]},

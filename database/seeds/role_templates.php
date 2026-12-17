@@ -33,6 +33,7 @@ return [
             'settings.manage', 'settings.branding_manage', 'settings.reminders_manage', 'settings.setup',
             'branches.create', 'branches.delete', 'branches.restore',
             'dashboard.view_all_branches', 'diary.view_all_branches', 'compliance.school_licence_update',
+            'public_page.manage',
         ]],
     ],
     'accounts_clerk' => [
@@ -45,6 +46,7 @@ return [
             'dashboard.view', 'learners.view', 'learners.view_contact', 'enrolments.view', 'payment_plans.view',
             'payments.view', 'payments.record', 'payments.edit_reference', 'payments.resend_receipt', 'payments.export',
             'mpesa.stk_push', 'mpesa.callbacks_view', 'mpesa.match', 'reports.cash_daily', 'reports.balances',
+            'applications.view', 'applications.admit', 'applications.reject', 'enquiries.view', 'enquiries.update',
         ]],
     ],
     'instructor' => [
@@ -69,6 +71,7 @@ return [
             'diary.view_branch', 'diary.view_all_branches', 'instructors.view', 'vehicles.view',
             'compliance.view', 'compliance.alerts_view', 'reports.cash_daily', 'reports.balances',
             'reports.lessons_per_instructor', 'reports.collections_trend', 'reports.pass_rates',
+            'applications.view', 'enquiries.view',
         ]],
     ],
 

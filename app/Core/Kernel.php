@@ -21,6 +21,7 @@ final class Kernel
         'guest' => \App\Middleware\RedirectIfAuthenticated::class,
         'tenant' => \App\Middleware\ResolveTenant::class,
         'learner_tenant' => \App\Middleware\ResolveLearnerTenant::class,
+        'public_tenant' => \App\Middleware\ResolvePublicTenant::class,
         'platform' => \App\Middleware\RequirePlatform::class,
         'can' => \App\Middleware\RequirePermission::class,
         'throttle' => \App\Middleware\RateLimit::class,
@@ -46,7 +47,7 @@ final class Kernel
         $config ??= Config::load($basePath);
         date_default_timezone_set('UTC');
         $router = new Router();
-        (require $basePath . '/config/routes.php')($router);
+        (require $basePath . '/config/routes.php')($router, $config);
         $logContext = new LogContext();
         return new self(
             $basePath,
@@ -200,7 +201,10 @@ final class Kernel
             $message = implode(' ', $e->errors);
         }
 
-        if ($status >= 500) {
+        if ($status === 503) {
+            // An expected state (maintenance), not an app failure: keep it out of ERROR.
+            $this->logger->info("HTTP {$status}", ['path' => $request->path]);
+        } elseif ($status >= 500) {
             $this->logger->error($e->getMessage(), ['exception' => $e, 'path' => $request->path]);
         } elseif ($status !== 404) {
             $this->logger->info("HTTP {$status}", ['path' => $request->path]);

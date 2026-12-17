@@ -1,0 +1,24 @@
+{# Photo carousel. variant 'banner': a full-bleed strip under the hero (photos
+   edge to edge, fixed height, object-cover). Default: a framed 4/3 card.
+   Arrows, dots and a 5s auto-advance (paused on hover) live in app.js; CSP
+   allows no inline script. #}
+{% set banner = variant|default('') == 'banner' %}
+<div class="relative overflow-hidden {{ banner ? 'h-72 bg-asphalt-800 sm:h-96 lg:h-[480px]' : 'rounded-card shadow-xl ring-1 ring-black/10' }}" data-carousel>
+  <div class="flex h-full transition-transform duration-500 ease-out" data-carousel-track>
+    {% for p in photos %}
+      <div class="relative h-full w-full shrink-0">
+        <img src="{{ p.url }}" alt="{{ p.caption|default(school.name ~ ' photo ' ~ loop.index) }}" class="{{ banner ? 'h-full w-full object-cover' : 'aspect-[4/3] w-full object-cover' }}"{% if not loop.first %} loading="lazy"{% endif %}>
+        {% if p.caption %}
+          <p class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-8 text-sm text-white">{{ p.caption }}</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if photos|length > 1 %}
+    <button type="button" data-carousel-prev aria-label="Previous photo" class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white transition hover:bg-black/60">{% include 'components/icon.twig' with {name: 'chevron-left', class: 'h-5 w-5'} only %}</button>
+    <button type="button" data-carousel-next aria-label="Next photo" class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white transition hover:bg-black/60">{% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-5 w-5'} only %}</button>
+    <div class="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+      {% for p in photos %}<span class="h-1.5 w-5 rounded-full bg-white/50 transition-colors" data-carousel-dot></span>{% endfor %}
+    </div>
+  {% endif %}
+</div>

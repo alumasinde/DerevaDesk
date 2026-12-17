@@ -1,0 +1,99 @@
+{# The online application form (docs/16): applies online, then pays the deposit
+   by M-Pesa when the school takes online payments. #}
+{% extends 'layouts/public.twig' %}
+{% set nav = 'apply' %}
+{% block title %}Apply · {{ school.name }}{% endblock %}
+{% block page %}
+{% include 'public/_page_hero.twig' with {heading: 'Apply online', lede: 'Two minutes here, then the school calls you. Applications expire after ' ~ expiryDays ~ ' days without a deposit.'} %}
+
+<main class="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+  <div class="grid items-start gap-8 lg:grid-cols-[1.5fr_1fr]">
+
+    <section class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-asphalt-900">Your application</h2>
+      {% if not canApply %}
+        <p class="mt-4 rounded-lg border border-asphalt-200 bg-asphalt-50 px-4 py-3 text-sm text-asphalt-700">
+          This school does not take online applications yet.
+          <a class="font-medium" style="color: var(--sc)" href="{{ path('school.contact', {school: school.slug}) }}">Send an enquiry</a> or call a branch instead.
+        </p>
+      {% else %}
+        {% include 'components/form_errors.twig' %}
+        {% set f = old %}
+        <form method="post" action="{{ path('school.apply', {school: school.slug}) }}" hx-boost="false" class="mt-5 grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <div class="hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+          {% set course_error = (errors|default({})).course_id ?? null %}
+          <div class="flex flex-col gap-1">
+            <label for="f-course_id" class="text-sm font-medium text-asphalt-700">Course</label>
+            <select id="f-course_id" name="course_id" required
+                    class="min-h-11 w-full cursor-pointer rounded-lg border {{ course_error ? 'border-danger-700' : 'border-asphalt-300 hover:border-asphalt-400' }} bg-white px-3 text-base transition-colors focus:outline-none focus:ring-2 focus:ring-brand-600">
+              <option value="">Choose a course</option>
+              {% for c in courses %}
+                <option value="{{ c.id }}"
+                        data-price="{{ c.price|money }}"
+                        data-deposit="{{ c.deposit is not null and c.deposit > 0 ? c.deposit|money : '' }}"
+                        data-weeks="{{ c.weeks ? c.weeks ~ ' ' ~ (c.weeks == 1 ? 'week' : 'weeks') : '' }}"
+                        data-lessons="{{ c.lessons ? c.lessons ~ ' ' ~ (c.lessons == 1 ? 'lesson' : 'lessons') : '' }}"
+                        {{ ((f.course_id ?? preselectCourse ?? '') ~ '') == (c.id ~ '') ? 'selected' }}>{{ c.name }} ({{ c.class_code }})</option>
+              {% endfor %}
+            </select>
+            {% if course_error %}<p class="text-sm text-danger-700">{{ course_error }}</p>{% endif %}
+          </div>
+          <div data-course-summary class="hidden rounded-lg border border-asphalt-200 bg-asphalt-50 px-4 py-3 text-sm sm:col-span-2">
+            <p class="flex flex-wrap gap-x-6 gap-y-1 text-asphalt-700">
+              <span><span class="text-asphalt-500">Full price:</span> <strong class="num" data-course-price></strong></span>
+              <span data-course-deposit-row><span class="text-asphalt-500">Deposit to apply:</span> <strong class="num" style="color: var(--sc)" data-course-deposit></strong></span>
+              <span data-course-weeks-row><span class="text-asphalt-500">Duration:</span> <strong data-course-weeks></strong></span>
+              <span data-course-lessons-row><span class="text-asphalt-500">In-car lessons:</span> <strong data-course-lessons></strong></span>
+            </p>
+          </div>
+          {% include 'components/select.twig' with {name: 'branch_id', label: 'Branch', options: branchOptions, value: f.branch_id ?? '', required: true, placeholder: 'Choose a branch'} %}
+          {% include 'components/field.twig' with {name: 'first_name', label: 'First name', value: f.first_name ?? '', required: true, autocomplete: 'given-name'} %}
+          {% include 'components/field.twig' with {name: 'middle_name', label: 'Middle name', value: f.middle_name ?? '', autocomplete: 'additional-name'} %}
+          {% include 'components/field.twig' with {name: 'last_name', label: 'Last name', value: f.last_name ?? '', required: true, autocomplete: 'family-name'} %}
+          {% include 'components/phone.twig' with {name: 'phone', label: 'Phone (M-Pesa)', value: f.phone ?? '', required: true} %}
+          {% include 'components/select.twig' with {name: 'id_document_type_id', label: 'ID document', options: documentOptions, value: f.id_document_type_id ?? '', placeholder: 'Choose the ID type'} %}
+          {% include 'components/field.twig' with {name: 'id_number', label: 'ID number', value: f.id_number ?? '', maxlength: 30} %}
+          {% include 'components/field.twig' with {name: 'date_of_birth', label: 'Date of birth', type: 'date', value: f.date_of_birth ?? '', max: 'now'|date('Y-m-d'), hint: 'Under 18? A parent or guardian fills the next part.'} %}
+          <fieldset class="rounded-lg border border-asphalt-200 p-4 sm:col-span-2" data-guardian>
+            <legend class="px-1 text-sm font-medium text-asphalt-700">Parent or guardian (under 18 only)</legend>
+            <div class="grid gap-4 sm:grid-cols-2">
+              {% include 'components/field.twig' with {name: 'guardian_first_name', label: 'First name', value: f.guardian_first_name ?? ''} %}
+              {% include 'components/field.twig' with {name: 'guardian_last_name', label: 'Last name', value: f.guardian_last_name ?? ''} %}
+              {% include 'components/phone.twig' with {name: 'guardian_phone', label: 'Guardian phone', value: f.guardian_phone ?? ''} %}
+              {% include 'components/select.twig' with {name: 'guardian_relationship_id', label: 'Relationship', options: guardianOptions, value: f.guardian_relationship_id ?? '', placeholder: 'Who they are to you'} %}
+            </div>
+          </fieldset>
+          <div class="sm:col-span-2">
+            {% include 'components/checkbox.twig' with {name: 'accepted_terms', label: 'I accept the school\'s terms and the privacy notice', checked: (f.accepted_terms ?? '') == 'on'} only %}
+          </div>
+          <div class="sm:col-span-2">
+            <button type="submit" class="min-h-11 w-full rounded-lg px-5 font-semibold text-white transition-transform hover:-translate-y-0.5 sm:w-auto" style="background: var(--sc)">Apply{% if canDeposit %} and pay deposit{% endif %}</button>
+          </div>
+        </form>
+      {% endif %}
+    </section>
+
+    <aside class="flex flex-col gap-5">
+      <div class="rounded-card p-6 text-white" style="background: linear-gradient(150deg, var(--sc), #111827 150%)">
+        <p class="text-sm font-semibold uppercase tracking-widest text-white/70">How it works</p>
+        <ol class="mt-4 space-y-4">
+          <li class="flex gap-3"><span class="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">1</span><p class="text-sm text-white/90">Fill the form and send it. You get an application number by SMS.</p></li>
+          <li class="flex gap-3"><span class="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">2</span><p class="text-sm text-white/90">{% if canDeposit %}An M-Pesa prompt goes to your phone. Enter your PIN to pay the deposit.{% else %}The school calls you to arrange the deposit, or you pay at the office.{% endif %}</p></li>
+          <li class="flex gap-3"><span class="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">3</span><p class="text-sm text-white/90">The school admits you and sends your learner number. Lessons start.</p></li>
+        </ol>
+      </div>
+      <div class="rounded-card border border-asphalt-200 bg-white p-6">
+        <p class="font-semibold text-asphalt-900">Already applied?</p>
+        <p class="mt-1 text-sm text-asphalt-600">See where your application stands.</p>
+        <a href="{{ path('school.check', {school: school.slug}) }}" class="mt-3 inline-flex min-h-10 items-center text-sm font-semibold" style="color: var(--sc)">Check my application {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}</a>
+      </div>
+      <div class="rounded-card border border-asphalt-200 bg-white p-6">
+        <p class="font-semibold text-asphalt-900">Not sure yet?</p>
+        <p class="mt-1 text-sm text-asphalt-600">Leave your number and the school calls you back.</p>
+        <a href="{{ path('school.contact', {school: school.slug}) }}" class="mt-3 inline-flex min-h-10 items-center text-sm font-semibold" style="color: var(--sc)">Ask a question {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}</a>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

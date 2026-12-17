@@ -1,0 +1,115 @@
+{#
+  The public school site chrome (docs/16): sticky nav, page content, dark footer.
+  Expects: school, settings, template, published, nav (home|courses|about|contact|check|apply).
+  The school colour sits on --sc; red and green keep their meaning.
+#}
+{% extends 'layouts/base.twig' %}
+{% set sc = settings.primary_colour|default('#1F52CC') %}
+{% set nav_items = [
+  {key: 'home', label: 'Home', route: 'school.page'},
+  {key: 'courses', label: 'Courses', route: 'school.courses'},
+  {key: 'about', label: 'About', route: 'school.about', show: (settings.show_about ?? 1) == 1},
+  {key: 'contact', label: 'Contact', route: 'school.contact'},
+  {key: 'check', label: 'Check status', route: 'school.check'},
+] %}
+{% block robots %}index, follow{% endblock %}
+{% block body %}
+<div class="flex min-h-screen flex-col bg-asphalt-50" style="--sc: {{ sc }}">
+
+  {# ---------- top nav ---------- #}
+  <header class="sticky top-0 z-40 border-b border-asphalt-200/70 bg-white/90 backdrop-blur">
+    <div class="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-6">
+      <a href="{{ path('school.page', {school: school.slug}) }}" class="flex min-w-0 items-center gap-2.5">
+        {% if logoUrl %}
+          <img src="{{ logoUrl }}" alt="" class="h-9 w-9 shrink-0 rounded-lg object-contain">
+        {% else %}
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold text-white" style="background: var(--sc)">{{ school.name|first|upper }}</span>
+        {% endif %}
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-semibold leading-tight text-asphalt-900">{{ school.name }}</span>
+          {% if school.ntsa_licence_no %}<span class="block text-xs leading-tight text-asphalt-500">NTSA {{ school.ntsa_licence_no }}</span>{% endif %}
+        </span>
+      </a>
+
+      <nav class="ml-auto hidden items-center gap-1 lg:flex" aria-label="Site">
+        {% for item in nav_items %}
+          {% if item.show is not defined or item.show %}
+            <a href="{{ path(item.route, {school: school.slug}) }}"
+               class="rounded-lg px-3 py-2 text-sm font-medium transition-colors {{ nav == item.key ? 'text-asphalt-900' : 'text-asphalt-600 hover:bg-asphalt-100 hover:text-asphalt-900' }}"
+               {% if nav == item.key %}aria-current="page" style="box-shadow: inset 0 -2px 0 var(--sc)"{% endif %}>{{ item.label }}</a>
+          {% endif %}
+        {% endfor %}
+      </nav>
+      <a href="{{ path('school.apply', {school: school.slug}) }}"
+         class="ml-3 hidden min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5 lg:inline-flex"
+         style="background: var(--sc)">Apply now</a>
+
+      {# mobile menu: native details, no JS needed #}
+      <details class="group relative ml-auto lg:hidden">
+        <summary class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-lg text-asphalt-700 hover:bg-asphalt-100 [&::-webkit-details-marker]:hidden" aria-label="Menu">
+          <span class="group-open:hidden">{% include 'components/icon.twig' with {name: 'menu', class: 'h-5 w-5'} only %}</span>
+          <span class="hidden group-open:block">{% include 'components/icon.twig' with {name: 'close', class: 'h-5 w-5'} only %}</span>
+        </summary>
+        <nav class="absolute right-0 top-12 w-56 rounded-card border border-asphalt-200 bg-white p-2 shadow-lg" aria-label="Site">
+          {% for item in nav_items %}
+            {% if item.show is not defined or item.show %}
+              <a href="{{ path(item.route, {school: school.slug}) }}" class="block rounded-lg px-3 py-2.5 text-sm font-medium {{ nav == item.key ? 'bg-asphalt-100 text-asphalt-900' : 'text-asphalt-600 hover:bg-asphalt-50' }}">{{ item.label }}</a>
+            {% endif %}
+          {% endfor %}
+          <a href="{{ path('school.apply', {school: school.slug}) }}" class="mt-1 block rounded-lg px-3 py-2.5 text-center text-sm font-semibold text-white" style="background: var(--sc)">Apply now</a>
+        </nav>
+      </details>
+    </div>
+  </header>
+
+  {% block page %}{% endblock %}
+
+  {# ---------- footer ---------- #}
+  <footer class="mt-auto bg-asphalt-900 text-asphalt-300">
+    <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          {% if logoUrl %}
+            <img src="{{ logoUrl }}" alt="" class="h-9 w-9 rounded-lg bg-white object-contain p-0.5">
+          {% else %}
+            <span class="flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white" style="background: var(--sc)">{{ school.name|first|upper }}</span>
+          {% endif %}
+          <p class="font-semibold text-white">{{ school.name }}</p>
+        </div>
+        <p class="mt-3 text-sm leading-6">NTSA-licensed driving school{% if school.ntsa_licence_no %} ({{ school.ntsa_licence_no }}){% endif %}. Courses, branches and applications on one page.</p>
+      </div>
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-asphalt-400">Explore</p>
+        <ul class="mt-3 space-y-2 text-sm">
+          {% for item in nav_items %}
+            {% if item.show is not defined or item.show %}<li><a class="hover:text-white" href="{{ path(item.route, {school: school.slug}) }}">{{ item.label }}</a></li>{% endif %}
+          {% endfor %}
+          <li><a class="hover:text-white" href="{{ path('school.apply', {school: school.slug}) }}">Apply now</a></li>
+        </ul>
+      </div>
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-asphalt-400">Branches</p>
+        <ul class="mt-3 space-y-2 text-sm">
+          {% for b in branches|slice(0, 4) %}<li>{{ b.name }}{% if b.town %}, {{ b.town }}{% endif %}</li>{% endfor %}
+          {% if branches is empty %}<li>Branch list coming soon.</li>{% endif %}
+        </ul>
+      </div>
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-asphalt-400">Talk to us</p>
+        <ul class="mt-3 space-y-2 text-sm">
+          {% if school.phone %}<li><a class="hover:text-white" href="tel:{{ school.phone|replace({' ': ''}) }}">{{ school.phone|phone }}</a></li>{% endif %}
+          {% if school.email %}<li><a class="hover:text-white" href="mailto:{{ school.email }}">{{ school.email }}</a></li>{% endif %}
+          {% if settings.whatsapp_phone %}<li><a class="hover:text-white" href="https://wa.me/{{ settings.whatsapp_phone }}" target="_blank" rel="noopener">WhatsApp</a></li>{% endif %}
+          <li><a class="hover:text-white" href="{{ path('school.contact', {school: school.slug}) }}">Send an enquiry</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-white/10">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-sm text-asphalt-400 sm:px-6">
+        <p>&copy; {{ 'now'|date('Y') }} {{ school.name }}</p>
+        <a href="{{ path('signup') }}" class="font-medium text-asphalt-300 hover:text-white">Runs on {{ app.name }}</a>
+      </div>
+    </div>
+  </footer>
+</div>
+{% endblock %}

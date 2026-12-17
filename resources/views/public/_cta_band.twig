@@ -1,0 +1,11 @@
+{# The closing call-to-action band. #}
+<section class="mx-auto max-w-6xl px-4 sm:px-6">
+  <div class="rounded-card px-6 py-10 text-center text-white sm:px-10 sm:py-14" style="background: linear-gradient(150deg, var(--sc), #111827 140%)">
+    <h2 class="text-2xl font-bold sm:text-3xl">Ready to start driving?</h2>
+    <p class="mx-auto mt-2 max-w-xl text-white/85">Apply online in two minutes{% if canDeposit %} and pay your deposit by M-Pesa{% endif %}. The school confirms your place and calls you to schedule lessons.</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href="{{ path('school.apply', {school: school.slug}) }}" class="inline-flex min-h-11 items-center rounded-lg bg-white px-6 font-semibold shadow-sm transition-transform hover:-translate-y-0.5" style="color: var(--sc)">Apply now</a>
+      <a href="{{ path('school.contact', {school: school.slug}) }}" class="inline-flex min-h-11 items-center rounded-lg border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Ask a question</a>
+    </div>
+  </div>
+</section>

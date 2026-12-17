@@ -103,6 +103,14 @@ return [
         'lessons.override_clash' => ['Book over a clash', 1],
         'lessons.override_pdl' => ['Book a road lesson without a provisional licence', 1],
     ]],
+    'applications' => ['Applications and enquiries', 0, [
+        'applications.view' => ['View online applications', 0],
+        'applications.admit' => ['Admit an online application', 0],
+        'applications.reject' => ['Reject an online application', 1],
+        'enquiries.view' => ['View enquiries from the school page', 0],
+        'enquiries.update' => ['Update an enquiry (called, enrolled, closed)', 0],
+        'public_page.manage' => ['Change the public school page', 1],
+    ]],
     'diary' => ['Diary', 0, [
         'diary.view_branch' => ['View the branch diary', 0],
         'diary.view_all_branches' => ['View the diary across branches', 0],

@@ -1,0 +1,18 @@
+{% extends 'layouts/auth.twig' %}
+{% block title %}Staff sign in{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold text-asphalt-900">{{ app.name }} platform</h1>
+<p class="mt-1 text-sm text-asphalt-500">Staff sign-in for the DerevaDesk team. School staff use the main login page.</p>
+<div class="mb-6 mt-3 h-1 w-16 rounded-full bg-asphalt-800" aria-hidden="true"></div>
+<form method="post" action="{{ path('platform.login.submit') }}" class="flex flex-col gap-4" hx-target="body">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% include 'components/field.twig' with {name: 'identifier', label: 'Email or phone number', label_icon: 'mail', value: old.identifier ?? '', required: true, autocomplete: 'username', placeholder: 'Enter your staff email or phone', autofocus: true} %}
+  {% include 'components/field.twig' with {name: 'password', label: 'Password', label_icon: 'lock', type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Enter your password', password_toggle: true} %}
+  {% include 'components/button.twig' with {label: 'Sign in', icon: 'arrow-right', full: true} only %}
+</form>
+<div class="mt-5 flex items-center gap-3 text-sm text-asphalt-500" aria-hidden="true">
+  <span class="h-px flex-1 bg-asphalt-200"></span>Forgot your password?<span class="h-px flex-1 bg-asphalt-200"></span>
+</div>
+<p class="mt-3 text-center text-sm text-asphalt-600">Ask a platform admin to set a new one from Staff in the portal.</p>
+{% endblock %}

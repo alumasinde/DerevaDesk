@@ -13,7 +13,7 @@ final class SchoolRepository extends Repository
     /** A school with its status and the plan flags the app checks (PlanFeatures). */
     private const SELECT = 'SELECT s.*, ss.code AS status_code, ss.name AS status_name,
                p.code AS plan_code, p.name AS plan_name, p.price_per_branch, p.max_vehicles, p.max_branches,
-               p.has_compliance, p.has_reports, p.has_owner_dashboard,
+               p.has_compliance, p.has_reports, p.has_owner_dashboard, p.has_apply_pay, p.has_trust_sections,
                (SELECT MIN(i.due_on) FROM invoices i JOIN invoice_statuses ist ON ist.id = i.invoice_status_id
                  WHERE i.school_id = s.id AND ist.code = \'open\' AND i.deleted_at IS NULL) AS open_invoice_due_on
           FROM schools s

@@ -47,7 +47,8 @@ Schools are reached by a path, for example `app.example.co.ke/s/{slug}`. Phase 1
 
 | Portal | Path | Built in |
 | --- | --- | --- |
-| Login (everyone, by email or phone) | `/login` | Phase 1 |
+| Login (school staff, by email or phone) | `/login` | Phase 1 |
+| Platform staff login | `ADMIN_URL` (default `/platform/login`) | Phase 5 |
 | Sign-up for a new school, confirmed by SMS code | `/signup` | Phase 5 |
 | School staff app (owner, branch office, clerks) | `/s/{slug}/app/...` | Phase 1 |
 | Instructor phone view | `/s/{slug}/app/today` | Phase 3 |
@@ -55,6 +56,8 @@ Schools are reached by a path, for example `app.example.co.ke/s/{slug}`. Phase 1
 | Public school page | `/s/{slug}` | Later |
 | Platform admin | `/platform/...` | Phase 5 |
 | Status page | `/status` | Phase 5 |
+
+The platform login lives on its own address (`ADMIN_URL`) so the staff portal is not entered through the school login page; it only accepts accounts with no `school_id`, sends guests of `/platform/...` there, and anything else is a 404 or a bounce to the main login.
 
 A school slug that doesn't belong to the signed-in user returns 404, so slugs can't be probed.
 

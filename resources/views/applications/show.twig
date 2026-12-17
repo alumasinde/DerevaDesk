@@ -1,0 +1,98 @@
+{% extends 'layouts/school.twig' %}
+{% set a = application %}
+{% block title %}{{ a.application_number }}{% endblock %}
+{% block content %}
+{% embed 'components/page_header.twig' with {title: a.first_name ~ ' ' ~ a.last_name, subtitle: a.application_number, back_href: path('applications.index', {school: school.slug}), back_label: 'Applications'} %}
+  {% block actions %}
+    {% if a.status_code == 'awaiting_deposit' and a.deposit_amount > 0 and can('applications.admit') %}
+      {% include 'components/confirm.twig' with {action: path('applications.paid', {school: school.slug, id: a.id}), label: 'Deposit received', style: 'secondary', icon: 'check', message: 'Record the deposit as received (' ~ (a.deposit_amount|money) ~ ' paid at the office)? The application can then be admitted.'} %}
+    {% endif %}
+    {% if (a.status_code == 'paid' or (a.status_code == 'awaiting_deposit' and (a.deposit_amount ?? 0) <= 0)) and can('applications.admit') %}
+      {% include 'components/confirm.twig' with {action: path('applications.admit', {school: school.slug, id: a.id}), label: 'Admit', style: 'primary', icon: 'check', message: 'Admit ' ~ a.first_name ~ ' ' ~ a.last_name ~ '? This creates the learner, the enrolment and posts the deposit as the first payment.'} %}
+    {% endif %}
+  {% endblock %}
+{% endembed %}
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  {% set tone = {awaiting_deposit: 'brand', paid: 'warning', admitted: 'success', rejected: 'danger', expired: 'neutral'}[a.status_code] ?? 'neutral' %}
+  {% include 'components/badge.twig' with {label: a.status_name, tone: tone} only %}
+  {% if a.status_code == 'awaiting_deposit' %}<span class="text-sm text-asphalt-500">Deposit window ends {{ a.expires_at|local_day }}, {{ a.expires_at|local_time }}</span>{% endif %}
+</div>
+
+{% if a.possible_learners is not empty %}
+  <div class="mb-4 flex items-start gap-3 rounded-card border border-warning-700/30 bg-warning-100 px-4 py-3 text-sm text-warning-800">
+    {% include 'components/icon.twig' with {name: 'alert', class: 'mt-0.5 h-5 w-5 text-warning-700'} only %}
+    <div>
+      <p class="font-medium">Possible existing learner</p>
+      <p class="mt-0.5">This phone or ID number matches a learner on file. Check before admitting so you do not create a second record:</p>
+      <ul class="mt-1 list-inside list-disc">
+        {% for l in a.possible_learners %}
+          <li><a class="font-medium underline underline-offset-2" href="{{ path('learners.show', {school: school.slug, id: l.id}) }}">{{ l.first_name }} {{ l.last_name }} ({{ l.learner_no }})</a>{% if l.phone == a.phone %}, same phone{% endif %}{% if a.id_number and l.id_number == a.id_number %}, same ID{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}
+
+<div class="grid gap-4 lg:grid-cols-2">
+  {% embed 'components/card.twig' with {title: 'Application', icon: 'learners'} %}
+    {% block body %}
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dt class="text-asphalt-600">Course</dt><dd>{{ a.course_name }} ({{ a.class_code }})</dd>
+        <dt class="text-asphalt-600">Branch</dt><dd>{{ a.branch_name }}</dd>
+        <dt class="text-asphalt-600">Phone</dt><dd>{{ a.phone|phone }}</dd>
+        <dt class="text-asphalt-600">ID</dt><dd>{{ a.id_number ?? 'Not given' }}</dd>
+        <dt class="text-asphalt-600">Date of birth</dt><dd>{{ a.date_of_birth ? a.date_of_birth|local_date : 'Not given' }}</dd>
+        {% if a.guardian_first_name %}
+          <dt class="text-asphalt-600">Guardian</dt><dd>{{ a.guardian_first_name }} {{ a.guardian_last_name }}{% if a.guardian_phone %} · {{ a.guardian_phone|phone }}{% endif %}</dd>
+        {% endif %}
+        <dt class="text-asphalt-600">Applied</dt><dd>{{ a.created_at|local_day }}, {{ a.created_at|local_time }}</dd>
+      </dl>
+    {% endblock %}
+  {% endembed %}
+
+  {% embed 'components/card.twig' with {title: 'Deposit', icon: 'mpesa'} %}
+    {% block body %}
+      <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dt class="text-asphalt-600">Asked</dt><dd class="num">{% if a.deposit_amount is not null %}{% include 'components/money.twig' with {amount: a.deposit_amount} only %}{% else %}No online deposit{% endif %}</dd>
+        <dt class="text-asphalt-600">Paid</dt><dd class="num">{% if a.paid_amount is not null %}{% include 'components/money.twig' with {amount: a.paid_amount} only %}{% else %}Not yet{% endif %}</dd>
+        {% if a.paid_mpesa_receipt %}<dt class="text-asphalt-600">M-Pesa code</dt><dd class="num">{{ a.paid_mpesa_receipt }}</dd>{% endif %}
+        {% if a.paid_at %}<dt class="text-asphalt-600">Paid at</dt><dd>{{ a.paid_at|local_day }}, {{ a.paid_at|local_time }}</dd>{% endif %}
+      </dl>
+      {% if a.status_code == 'awaiting_deposit' %}
+        <p class="mt-3 text-sm text-asphalt-600">{% if a.mpesa_stk_request_id %}The M-Pesa prompt went to the applicant's phone. If they pay at the office instead, press "Deposit received".{% else %}No M-Pesa prompt was sent; the applicant pays at the office. Press "Deposit received" when the money is in.{% endif %}</p>
+      {% endif %}
+    {% endblock %}
+  {% endembed %}
+</div>
+
+{% if a.status_code in ['awaiting_deposit', 'paid'] and can('applications.reject') %}
+  {% embed 'components/card.twig' with {title: 'Reject this application', icon: 'alert'} %}
+    {% block body %}
+      {% include 'components/form_errors.twig' %}
+      <form method="post" action="{{ path('applications.reject', {school: school.slug, id: a.id}) }}" class="flex flex-col gap-3">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/field.twig' with {name: 'reject_reason', label: 'Reason', required: true, maxlength: 255, hint: 'Shown to the applicant when they check their status.'} %}
+        {% if a.paid_amount is not null and a.paid_amount > 0 %}
+          <p class="rounded-lg border border-warning-700/30 bg-warning-100 px-4 py-2 text-sm text-warning-800">A deposit of {% include 'components/money.twig' with {amount: a.paid_amount} only %} ({{ a.paid_mpesa_receipt }}) was paid. Rejecting puts it on the refund list. Arrange the refund with the applicant.</p>
+        {% endif %}
+        <div>{% include 'components/button.twig' with {label: 'Reject', style: 'danger'} only %}</div>
+      </form>
+    {% endblock %}
+  {% endembed %}
+{% endif %}
+
+{% if a.status_code == 'admitted' %}
+  {% embed 'components/card.twig' with {title: 'Decision', icon: 'check'} %}
+    {% block body %}
+      <p class="text-sm">Admitted{% if a.decided_by_name %} by {{ a.decided_by_name }}{% endif %}{% if a.decided_at %} on {{ a.decided_at|local_date }}{% endif %}.
+        {% if a.learner_id %}Learner <a class="font-medium text-brand-600 hover:underline" href="{{ path('learners.show', {school: school.slug, id: a.learner_id}) }}">{{ a.learner_no }}</a> and their enrolment were created.{% endif %}</p>
+    {% endblock %}
+  {% endembed %}
+{% elseif a.status_code == 'rejected' %}
+  {% embed 'components/card.twig' with {title: 'Decision', icon: 'alert'} %}
+    {% block body %}
+      <p class="text-sm">Rejected{% if a.decided_by_name %} by {{ a.decided_by_name }}{% endif %}{% if a.decided_at %} on {{ a.decided_at|local_date }}{% endif %}.{% if a.reject_reason %} Reason: {{ a.reject_reason }}{% endif %}</p>
+    {% endblock %}
+  {% endembed %}
+{% endif %}
+{% endblock %}

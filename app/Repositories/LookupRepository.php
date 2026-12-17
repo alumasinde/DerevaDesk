@@ -21,6 +21,7 @@ final class LookupRepository extends Repository
         'invoice_statuses', 'invoice_line_types', 'status_components', 'status_levels', 'status_incident_states',
         'legal_document_types', 'guardian_relationships', 'next_of_kin_relationships',
         'payment_fee_types', 'incident_severities',
+        'online_application_statuses', 'online_enquiry_statuses',
     ];
 
     /** @var array<string, list<array<string, mixed>>> */

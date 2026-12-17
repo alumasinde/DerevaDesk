@@ -1,0 +1,19 @@
+{# The numbers strip: learners trained, pass rate, cars, branches. Pass rate
+   only shows once it is on and has 20+ results (docs/16). #}
+{% set stats = [] %}
+{% if learnerCount > 0 %}{% set stats = stats|merge([{value: learnerCount ~ '+', label: learnerCount == 1 ? 'learner trained' : 'learners trained'}]) %}{% endif %}
+{% if showRate %}{% set stats = stats|merge([{value: passRate.rate ~ '%', label: 'pass rate, last 12 months'}]) %}{% endif %}
+{% if fleetCount %}{% set stats = stats|merge([{value: fleetCount, label: 'training cars on the road'}]) %}{% endif %}
+{% if branches is not empty %}{% set stats = stats|merge([{value: branches|length, label: branches|length == 1 ? 'branch' : 'branches'}]) %}{% endif %}
+{% if stats is not empty %}
+<section class="mx-auto max-w-6xl px-4 sm:px-6">
+  <dl class="grid grid-cols-2 gap-3 rounded-card border border-asphalt-200 bg-white p-4 sm:grid-cols-{{ stats|length > 4 ? 4 : stats|length }} sm:gap-6 sm:p-6">
+    {% for s in stats %}
+      <div class="text-center">
+        <dt class="order-2 mt-1 block text-sm text-asphalt-600">{{ s.label }}</dt>
+        <dd class="num text-3xl font-bold" style="color: var(--sc)">{{ s.value }}</dd>
+      </div>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}

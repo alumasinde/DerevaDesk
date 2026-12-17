@@ -44,7 +44,8 @@ final class Authenticate implements Middleware
             if ($request->isGet() && !$request->isHtmx()) {
                 $this->session->set('intended', $request->fullUrlPath());
             }
-            return Response::hardRedirect($this->router->url('login'), $request);
+            $loginRoute = str_starts_with((string) $request->attribute('route_name'), 'platform.') ? 'platform.login' : 'login';
+            return Response::hardRedirect($this->router->url($loginRoute), $request);
         }
         $this->auth->login($user, []);
         $this->log->userId = (int) $user['id'];

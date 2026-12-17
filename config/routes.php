@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AccountController;
+use App\Controllers\ApplicationController;
 use App\Controllers\AuditController;
 use App\Controllers\AuthController;
 use App\Controllers\BillingHookController;
@@ -29,6 +30,7 @@ use App\Controllers\PlatformLookupController;
 use App\Controllers\PlatformSchoolController;
 use App\Controllers\PlatformStaffController;
 use App\Controllers\PlatformStatusController;
+use App\Controllers\PublicSchoolController;
 use App\Controllers\ReportController;
 use App\Controllers\RoleController;
 use App\Controllers\SettingsController;
@@ -40,12 +42,13 @@ use App\Controllers\StatusController;
 use App\Controllers\SubscriptionController;
 use App\Controllers\TodayController;
 use App\Controllers\VehicleController;
+use App\Core\Config;
 use App\Core\Router;
 
 // Every state-changing route is POST and gets the CSRF check from the kernel,
 // except the Daraja callbacks (`nocsrf`), which carry a per-school secret token instead.
 // `can:a|b` passes when the user holds any of the codes; services check branch scope again.
-return static function (Router $r): void {
+return static function (Router $r, Config $config): void {
     $r->get('/', [AuthController::class, 'home'], 'home');
     $r->get('/health', [HealthController::class, 'show'], 'health');
     $r->get('/status', [StatusController::class, 'show'], 'status', ['throttle:status,120,60']);
@@ -55,6 +58,18 @@ return static function (Router $r): void {
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
+
+    // Platform staff sign in on their own address (ADMIN_URL, default
+    // /platform/login), so the staff portal is not reached through the school
+    // login page. Anything that is not a clean path or that collides with an
+    // existing route falls back to the default.
+    $adminPath = '/' . ltrim($config->string('ADMIN_URL', '/platform/login'), '/');
+    if (!preg_match('#^/[A-Za-z0-9][A-Za-z0-9/_-]{0,60}$#', $adminPath) || str_ends_with($adminPath, '/')
+        || in_array($adminPath, ['/login', '/logout', '/platform', '/health', '/status', '/status.json', '/terms', '/privacy'], true)) {
+        $adminPath = '/platform/login';
+    }
+    $r->get($adminPath, [AuthController::class, 'showPlatformLogin'], 'platform.login', ['guest']);
+    $r->post($adminPath, [AuthController::class, 'platformLogin'], 'platform.login.submit', ['guest', 'throttle:login,30,60']);
 
     // Public sign-up (SIGNUP_ENABLED): the form, then a 6-digit SMS code, then the new school.
     $r->get('/signup', [SignupController::class, 'show'], 'signup', ['guest']);
@@ -68,6 +83,20 @@ return static function (Router $r): void {
     $r->post('/s/{school}/l/{token}/code', [LearnerPortalController::class, 'sendCode'], 'learner.code', ['throttle:learner_code,5,900', 'learner_tenant']);
     $r->post('/s/{school}/l/{token}/verify', [LearnerPortalController::class, 'verify'], 'learner.verify', ['throttle:learner_verify,20,900', 'learner_tenant']);
     $r->post('/s/{school}/l/{token}/pay/{enrolmentId}', [LearnerPortalController::class, 'pay'], 'learner.pay', ['throttle:learner_pay,10,900', 'learner_tenant']);
+
+    // The public school site: home plus About, Courses, Apply, Check status and
+    // Contact pages, plus the enquiry, apply and check-code form posts. No login.
+    $r->get('/s/{school}', [PublicSchoolController::class, 'home'], 'school.page', ['throttle:public_page,120,60', 'public_tenant']);
+    $r->get('/s/{school}/about', [PublicSchoolController::class, 'about'], 'school.about', ['throttle:public_page,120,60', 'public_tenant']);
+    $r->get('/s/{school}/courses', [PublicSchoolController::class, 'courses'], 'school.courses', ['throttle:public_page,120,60', 'public_tenant']);
+    $r->get('/s/{school}/apply', [PublicSchoolController::class, 'applyForm'], 'school.apply', ['throttle:public_page,120,60', 'public_tenant']);
+    $r->get('/s/{school}/contact', [PublicSchoolController::class, 'contact'], 'school.contact', ['throttle:public_page,120,60', 'public_tenant']);
+    $r->get('/s/{school}/check', [PublicSchoolController::class, 'check'], 'school.check', ['throttle:public_page,120,60', 'public_tenant']);
+    $r->get('/s/{school}/media/{file}', [PublicSchoolController::class, 'media'], 'school.media', ['throttle:public_page,240,60', 'public_tenant']);
+    $r->post('/s/{school}/enquire', [PublicSchoolController::class, 'enquire'], 'school.enquire', ['throttle:public_form,10,900', 'public_tenant']);
+    $r->post('/s/{school}/apply', [PublicSchoolController::class, 'apply'], 'school.apply.submit', ['throttle:public_form,10,900', 'public_tenant']);
+    $r->post('/s/{school}/check/code', [PublicSchoolController::class, 'checkCode'], 'school.check.code', ['throttle:learner_code,5,900', 'public_tenant']);
+    $r->post('/s/{school}/check/verify', [PublicSchoolController::class, 'checkVerify'], 'school.check.verify', ['throttle:learner_verify,20,900', 'public_tenant']);
 
     // Daraja callbacks. The paths avoid the words "mpesa" and "safaricom", which Daraja refuses in URLs.
     $hook = ['nocsrf', 'throttle:hooks,1200,60'];
@@ -212,6 +241,16 @@ return static function (Router $r): void {
         $r->post('/courses/{id}/delete', [CourseController::class, 'delete'], 'courses.delete', ['can:courses.delete']);
         $r->post('/courses/{id}/restore', [CourseController::class, 'restore'], 'courses.restore', ['can:courses.restore']);
 
+        // Online applications and enquiries from the public school page (docs/16).
+        $r->get('/applications', [ApplicationController::class, 'index'], 'applications.index', ['can:applications.view']);
+        $r->get('/applications/{id}', [ApplicationController::class, 'show'], 'applications.show', ['can:applications.view']);
+        $r->post('/applications/{id}/admit', [ApplicationController::class, 'admit'], 'applications.admit', ['can:applications.admit']);
+        $r->post('/applications/{id}/paid', [ApplicationController::class, 'markPaid'], 'applications.paid', ['can:applications.admit']);
+        $r->post('/applications/{id}/reject', [ApplicationController::class, 'reject'], 'applications.reject', ['can:applications.reject']);
+        $r->get('/enquiries', [ApplicationController::class, 'enquiries'], 'enquiries.index', ['can:enquiries.view']);
+        $r->get('/enquiries/{id}', [ApplicationController::class, 'enquiryShow'], 'enquiries.show', ['can:enquiries.view']);
+        $r->post('/enquiries/{id}', [ApplicationController::class, 'updateEnquiry'], 'enquiries.update', ['can:enquiries.update']);
+
         $r->get('/cars', [VehicleController::class, 'index'], 'vehicles.index', ['can:vehicles.view']);
         $r->get('/cars/new', [VehicleController::class, 'create'], 'vehicles.create', ['can:vehicles.create']);
         $r->post('/cars', [VehicleController::class, 'store'], 'vehicles.store', ['can:vehicles.create']);
@@ -313,6 +352,11 @@ return static function (Router $r): void {
         $r->post('/setup/reopen', [SetupController::class, 'reopen'], 'setup.reopen', ['can:settings.setup']);
         $r->get('/settings', [SettingsController::class, 'edit'], 'settings.edit', ['can:settings.view']);
         $r->post('/settings', [SettingsController::class, 'update'], 'settings.update', ['can:settings.manage']);
+        $r->get('/settings/page', [ApplicationController::class, 'pageSettings'], 'settings.public_page', ['can:public_page.manage']);
+        $r->post('/settings/page', [ApplicationController::class, 'savePageSettings'], 'settings.public_page.update', ['can:public_page.manage']);
+        $r->post('/settings/page/logo', [ApplicationController::class, 'uploadPageLogo'], 'settings.public_page.logo', ['can:public_page.manage']);
+        $r->post('/settings/page/photos', [ApplicationController::class, 'uploadPagePhotos'], 'settings.public_page.photos', ['can:public_page.manage']);
+        $r->post('/settings/page/photos/{id}/delete', [ApplicationController::class, 'deletePagePhoto'], 'settings.public_page.photo.delete', ['can:public_page.manage']);
         $r->get('/settings/mpesa', [MpesaSettingsController::class, 'edit'], 'mpesa.settings', ['can:mpesa.credentials_manage']);
         $r->post('/settings/mpesa', [MpesaSettingsController::class, 'update'], 'mpesa.settings.update', ['can:mpesa.credentials_manage']);
         $r->post('/settings/mpesa/test', [MpesaSettingsController::class, 'test'], 'mpesa.settings.test', ['can:mpesa.credentials_manage', 'throttle:daraja,10,60']);

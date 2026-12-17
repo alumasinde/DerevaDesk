@@ -46,6 +46,7 @@ final class CourseService
             'description' => $v->text('description', 'a course description', false, 500),
             'weeks' => $v->integer('weeks', 'the typical duration', 0, 104, false) ?? 0,
             'is_active' => $v->boolean('is_active') ? 1 : 0,
+            'show_online' => $v->boolean('show_online') ? 1 : 0,
         ];
         // Deprecated column, kept for history; only written when a value is sent.
         if (isset($input['theory_hours'])) {
@@ -54,6 +55,11 @@ final class CourseService
         if ($withPrice) {
             $cents = $v->money('price', 'a price', true, 100);
             $values['price'] = $cents === null ? null : Money::toDecimal($cents);
+            $deposit = $v->money('deposit', 'the online deposit', false, 100);
+            $values['deposit'] = $deposit === null ? null : Money::toDecimal($deposit);
+            if ($deposit !== null && $cents !== null && $deposit > $cents) {
+                $v->error('deposit', 'The deposit is more than the course price.');
+            }
         }
         $plan = $this->cleanPlan($v, $input);
         $v->throwIfFailed();
@@ -146,7 +152,7 @@ final class CourseService
     public function create(array $input): int
     {
         $this->auth->require('courses.set_price');
-        ['values' => $values, 'plan' => $plan] = $this->clean($input + ['is_active' => '1'], true);
+        ['values' => $values, 'plan' => $plan] = $this->clean($input + ['is_active' => '1', 'show_online' => '1'], true);
         if ($plan === null || !$this->auth->can('courses.manage_lesson_plan')) {
             $plan = $this->planFallback($input, $values['licence_class_id'] === null ? null : (int) $values['licence_class_id']);
         }

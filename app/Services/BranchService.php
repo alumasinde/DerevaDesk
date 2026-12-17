@@ -43,6 +43,7 @@ final class BranchService
             'town' => $v->text('town', 'a town', false, 100),
             'phone' => $v->phone('phone', false),
             'is_active' => $v->boolean('is_active') ? 1 : 0,
+            'show_online' => $v->boolean('show_online') ? 1 : 0,
         ];
         $v->throwIfFailed();
         return $values;
@@ -51,7 +52,7 @@ final class BranchService
     /** @param array<string, mixed> $input */
     public function create(array $input): int
     {
-        $values = $this->clean($input + ['is_active' => '1']);
+        $values = $this->clean($input + ['is_active' => '1', 'show_online' => '1']);
         $this->checkPlanLimit();
         $id = $this->branches->create($values);
         $this->audit->record('create', 'branch', $id, ['name' => $values['name']]);

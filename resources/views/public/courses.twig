@@ -1,0 +1,32 @@
+{# Every course the school shows online, with prices and deposits. #}
+{% extends 'layouts/public.twig' %}
+{% set nav = 'courses' %}
+{% block title %}Courses · {{ school.name }}{% endblock %}
+{% block page %}
+{% include 'public/_page_hero.twig' with {heading: 'Courses and prices', lede: 'NTSA licence classes, priced plainly. Apply online and pay in instalments at your branch.'} %}
+
+<main class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6">
+  {% if courses is empty %}
+    <section class="rounded-card border border-asphalt-200 bg-white p-8 text-center">
+      <h2 class="text-lg font-semibold text-asphalt-900">Courses coming soon</h2>
+      <p class="mt-1 text-asphalt-600">The school has not listed its courses yet. Ask a question below or call a branch.</p>
+      <a href="{{ path('school.contact', {school: school.slug}) }}" class="mt-4 inline-flex min-h-10 items-center rounded-lg px-4 text-sm font-semibold text-white" style="background: var(--sc)">Ask a question</a>
+    </section>
+  {% else %}
+    <section class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for c in courses %}
+        {% include 'public/_course_card.twig' %}
+      {% endfor %}
+    </section>
+    <section class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
+      <h2 class="text-xl font-bold text-asphalt-900">How paying works</h2>
+      <ul class="mt-4 grid gap-3 text-sm text-asphalt-700 sm:grid-cols-3">
+        <li class="rounded-lg bg-asphalt-50 p-4"><p class="font-semibold text-asphalt-900">1. Apply online</p><p class="mt-1">Fill the application in two minutes, no office visit needed.</p></li>
+        <li class="rounded-lg bg-asphalt-50 p-4"><p class="font-semibold text-asphalt-900">2. Pay the deposit{% if canDeposit %} by M-Pesa{% endif %}</p><p class="mt-1">{% if canDeposit %}An M-Pesa prompt goes to your phone as soon as you apply.{% else %}The school calls you to arrange it, or you pay at the office.{% endif %}</p></li>
+        <li class="rounded-lg bg-asphalt-50 p-4"><p class="font-semibold text-asphalt-900">3. Finish in instalments</p><p class="mt-1">Pay the balance as you learn, on the plan the office agrees with you.</p></li>
+      </ul>
+    </section>
+  {% endif %}
+  {% include 'public/_cta_band.twig' %}
+</main>
+{% endblock %}

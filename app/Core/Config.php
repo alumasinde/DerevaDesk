@@ -31,6 +31,12 @@ final class Config
         return new self($values);
     }
 
+    /** The app's install root; storage and public dirs hang off it. */
+    public function basePath(): string
+    {
+        return dirname(__DIR__, 2);
+    }
+
     /** @param array<string, string> $overrides */
     public function with(array $overrides): self
     {

@@ -94,6 +94,8 @@ final class PlanService
             'has_compliance' => $v->boolean('has_compliance') ? 1 : 0,
             'has_reports' => $v->boolean('has_reports') ? 1 : 0,
             'has_owner_dashboard' => $v->boolean('has_owner_dashboard') ? 1 : 0,
+            'has_apply_pay' => $v->boolean('has_apply_pay') ? 1 : 0,
+            'has_trust_sections' => $v->boolean('has_trust_sections') ? 1 : 0,
             'is_active' => $v->boolean('is_active') ? 1 : 0,
         ];
         $v->throwIfFailed();

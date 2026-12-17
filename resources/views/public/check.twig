@@ -1,0 +1,46 @@
+{# Check my application: phone plus a one-time SMS code shows the status (docs/16). #}
+{% extends 'layouts/public.twig' %}
+{% set nav = 'check' %}
+{% block title %}Check my application · {{ school.name }}{% endblock %}
+{% block page %}
+{% include 'public/_page_hero.twig' with {heading: 'Check my application', lede: 'Enter the phone you applied with. We send a one-time code to keep your details private.'} %}
+
+<main class="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+  <section class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
+    {% if checked %}
+      <h2 class="text-xl font-bold text-asphalt-900">Your applications</h2>
+      <ul class="mt-5 space-y-3">
+        {% for a in checked %}
+          <li class="rounded-lg border border-asphalt-200 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-semibold num">{{ a.application_number }}</p>
+              {% set tone = {paid: 'warning', admitted: 'success', rejected: 'danger', expired: 'danger'}[a.status_code] ?? 'brand' %}
+              {% include 'components/badge.twig' with {label: a.status_name, tone: tone} only %}
+            </div>
+            <p class="mt-1 text-sm text-asphalt-600">{{ a.course_name }} ({{ a.class_code }}) at {{ a.branch_name }} · applied {{ a.created_at|local_date }}</p>
+            {% if a.status_code == 'rejected' and a.reject_reason %}<p class="mt-1 text-sm text-asphalt-600">Reason: {{ a.reject_reason }}</p>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <h2 class="text-xl font-bold text-asphalt-900">Send me a code</h2>
+      {% include 'components/form_errors.twig' %}
+      {% set f = old %}
+      <form method="post" action="{{ path('school.check.code', {school: school.slug}) }}" hx-boost="false" class="mt-5 grid gap-4 sm:grid-cols-2">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% include 'components/phone.twig' with {name: 'phone', label: 'Phone used in the application', value: f.phone ?? '', required: true} %}
+        {% include 'components/field.twig' with {name: 'application_number', label: 'Application number', value: f.application_number ?? '', placeholder: 'APP000123', hint: 'From the SMS we sent when you applied.'} %}
+        <div class="sm:col-span-2">{% include 'components/button.twig' with {label: 'Send me a code'} only %}</div>
+      </form>
+      {% if codeSent|default(false) or errors.code is defined %}
+        <form method="post" action="{{ path('school.check.verify', {school: school.slug}) }}" hx-boost="false" class="mt-4 grid gap-4 rounded-lg border border-asphalt-200 bg-asphalt-50 p-4 sm:grid-cols-2">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <input type="hidden" name="phone" value="{{ f.phone ?? '' }}">
+          {% include 'components/field.twig' with {name: 'code', label: 'Code from the SMS', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6} %}
+          <div class="self-end">{% include 'components/button.twig' with {label: 'Show my application'} only %}</div>
+        </form>
+      {% endif %}
+    {% endif %}
+  </section>
+</main>
+{% endblock %}
