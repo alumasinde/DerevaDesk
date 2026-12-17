@@ -1,0 +1,87 @@
+# Public school page (later phase)
+
+This doc describes the public page each school gets: how one page design carries every school's name and brand, what it shows, and how an online application with an M-Pesa deposit turns into an admission. It adds detail to the [Public school page](02-users-roles-portals.md) portal and the [later features](03-features.md#later-features) list. Everything here is **Proposed** until confirmed.
+
+## One page design, many schools
+
+- Every school gets the same page, filled in from its own records. No school has its own code or template.
+- **Address:** `/s/{slug}` (for example `/s/rapid-drivers`), as the rest of the docs assume. A subdomain (`{slug}.{APP_DOMAIN}`) or a school's own domain can be added later without changing the page. Path or subdomain is still open in [Risks and open questions](10-risks-and-open-questions.md).
+- **Brand:** the school sets a logo and one primary colour in Settings (`settings.branding_manage`). The page uses that colour for buttons, links and headings. When the save happens, the app checks that white text on the colour and the colour on white both reach 4.5:1; if not, it refuses the colour and says why, and the page keeps `brand-600`. No other colour is set by schools, so red and green keep their meaning.
+- **Platform credit:** "Runs on {{ app.name }}" in the footer, linking to the public sign-up page. Every school page advertises DerevaDesk.
+- **Content source:** courses, prices, instalment options and branches come from the same tables the office uses (`courses`, `branches`, payment plan rules). A price change in the office shows on the page at once. Only rows the school marks as shown online appear.
+- **Off switch:** the owner can hide the page. A suspended or closed school's page shows a plain "not taking online applications" message, never its data.
+
+## What the page shows
+
+| Section | Shown | Source |
+| --- | --- | --- |
+| Header | School name, logo, NTSA licence number | `schools` |
+| Courses | Licence class (A to G), course name, price, deposit, instalment options | `courses`, payment plan rules |
+| Branches | Name, area, hours, phone, map link, WhatsApp button | `branches` |
+| Requirements | Documents to bring (ID or birth certificate, photos, medical form where needed) | School setting, free text with a default |
+| Trust (opt-in) | Pass rate over the last 12 months, number of cars, photos of the fleet | Test results, `vehicles` |
+| Enquiry form | Name, phone, course of interest, message; no payment | Creates a lead |
+| Apply and pay | The application form with M-Pesa deposit | See below |
+| Check my application | Phone plus one-time SMS code shows the application's status | `online_applications` |
+
+Pass rate shows only when the school switches it on and has at least 20 recorded results, so a small sample can't mislead.
+
+## From application to admission
+
+1. **Apply:** the visitor picks a course and branch and gives first, middle and last name, phone, ID document type and number, and date of birth. Under-18s also give a guardian, under the rules in [Privacy and consent](15-privacy-and-consent.md). They accept the school's terms and the privacy notice.
+2. **Application, not learner:** this creates a row in `online_applications` with status **awaiting_deposit**. Nothing is written to `learners` or `enrolments` yet, so spam and abandoned forms never touch real records.
+3. **Deposit:** the page sends an STK push for the course deposit to the school's own Daraja shortcode (`mpesa_credentials`), never the platform's. The callback is saved and matched like any STK payment; the account reference is the application number (`APP000123`).
+4. **Paid:** a confirmed deposit moves the application to **paid**, sends the applicant an SMS with the application number, and puts it on the branch dashboard under **Needs action: new applications**.
+5. **Admit:** a clerk with `applications.admit` opens it, checks the ID and details, and presses **Admit**. That creates the learner, the enrolment and the payment plan in one transaction, records the deposit as the first payment on that enrolment, and sends the learner number by SMS, exactly as an office enrolment does.
+6. **Reject or refund:** a clerk with `applications.reject` can turn an application down with a reason. A paid deposit then goes to the refund list (`payments.refund`) rather than vanishing.
+7. **Expiry:** an application with no deposit after `PUBLIC_APPLICATION_EXPIRY_DAYS` (3) days is marked **expired** by the hourly job.
+8. **Duplicates:** an application whose phone or ID number matches an existing learner is flagged on the review screen, so the clerk can attach it to that learner instead of creating a second one.
+
+If the school has no working Daraja credentials, the page hides **Apply and pay** and shows only the enquiry form.
+
+## Enquiries
+
+- The enquiry form creates a lead (`online_enquiries`) with no payment. Leads show on the branch dashboard and can be marked called, enrolled or closed.
+- Rate limits and a honeypot field guard both forms, answered with 429 as [Architecture](07-architecture.md) says. One-time codes for **Check my application** use the same limits as the learner link.
+
+## Data model additions
+
+Following the rules in the [Data model](06-data-model.md): `school_id` on every tenant row, soft deletes, lookups instead of ENUMs.
+
+| Table | Fields |
+| --- | --- |
+| `online_applications` | `school_id`, `branch_id`, `course_id`, `application_number`, `first_name`, `middle_name`, `last_name`, `phone`, `id_document_type_id`, `id_number`, `date_of_birth`, guardian fields, `online_application_status_id`, `mpesa_stk_request_id`, `learner_id` (set on admit), `enrolment_id` (set on admit), `decided_by`, `decided_at`, `reject_reason`, `expires_at` |
+| `online_enquiries` | `school_id`, `branch_id`, `course_id` (optional), `first_name`, `last_name`, `phone`, `message`, `online_enquiry_status_id`, `handled_by` |
+| `school_public_pages` | `school_id`, `is_published`, `primary_colour`, `logo_path`, `requirements_text`, `show_pass_rate`, `show_fleet`, `whatsapp_phone` |
+| `courses`, `branches` | add `show_online` TINYINT(1) |
+
+| Lookup table | Seeded values |
+| --- | --- |
+| `online_application_statuses` | awaiting_deposit, paid, admitted, rejected, expired |
+| `online_enquiry_statuses` | new, called, enrolled, closed |
+
+Admitting, rejecting and every status change write to `audit_log`.
+
+## Permissions
+
+New module **Applications** in the [permission catalogue](11-roles-and-permissions.md): `applications.view`, `applications.admit`, `applications.reject`, `enquiries.view`, `enquiries.update`, `public_page.manage`. Branch managers and clerks get the first five by default; owners get all six.
+
+## Plans: core feature or add-on
+
+Recommended split, set through the feature flags on `plans`:
+
+| Feature | Starter | Standard | Multi-branch |
+| --- | --- | --- | --- |
+| Public page with courses, branches, requirements, enquiry form | Yes | Yes | Yes |
+| Apply and pay (M-Pesa deposit) | Add-on | Yes | Yes |
+| Pass rate and fleet sections | No | Yes | Yes |
+| Custom domain | No | Add-on | Add-on |
+
+Why not a separate plug-in product: a page that lives outside the app would have to copy courses, prices and learners and keep them in sync. Keeping it inside the app, behind plan flags, means one source of truth and no sync bugs. It can still be sold and priced as a module.
+
+## Open questions
+
+- Path or subdomain for school addresses (shared with doc 10).
+- Whether a school may take the full fee online, or only the deposit.
+- Whether **Admit** should be automatic when the deposit is paid and nothing is flagged, with the clerk only reviewing exceptions.
+- Price of the deposit add-on for Starter.

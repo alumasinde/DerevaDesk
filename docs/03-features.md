@@ -62,7 +62,7 @@ A feature is done when a pilot school can do the job end to end on a 360 px Andr
 These come after paying schools ask for them, roughly in this order.
 
 - Online theory tests in English and Swahili, scored per learner.
-- A public enrolment page per school, with M-Pesa deposit.
+- A public enrolment page per school, with M-Pesa deposit. See [Public school page](16-public-school-page.md).
 - Instructor pay: lessons given times rate, with a monthly payslip.
 - Fuel and car expense log, with cost per lesson.
 - Lead tracking for enquiries from Facebook, WhatsApp and walk-ins.

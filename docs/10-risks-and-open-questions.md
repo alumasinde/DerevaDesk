@@ -18,7 +18,8 @@ The biggest risk is that small owners won't pay monthly; validation in Phase 0 a
 - Does the school need to register with the ODPC as a data processor, or does the platform (Albert) as the processor?
 - Will NTSA allow any automated link to eCitizen, or must staff key data in by hand?
 - Which SMS provider and sender ID, and who pays for the sender ID?
-- Path (`/s/{slug}`) or subdomain (`{slug}.example.co.ke`) for schools? The docs assume the path form until decided.
+- Path (`/s/{slug}`) or subdomain (`{slug}.example.co.ke`) for schools? The docs assume the path form until decided. [Public school page](16-public-school-page.md) depends on this.
+- Public school page: may a school take the full fee online, or only the deposit? Should **Admit** be automatic when the deposit is paid and nothing is flagged? What should the deposit add-on cost on Starter? See [Public school page](16-public-school-page.md#open-questions).
 - Which domain will the app run on?
 
 Record each answer here with the date and where it came from, then update the affected docs.

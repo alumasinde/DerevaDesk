@@ -17,6 +17,7 @@ These docs turn the DerevaDesk product spec (16 December 2026) into the referenc
 13. [Compliance and reports](13-compliance-and-reports.md): expiry alerts, instructors per branch, the owner and branch manager dashboards, reports, CSV exports and the plan's car limit.
 14. [Self-serve and billing](14-self-serve-and-billing.md): plans, free trials, subscription invoices, paying by M-Pesa, suspension when unpaid, the platform portal, public sign-up and the status page.
 15. [Privacy and consent](15-privacy-and-consent.md): the terms and privacy pages, consent on sign-up, marketing consent, guardian consent for learners under 18, erasing a learner, closing a school's account, the retention job and encrypted backups.
+16. [Public school page](16-public-school-page.md): one branded page per school, online applications with an M-Pesa deposit, how they become admissions, and whether it's core or an add-on.
 
 ## How to keep these docs true
 

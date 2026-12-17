@@ -38,7 +38,7 @@ The system has seven portals. Each has its own layout and menu, and all of them 
 | Branch office | Managers and clerks | Enrolment, payments, M-Pesa matching, lesson booking, cars, reports |
 | Instructor | Instructors, on a phone | Today's lessons, mark lessons done, progress notes, learner contacts |
 | Learner | Learners, by SMS link with a one-time code | Balance, pay by STK push, lessons left, next lesson and test date |
-| Public school page | Anyone | A school's courses and prices, online enrolment with an M-Pesa deposit (later phase) |
+| [Public school page](16-public-school-page.md) | Anyone | A school's courses and prices, online enrolment with an M-Pesa deposit (later phase) |
 | Status page | Anyone | Uptime of the app, M-Pesa callbacks and SMS sending |
 
 ### URL layout
