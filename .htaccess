@@ -1,0 +1,17 @@
+# Shared-hosting safety net. Used only when the domain's document root is this
+# project folder instead of public/ (cPanel addon or subdomain docroot). Every
+# request is rewritten into public/, which keeps .env, vendor/, storage/ and
+# the source tree unreachable from the web. Prefer pointing the docroot at
+# public/ when the host allows it; this file is the fallback.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# If mod_rewrite is off these files still refuse to be served.
+<FilesMatch "^(\.env|\.git|composer\.(json|lock)|composer\.phar|installcomposer\.php|Makefile)$">
+    Require all denied
+</FilesMatch>

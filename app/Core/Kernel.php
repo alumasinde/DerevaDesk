@@ -98,7 +98,9 @@ final class Kernel
     public function handle(Request $request, Session $session): Response
     {
         $this->logContext->reset();
-        $request->withTrustedProxies(explode(',', $this->config->string('TRUSTED_PROXIES')));
+        // "direct" means shared hosting with no reverse proxy: trust REMOTE_ADDR.
+        $proxies = array_diff(array_map('trim', explode(',', $this->config->string('TRUSTED_PROXIES'))), ['direct', '']);
+        $request->withTrustedProxies(array_values($proxies));
         $container = $this->container($request, $session);
         try {
             $response = $this->dispatch($request, $container);

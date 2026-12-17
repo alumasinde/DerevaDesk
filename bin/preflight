@@ -32,10 +32,11 @@ if ($config->bool('APP_DEBUG')) {
     $warnings[] = 'APP_DEBUG is on. It has no effect in production, but set it to false to avoid confusion.';
 }
 $proxies = array_filter(array_map('trim', explode(',', $config->string('TRUSTED_PROXIES'))));
+$direct = $proxies === ['direct']; // shared hosting: Apache sees client addresses directly, no proxy
 if ($proxies === []) {
-    $errors[] = 'TRUSTED_PROXIES is empty. Behind the reverse proxy every visitor would share one address, so rate limits lock everyone out together. With docker-compose.prod.yml use 172.16.0.0/12.';
+    $errors[] = 'TRUSTED_PROXIES is empty. Behind the reverse proxy every visitor would share one address, so rate limits lock everyone out together. With docker-compose.prod.yml use 172.16.0.0/12; on shared hosting with no proxy use "direct".';
 }
-foreach ($proxies as $proxy) {
+foreach ($direct ? [] : $proxies as $proxy) {
     if (!Request::ipInRange(explode('/', $proxy)[0], $proxy)) {
         $errors[] = "TRUSTED_PROXIES has an entry that is not an IP address or CIDR range: {$proxy}";
     }

@@ -1,0 +1,6 @@
+# Logs, uploads and runtime files must never be reachable from the web. This
+# file matters when the domain docroot is the project folder on shared hosting;
+# with a public/ docroot or the Docker image it is never read.
+
+Options -Indexes
+Require all denied

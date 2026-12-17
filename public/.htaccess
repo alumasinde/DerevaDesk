@@ -1,0 +1,43 @@
+# Apache shared-hosting config. The Docker image uses docker/apache.conf instead.
+# Every request that is not a real file goes to the front controller.
+
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Real files (css, js, images, robots.txt) are served directly.
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^ index.php [QSA,L]
+</IfModule>
+
+# Never serve dotfiles that land here by mistake.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    <FilesMatch "\.(css|js|png|jpg|jpeg|webp|svg|woff2?|ico)$">
+        ExpiresDefault "access plus 1 year"
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "same-origin"
+    Header always set X-Frame-Options "DENY"
+    <IfModule mod_setenvif.c>
+        SetEnvIf Request_URI "^/assets/" LONG_CACHE
+    </IfModule>
+    Header set Cache-Control "public, max-age=31536000, immutable" env=LONG_CACHE
+</IfModule>
