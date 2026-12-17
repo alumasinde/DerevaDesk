@@ -84,6 +84,24 @@
   </section>
   {% endif %}
 
+  {% if can('platform.schools.public_page') %}
+  <section>
+    <h2 class="mb-2 font-semibold">Public page</h2>
+    <p class="mb-3 text-sm text-asphalt-600">
+      {% if publicPage.platform_enabled %}
+        Switched on by the platform. {% if publicPage.is_published %}The school has published it; visitors see it now.{% else %}The school has not published it, so nothing shows yet.{% endif %}
+      {% else %}
+        Switched off by the platform. Every public address shows the "not taking online applications" notice, whatever the school's own setting says.
+      {% endif %}
+    </p>
+    <form method="post" action="{{ path('platform.schools.public_page', {id: account.id}) }}" class="flex flex-col gap-3" hx-confirm="{{ publicPage.platform_enabled ? 'Switch off ' ~ account.name ~ '\'s public page? Visitors see the unavailable notice.' : 'Enable ' ~ account.name ~ '\'s public page? It shows only if the school published it.' }}">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <input type="hidden" name="enabled" value="{{ publicPage.platform_enabled ? '0' : '1' }}">
+      <div>{% include 'components/button.twig' with {label: publicPage.platform_enabled ? 'Switch off public page' : 'Enable public page', style: publicPage.platform_enabled ? 'danger' : 'secondary'} only %}</div>
+    </form>
+  </section>
+  {% endif %}
+
   {% if account.status_code == 'suspended' and can('platform.schools.reactivate') %}
   <section>
     <h2 class="mb-2 font-semibold">Reopen the school</h2>

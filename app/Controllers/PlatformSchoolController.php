@@ -119,6 +119,15 @@ final class PlatformSchoolController
         return $this->act($request, fn (int $id): string => 'Trial now ends on ' . date('j M Y', (int) strtotime($this->service->extendTrial($id, $request->body))) . '.');
     }
 
+    public function publicPage(Request $request): Response
+    {
+        $enabled = ($request->body['enabled'] ?? '') === '1';
+        return $this->act($request, function (int $id) use ($enabled): string {
+            $this->service->setPublicPage($id, $enabled);
+            return $enabled ? 'Public page enabled by the platform. The school still controls whether it is published.' : 'Public page switched off by the platform. Every public address now shows the unavailable notice.';
+        });
+    }
+
     public function changePlan(Request $request): Response
     {
         return $this->act($request, fn (int $id): string => 'Moved to the ' . $this->planService->changeForSchool($id, $request->string('plan'))['name'] . ' plan.');
@@ -224,6 +233,7 @@ final class PlatformSchoolController
         $canBilling = $this->auth->canAny('platform.invoices.view', 'platform.sms_credit.view');
         return [
             'account' => $school,
+            'publicPage' => $this->service->publicPage($id),
             'usage' => $usage,
             'owner' => $this->schools->ownerAcrossSchools($id),
             'coveredUntil' => BillingService::coveredUntil($school),

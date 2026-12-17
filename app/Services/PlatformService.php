@@ -49,6 +49,22 @@ final class PlatformService
         return $this->schools->findByIdAcrossSchoolsForPlatform($schoolId) ?? throw HttpException::notFound();
     }
 
+    /** The school's public page state for the school page (school's own switch + the platform switch). @return array<string, mixed> */
+    public function publicPage(int $schoolId): array
+    {
+        $this->school($schoolId);
+        return $this->platform->publicPageFor($schoolId);
+    }
+
+    /** Switches a school's public page on or off from the platform. On never publishes a page the school itself left off. */
+    public function setPublicPage(int $schoolId, bool $enabled): void
+    {
+        $this->auth->require('platform.schools.public_page');
+        $this->school($schoolId);
+        $this->platform->setPublicPageEnabled($schoolId, $enabled);
+        $this->audit->record('public_page', 'school', $schoolId, ['enabled' => $enabled], null);
+    }
+
     /** @param array<string, mixed> $input name, phone, email */
     public function updateSchool(int $schoolId, array $input): void
     {

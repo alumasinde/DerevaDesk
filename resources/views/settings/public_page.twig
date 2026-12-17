@@ -8,7 +8,7 @@
 {% block content %}
 {% embed 'components/page_header.twig' with {title: 'Public school page', back_href: path('settings.edit', {school: school.slug}), back_label: 'Settings'} %}
   {% block actions %}
-    {% if settings.is_published %}<a href="{{ path('school.page', {school: school.slug}) }}" target="_blank" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-asphalt-300 px-3 text-sm font-medium hover:bg-asphalt-50">Open the page {% include 'components/icon.twig' with {name: 'eye', class: 'h-4 w-4'} only %}</a>{% endif %}
+    {% if settings.is_published and (settings.platform_enabled is not defined or settings.platform_enabled) %}<a href="{{ path('school.page', {school: school.slug}) }}" target="_blank" class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-asphalt-300 px-3 text-sm font-medium hover:bg-asphalt-50">Open the page {% include 'components/icon.twig' with {name: 'eye', class: 'h-4 w-4'} only %}</a>{% endif %}
   {% endblock %}
 {% endembed %}
 
@@ -16,6 +16,13 @@
   Your public site lives at <span class="num font-medium">/s/{{ pageUrl }}</span>: a home page plus About, Courses, Apply,
   Check status and Contact. Pick a template and which sections show; the pages fill themselves from your records.
 </p>
+
+{% if settings.platform_enabled is defined and not settings.platform_enabled %}
+<div class="mb-4 max-w-3xl rounded-card border border-warning-300 bg-warning-50 p-4 text-sm text-warning-800">
+  The platform team has switched this public site off. Publishing it here will not show it until they switch it back on;
+  contact support if you think this is a mistake.
+</div>
+{% endif %}
 
 <form method="post" action="{{ path('settings.public_page.update', {school: school.slug}) }}" class="flex max-w-3xl flex-col gap-4">
   <input type="hidden" name="_token" value="{{ csrf_token }}">

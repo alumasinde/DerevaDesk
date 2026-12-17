@@ -14,6 +14,7 @@ This doc describes the public site each school gets: how one design carries ever
 - **Platform credit:** "Runs on {{ app.name }}" in the footer, linking to the public sign-up page. Every school page advertises DerevaDesk.
 - **Content source:** courses, prices, instalment options and branches come from the same tables the office uses (`courses`, `branches`, payment plan rules). A price change in the office shows on the page at once. Only rows the school marks as shown online appear.
 - **Off switch:** the owner can hide the page. A suspended or closed school's page shows a plain "not taking online applications" message, never its data.
+- **Platform switch:** platform staff can switch a school's public page on or off from the school page in the portal (`platform.schools.public_page`, `platform_enabled`). Off beats the school's own publish flag: every public address shows the unavailable notice until the platform switches it back on. The school's settings page warns when the platform holds the page off, and each flip is audited (`public_page`).
 
 ## Look and layout
 
@@ -69,7 +70,7 @@ Following the rules in the [Data model](06-data-model.md): `school_id` on every 
 | --- | --- |
 | `online_applications` | `school_id`, `branch_id`, `course_id`, `application_number`, `first_name`, `middle_name`, `last_name`, `phone`, `id_document_type_id`, `id_number`, `date_of_birth`, guardian fields, `online_application_status_id`, `deposit_amount`, `paid_at`, `paid_amount`, `paid_mpesa_receipt`, `mpesa_stk_request_id`, `check_code_*`, `learner_id` (set on admit), `enrolment_id` (set on admit), `decided_by_user_id`, `decided_at`, `reject_reason`, `expires_at` |
 | `online_enquiries` | `school_id`, `branch_id`, `course_id` (optional), `first_name`, `last_name`, `phone`, `message`, `online_enquiry_status_id`, `handled_by_user_id`, `handled_at` |
-| `school_public_pages` | `school_id`, `is_published`, `primary_colour`, `tagline`, `logo_path`, `requirements_text`, `about_text`, `template`, `show_about`, `show_stats`, `show_branches`, `show_requirements`, `show_pass_rate`, `show_fleet`, `whatsapp_phone` |
+| `school_public_pages` | `school_id`, `is_published`, `platform_enabled`, `primary_colour`, `tagline`, `logo_path`, `requirements_text`, `about_text`, `template`, `show_about`, `show_stats`, `show_branches`, `show_requirements`, `show_pass_rate`, `show_fleet`, `whatsapp_phone` |
 | `school_public_photos` | `school_id`, `file_name`, `caption`, `sort_order` |
 | `courses`, `branches` | add `show_online` TINYINT(1) |
 

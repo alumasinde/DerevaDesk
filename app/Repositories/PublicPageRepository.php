@@ -23,6 +23,7 @@ final class PublicPageRepository extends TenantRepository
             'id' => null, 'is_published' => 0, 'primary_colour' => '#1d4ed8', 'logo_path' => null,
             'tagline' => null, 'requirements_text' => null, 'about_text' => null, 'template' => 'classic',
             'accepts_applications' => 1,
+            'platform_enabled' => 1,
             'whatsapp_phone' => null, 'show_pass_rate' => 0, 'show_fleet' => 0,
             'show_about' => 1, 'show_stats' => 1, 'show_branches' => 1, 'show_requirements' => 1,
         ];

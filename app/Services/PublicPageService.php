@@ -82,7 +82,7 @@ final class PublicPageService
     {
         $school = $this->tenant->school();
         $settings = $this->pages->settingsOrDefaults();
-        $published = (int) $settings['is_published'] === 1 && in_array($school['status_code'], ['trial', 'active'], true);
+        $published = $this->published($school, $settings);
         $rate = ['results' => 0, 'rate' => 0];
         if ($published && PlanFeatures::has($school, 'has_trust_sections') && (int) $settings['show_pass_rate'] === 1) {
             $rate = $this->pages->passRate();
@@ -362,7 +362,7 @@ final class PublicPageService
         }
         $school = $this->tenant->school();
         $settings = $this->pages->settingsOrDefaults();
-        if ((int) $settings['is_published'] !== 1 || !in_array($school['status_code'], ['trial', 'active'], true)) {
+        if (!$this->published($school, $settings)) {
             return null;
         }
         $path = $this->photoDir() . '/' . $fileName . '.jpg';
@@ -653,9 +653,17 @@ final class PublicPageService
     {
         $school = $this->tenant->school();
         $settings = $this->pages->settingsOrDefaults();
-        if ((int) $settings['is_published'] !== 1 || !in_array($school['status_code'], ['trial', 'active'], true)) {
+        if (!$this->published($school, $settings)) {
             throw HttpException::notFound();
         }
+    }
+
+    /** The page shows when the school published it, the platform has not switched it off, and the school is working. */
+    private function published(array $school, array $settings): bool
+    {
+        return (int) $settings['is_published'] === 1
+            && (int) ($settings['platform_enabled'] ?? 1) === 1
+            && in_array($school['status_code'], ['trial', 'active'], true);
     }
 
     /** Bots fill the hidden field; a filled honeypot pretends to succeed. @param array<string, mixed> $input */

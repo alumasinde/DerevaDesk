@@ -40,7 +40,7 @@ make test          # PHPUnit on MariaDB, in the derevadesk_test database
 make test-mysql    # the same on MySQL 8
 ```
 
-Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `make shell`) wrap these commands. The demo school uses only invented names, `0700 000 xxx` numbers and DEMO number plates, with two instructors, four cars and lessons from yesterday to later this week, and `bin/seed --demo` refuses to run when `APP_ENV=production`.
+Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `make shell`) wrap these commands. The demo is Makini Driving School: two branches (Nairobi CBD and Thika Road), six instructors and 26 learners each, nine courses, eleven cars, and lessons, payments, applications and enquiries filled in. Staff sign in as `admin@makinidrivingschool.com` / `0722456701`, `accountant@makinidrivingschool.com` / `0722456702` or `manager@makinidrivingschool.com` / `0722456703`, password `Makini@2024`. Re-running `bin/seed --demo` wipes and rebuilds the demo, and it refuses to run when `APP_ENV=production` unless `ALLOW_DEMO_SEED=1` is set (only for servers that exist to show the demo).
 
 ### Without Docker
 

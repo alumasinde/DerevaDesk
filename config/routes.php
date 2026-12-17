@@ -123,6 +123,7 @@ return static function (Router $r, Config $config): void {
         $r->post('/schools/{id}', [PlatformSchoolController::class, 'update'], 'platform.schools.update', ['can:platform.schools.update']);
         $r->post('/schools/{id}/trial', [PlatformSchoolController::class, 'extendTrial'], 'platform.schools.trial', ['can:platform.trials.extend']);
         $r->post('/schools/{id}/plan', [PlatformSchoolController::class, 'changePlan'], 'platform.schools.plan', ['can:platform.schools.change_plan']);
+        $r->post('/schools/{id}/public-page', [PlatformSchoolController::class, 'publicPage'], 'platform.schools.public_page', ['can:platform.schools.public_page']);
         $r->post('/schools/{id}/suspend', [PlatformSchoolController::class, 'suspend'], 'platform.schools.suspend', ['can:platform.schools.suspend']);
         $r->post('/schools/{id}/reactivate', [PlatformSchoolController::class, 'reactivate'], 'platform.schools.reactivate', ['can:platform.schools.reactivate']);
         $r->post('/schools/{id}/reopen-closed', [PlatformSchoolController::class, 'reopenClosed'], 'platform.schools.reopen_closed', ['can:platform.schools.reopen_closed']);

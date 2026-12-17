@@ -4,12 +4,14 @@
 declare(strict_types=1);
 
 // Inserts or updates lookup values, plans, the permission catalogue and role templates.
-// Safe to run on every deploy. `--demo` also adds a demo school with fake data (never in production).
+// Safe to run on every deploy. `--demo` also adds the Makini demo school with fake data.
+// Refuses under APP_ENV=production unless ALLOW_DEMO_SEED=1 is set, for servers whose
+// whole deployment exists to show the demo (a demo or sales box, never real data).
 
 use App\Core\Config;
 use App\Core\Database;
 use App\Core\Seeder;
-use App\Seeds\DemoSchool;
+use App\Seeds\MakiniSchool;
 
 $makeContainer = require __DIR__ . '/console.php';
 $container = $makeContainer();
@@ -19,10 +21,11 @@ $basePath = dirname(__DIR__);
 echo "Lookups, plans, permissions and role templates are up to date.\n";
 
 if (in_array('--demo', $argv, true)) {
-    if ($container->get(Config::class)->isProduction()) {
-        fwrite(STDERR, "Refusing to add demo data with APP_ENV=production.\n");
+    $config = $container->get(Config::class);
+    if ($config->isProduction() && !$config->bool('ALLOW_DEMO_SEED')) {
+        fwrite(STDERR, "Refusing to add demo data with APP_ENV=production. Set ALLOW_DEMO_SEED=1 only on a demo box with no real data.\n");
         exit(1);
     }
-    $result = (new DemoSchool($container))->create();
+    $result = (new MakiniSchool($container))->create();
     echo $result . "\n";
 }

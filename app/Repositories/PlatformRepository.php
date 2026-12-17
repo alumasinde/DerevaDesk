@@ -28,6 +28,24 @@ final class PlatformRepository extends Repository
         return $this->insert('support_notes', $values);
     }
 
+    /** The school's public page row seen from the platform, or defaults when it never saved settings. @return array<string, mixed> */
+    public function publicPageFor(int $schoolId): array
+    {
+        return $this->db->one('SELECT is_published, platform_enabled FROM school_public_pages WHERE school_id = ? AND deleted_at IS NULL', [$schoolId])
+            ?? ['is_published' => 0, 'platform_enabled' => 1];
+    }
+
+    /** Platform switch on a school's public page; creates the settings row if the school never saved one. */
+    public function setPublicPageEnabled(int $schoolId, bool $enabled): void
+    {
+        $existing = $this->db->value('SELECT id FROM school_public_pages WHERE school_id = ?', [$schoolId]);
+        if ($existing === null) {
+            $this->insert('school_public_pages', ['school_id' => $schoolId, 'platform_enabled' => $enabled ? 1 : 0]);
+            return;
+        }
+        $this->db->run('UPDATE school_public_pages SET platform_enabled = ?, deleted_at = NULL, updated_at = ? WHERE id = ?', [$enabled ? 1 : 0, $this->db->now(), (int) $existing]);
+    }
+
     /** @return array<string, mixed>|null */
     public function note(int $id): ?array
     {

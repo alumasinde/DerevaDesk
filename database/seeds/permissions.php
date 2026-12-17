@@ -186,6 +186,7 @@ return [
         'platform.schools.restore' => ['Bring back deleted schools', 1],
         'platform.schools.reopen_closed' => ['Reopen a school its owner closed, before its data is erased', 1],
         'platform.schools.impersonate' => ['Open a school as support', 1],
+        'platform.schools.public_page' => ['Switch a school\'s public page on or off', 1],
     ]],
     'platform.billing' => ['Plans and billing', 1, [
         'platform.plans.view' => ['View plans', 0],

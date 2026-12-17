@@ -119,6 +119,7 @@ return [
         ['record_payment', 'Payment recorded'],
         ['suspend', 'Suspended'],
         ['reactivate', 'Reactivated'],
+        ['public_page', 'Public page switched'],
         ['change_plan', 'Plan changed'],
         ['extend_trial', 'Trial extended'],
         ['adjust_credit', 'SMS credit adjusted'],
