@@ -7,7 +7,7 @@
 /storage/cache/*
 !/storage/cache/.gitkeep
 /storage/maintenance
-/public/assets/app.css
+# public/assets/app.css is committed: shared-hosting deploys run no build step.
 /tailwindcss
 /tailwindcss.exe
 /storage/bin/

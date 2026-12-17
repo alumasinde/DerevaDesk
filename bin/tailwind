@@ -16,4 +16,12 @@ declare(strict_types=1);
 require __DIR__ . '/local.php';
 dd_require_vendor();
 
+// The binary unpacks its native modules into TMPDIR. Shared hosts often mount
+// /tmp noexec, so without a TMPDIR of our own the run dies in dlopen.
+if (getenv('TMPDIR') === false || getenv('TMPDIR') === '') {
+    $tmp = dd_base_path() . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'tmp';
+    @mkdir($tmp, 0775, true);
+    putenv('TMPDIR=' . $tmp);
+}
+
 exit(dd_run(dd_tailwind_command(in_array('--watch', array_slice($argv, 1), true)), dd_base_path()));
