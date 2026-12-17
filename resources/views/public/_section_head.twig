@@ -1,0 +1,11 @@
+{# Section heading: eyebrow, title, optional lede, and an optional link on the right (link_label, link_href). #}
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+  <div class="max-w-2xl">
+    {% if eyebrow is defined and eyebrow %}<p class="ps-eyebrow">{{ eyebrow }}</p>{% endif %}
+    <h2 class="mt-1 text-2xl font-bold tracking-tight text-asphalt-900 sm:text-3xl">{{ title }}</h2>
+    {% if lede is defined and lede %}<p class="mt-2 text-asphalt-600">{{ lede }}</p>{% endif %}
+  </div>
+  {% if link_href is defined and link_href %}
+    <a href="{{ link_href }}" class="ps-link">{{ link_label }} {% include 'components/icon.twig' with {name: 'arrow-right', class: 'h-4 w-4'} only %}</a>
+  {% endif %}
+</div>

@@ -1,24 +1,29 @@
-{# Photo carousel. variant 'banner': a full-bleed strip under the hero (photos
-   edge to edge, fixed height, object-cover). Default: a framed 4/3 card.
-   Arrows, dots and a 5s auto-advance (paused on hover) live in app.js; CSP
-   allows no inline script. #}
-{% set banner = variant|default('') == 'banner' %}
-<div class="relative overflow-hidden {{ banner ? 'h-72 bg-asphalt-800 sm:h-96 lg:h-[480px]' : 'rounded-card shadow-xl ring-1 ring-black/10' }}" data-carousel>
+{#
+  Photo carousel, always framed in a rounded card so it sits inside a section,
+  never loose across the page. Options:
+    shape   hero (4:3, 5:4 on wide screens) | wide (16:9)   (default wide)
+  Arrows, dots, swipe and a 6s auto-advance (paused on hover, focus, a hidden
+  tab or reduced motion) live in public/assets/js/app.js; CSP allows no inline script.
+#}
+{% set aspect = shape|default('wide') == 'hero' ? 'aspect-[4/3] lg:aspect-[5/4]' : 'aspect-[4/3] sm:aspect-[16/9]' %}
+<div class="relative overflow-hidden rounded-card bg-asphalt-800 shadow-xl ring-1 ring-black/10 {{ aspect }}" data-carousel role="region" aria-roledescription="carousel" aria-label="Photos of {{ school.name }}">
   <div class="flex h-full transition-transform duration-500 ease-out" data-carousel-track>
     {% for p in photos %}
-      <div class="relative h-full w-full shrink-0">
-        <img src="{{ p.url }}" alt="{{ p.caption|default(school.name ~ ' photo ' ~ loop.index) }}" class="{{ banner ? 'h-full w-full object-cover' : 'aspect-[4/3] w-full object-cover' }}"{% if not loop.first %} loading="lazy"{% endif %}>
+      <figure class="relative h-full w-full shrink-0" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ photos|length }}">
+        <img src="{{ p.url }}" alt="{{ p.caption|default(school.name ~ ' photo ' ~ loop.index) }}" class="absolute inset-0 h-full w-full object-cover"{% if not loop.first %} loading="lazy"{% endif %} draggable="false">
         {% if p.caption %}
-          <p class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent px-4 pb-3 pt-8 text-sm text-white">{{ p.caption }}</p>
+          <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-5 pb-10 pt-12 text-sm font-medium text-white sm:text-base">{{ p.caption }}</figcaption>
         {% endif %}
-      </div>
+      </figure>
     {% endfor %}
   </div>
   {% if photos|length > 1 %}
-    <button type="button" data-carousel-prev aria-label="Previous photo" class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white transition hover:bg-black/60">{% include 'components/icon.twig' with {name: 'chevron-left', class: 'h-5 w-5'} only %}</button>
-    <button type="button" data-carousel-next aria-label="Next photo" class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/40 text-white transition hover:bg-black/60">{% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-5 w-5'} only %}</button>
-    <div class="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
-      {% for p in photos %}<span class="h-1.5 w-5 rounded-full bg-white/50 transition-colors" data-carousel-dot></span>{% endfor %}
+    <button type="button" data-carousel-prev aria-label="Previous photo" class="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-asphalt-900 shadow-md transition hover:bg-white">{% include 'components/icon.twig' with {name: 'chevron-left', class: 'h-5 w-5'} only %}</button>
+    <button type="button" data-carousel-next aria-label="Next photo" class="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-asphalt-900 shadow-md transition hover:bg-white">{% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-5 w-5'} only %}</button>
+    <div class="absolute inset-x-0 bottom-3 flex justify-center gap-0.5">
+      {% for p in photos %}
+        <button type="button" class="flex h-6 min-w-6 items-center justify-center" data-carousel-dot="{{ loop.index0 }}" aria-label="Show photo {{ loop.index }}"><span class="ps-carousel-dot"></span></button>
+      {% endfor %}
     </div>
   {% endif %}
 </div>

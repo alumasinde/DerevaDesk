@@ -248,16 +248,22 @@
     });
   });
 
-  // Public page photo carousel: arrows, dots and a 5s auto-advance that pauses on hover.
+  // Public page photo carousel (public/_gallery.twig): arrows, dots, swipe, and a 6s
+  // auto-advance that pauses on hover, on focus, in a hidden tab and for reduced motion.
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function carouselGo(wrap, index) {
     var track = wrap.querySelector('[data-carousel-track]');
     var count = track ? track.children.length : 0;
     if (!count) return;
     var i = ((index % count) + count) % count;
     track.style.transform = 'translateX(-' + i * 100 + '%)';
+    Array.prototype.forEach.call(track.children, function (slide, n) {
+      slide.setAttribute('aria-hidden', n === i ? 'false' : 'true');
+    });
     wrap.querySelectorAll('[data-carousel-dot]').forEach(function (d, n) {
-      d.classList.toggle('bg-white', n === i);
-      d.classList.toggle('bg-white/50', n !== i);
+      d.setAttribute('aria-current', n === i ? 'true' : 'false');
+      var dot = d.querySelector('.ps-carousel-dot');
+      if (dot) dot.setAttribute('aria-current', n === i ? 'true' : 'false');
     });
     wrap._carouselIndex = i;
   }
@@ -265,7 +271,14 @@
     carouselGo(wrap, (wrap._carouselIndex || 0) + dir);
   }
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('[data-carousel-prev],[data-carousel-next]');
+    if (!e.target.closest) return;
+    var dot = e.target.closest('[data-carousel-dot]');
+    if (dot) {
+      var host = dot.closest('[data-carousel]');
+      if (host) carouselGo(host, parseInt(dot.getAttribute('data-carousel-dot'), 10) || 0);
+      return;
+    }
+    var btn = e.target.closest('[data-carousel-prev],[data-carousel-next]');
     if (!btn) return;
     var wrap = btn.closest('[data-carousel]');
     if (wrap) carouselStep(wrap, btn.hasAttribute('data-carousel-next') ? 1 : -1);
@@ -275,11 +288,32 @@
       if (wrap._carouselArmed) return;
       wrap._carouselArmed = true;
       carouselGo(wrap, 0);
-      var timer = setInterval(function () { carouselStep(wrap, 1); }, 5000);
-      wrap.addEventListener('mouseenter', function () { clearInterval(timer); timer = null; });
-      wrap.addEventListener('mouseleave', function () {
-        if (!timer) timer = setInterval(function () { carouselStep(wrap, 1); }, 5000);
+      var track = wrap.querySelector('[data-carousel-track]');
+      if (!track || track.children.length < 2) return;
+      var timer = null;
+      var held = false;
+      function start() { if (!timer && !held && !reduceMotion && !document.hidden) timer = setInterval(function () { carouselStep(wrap, 1); }, 6000); }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      wrap.addEventListener('mouseenter', function () { held = true; stop(); });
+      wrap.addEventListener('mouseleave', function () { held = false; start(); });
+      wrap.addEventListener('focusin', function () { held = true; stop(); });
+      wrap.addEventListener('focusout', function () { held = false; start(); });
+      document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
+      wrap.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') { carouselStep(wrap, -1); e.preventDefault(); }
+        if (e.key === 'ArrowRight') { carouselStep(wrap, 1); e.preventDefault(); }
       });
+      // Swipe on phones: a mostly sideways drag of 40px or more turns the slide.
+      var x0 = null, y0 = null;
+      wrap.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; stop(); }, { passive: true });
+      wrap.addEventListener('touchend', function (e) {
+        if (x0 === null) return;
+        var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) carouselStep(wrap, dx < 0 ? 1 : -1);
+        x0 = y0 = null;
+        start();
+      }, { passive: true });
+      start();
     });
   }
   document.addEventListener('DOMContentLoaded', function () { armCarousels(); });

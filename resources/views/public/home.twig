@@ -1,125 +1,125 @@
-{# The landing page (docs/16): hero, numbers, courses preview, about teaser,
-   branches, requirements, and the closing call to action. Which sections show
-   is the school's choice in Settings → Public page. #}
+{# The landing page (docs/16). Order: hero (with the photo carousel beside the
+   headline), numbers, courses, how joining works, about, branches, what to
+   bring, closing call to action. Bands alternate white and a soft tint of the
+   school colour so each section reads on its own. Which sections show is the
+   school's choice in Settings → Public page. #}
 {% extends 'layouts/public.twig' %}
 {% set nav = 'home' %}
 {% block title %}{{ school.name }} · Driving school{% endblock %}
 {% block page %}
 
-{# ---------- hero ---------- #}
+{% set bold = template == 'bold' %}
 {% set lede = courses is not empty
-  ? courses|length ~ ' NTSA ' ~ (courses|length == 1 ? 'course' : 'courses') ~ ' across ' ~ max(branches|length, 1) ~ ' ' ~ (branches|length == 1 ? 'branch' : 'branches') ~ '. Pick a course, apply online' ~ (canDeposit ? ', and pay your deposit by M-Pesa.' : '.')
-  : 'Pick a course, apply online' ~ (canDeposit ? ', and pay your deposit by M-Pesa.' : '.') %}
+  ? courses|length ~ ' NTSA licence ' ~ (courses|length == 1 ? 'course' : 'courses') ~ (branches|length > 1 ? ' across ' ~ branches|length ~ ' branches' : '') ~ '. ' ~ (canApply ? 'Pick a course and apply online' ~ (canDeposit ? ', then pay your deposit by M-Pesa.' : '.') : 'Pick a course and the school calls you to sign you up.')
+  : (canApply ? 'Apply online' ~ (canDeposit ? ' and pay your deposit by M-Pesa.' : ' and the school calls you back.') : 'Leave your number and the school calls you back.') %}
+{% set stats_on = (settings.show_stats ?? 1) == 1 and (learnerCount > 0 or showRate or fleetCount or courses is not empty or branches is not empty) %}
 
-{% if template == 'bold' %}
-<section class="text-white" style="background: linear-gradient(155deg, var(--sc) 20%, #0f172a 130%)">
-  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:py-24">
+{# ---------- hero ---------- #}
+<section class="{{ bold ? 'ps-hero-bold ps-on-dark' : 'ps-hero-classic border-b border-asphalt-200' }} relative overflow-hidden">
+  {% if bold %}<div class="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10 blur-3xl" aria-hidden="true"></div>{% endif %}
+  <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pt-20 {{ stats_on ? 'pb-20 lg:pb-28' : 'pb-14 lg:pb-20' }}">
     <div>
-      <p class="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-sm font-medium">
-        {% include 'components/icon.twig' with {name: 'compliance', class: 'h-4 w-4'} only %} NTSA-licensed driving school
-      </p>
-      <h1 class="mt-5 max-w-xl text-4xl font-bold leading-tight sm:text-5xl">{{ headline }}</h1>
-      <p class="mt-4 max-w-lg text-lg text-white/85">{{ lede }}</p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="{{ path('school.apply', {school: school.slug}) }}" class="inline-flex min-h-12 items-center rounded-lg bg-white px-6 font-semibold shadow-sm transition-transform hover:-translate-y-0.5" style="color: var(--sc)">Apply now</a>
-        <a href="{{ path('school.courses', {school: school.slug}) }}" class="inline-flex min-h-12 items-center rounded-lg border border-white/40 px-6 font-semibold text-white hover:bg-white/10">See courses</a>
+      <p class="ps-chip">{% include 'components/icon.twig' with {name: 'compliance', class: 'h-4 w-4'} only %} NTSA-licensed driving school</p>
+      <h1 class="mt-5 max-w-xl text-4xl font-bold leading-[1.1] tracking-tight sm:text-5xl {{ bold ? 'text-white' : 'text-asphalt-900' }}">{{ headline }}</h1>
+      <p class="mt-5 max-w-lg text-lg leading-8 {{ bold ? 'text-white/85' : 'text-asphalt-600' }}">{{ lede }}</p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        {% if canApply %}
+          {% include 'public/_button.twig' with {label: 'Apply now', href: path('school.apply', {school: school.slug}), style: bold ? 'light' : 'primary', size: 'lg', trail: 'arrow-right'} only %}
+        {% else %}
+          {% include 'public/_button.twig' with {label: 'Ask about joining', href: path('school.contact', {school: school.slug}), style: bold ? 'light' : 'primary', size: 'lg', trail: 'arrow-right'} only %}
+        {% endif %}
+        {% include 'public/_button.twig' with {label: 'See courses and prices', href: path('school.courses', {school: school.slug}), style: bold ? 'outline-light' : 'secondary', size: 'lg'} only %}
       </div>
-    </div>
-    {% if courses is not empty %}
-      <div class="rounded-card bg-white p-6 text-asphalt-900 shadow-xl">
-        <p class="text-sm font-semibold uppercase tracking-wide text-asphalt-500">Popular courses</p>
-        <ul class="mt-3 divide-y divide-asphalt-100">
-          {% for c in courses|slice(0, 3) %}
-            <li class="flex items-center justify-between gap-3 py-3">
-              <div class="min-w-0"><p class="truncate font-medium">{{ c.name }}</p><p class="text-sm text-asphalt-500">{{ c.class_code }}</p></div>
-              <p class="num shrink-0 font-semibold" style="color: var(--sc)">{% include 'components/money.twig' with {amount: c.price} only %}</p>
-            </li>
-          {% endfor %}
-        </ul>
-        <a href="{{ path('school.courses', {school: school.slug}) }}" class="mt-2 inline-flex min-h-10 items-center text-sm font-semibold" style="color: var(--sc)">All courses and prices {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}</a>
-      </div>
-    {% endif %}
-  </div>
-</section>
-{% else %}
-<section class="border-b border-asphalt-200 bg-white" style="background-image: radial-gradient(color-mix(in srgb, var(--sc) 10%, transparent) 1px, transparent 1px); background-size: 22px 22px">
-  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:py-20">
-    <div>
-      <p class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium" style="border-color: color-mix(in srgb, var(--sc) 35%, white); color: var(--sc); background: color-mix(in srgb, var(--sc) 7%, white)">
-        {% include 'components/icon.twig' with {name: 'compliance', class: 'h-4 w-4'} only %} NTSA-licensed driving school
-      </p>
-      <h1 class="mt-5 max-w-xl text-4xl font-bold leading-tight text-asphalt-900 sm:text-5xl">{{ headline }}</h1>
-      <p class="mt-4 max-w-lg text-lg text-asphalt-600">{{ lede }}</p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a href="{{ path('school.apply', {school: school.slug}) }}" class="inline-flex min-h-12 items-center rounded-lg px-6 font-semibold text-white shadow-sm transition-transform hover:-translate-y-0.5" style="background: var(--sc)">Apply now</a>
-        <a href="{{ path('school.courses', {school: school.slug}) }}" class="inline-flex min-h-12 items-center rounded-lg border border-asphalt-300 bg-white px-6 font-semibold text-asphalt-800 hover:bg-asphalt-50">See courses</a>
-      </div>
-    </div>
-    {% if courses is not empty %}
-      <div class="rounded-card border border-asphalt-200 bg-white p-6 shadow-lg">
-        <p class="text-sm font-semibold uppercase tracking-wide text-asphalt-500">Popular courses</p>
-        <ul class="mt-3 divide-y divide-asphalt-100">
-          {% for c in courses|slice(0, 3) %}
-            <li class="flex items-center justify-between gap-3 py-3">
-              <div class="min-w-0"><p class="truncate font-medium text-asphalt-900">{{ c.name }}</p><p class="text-sm text-asphalt-500">{{ c.class_code }}</p></div>
-              <p class="num shrink-0 font-semibold" style="color: var(--sc)">{% include 'components/money.twig' with {amount: c.price} only %}</p>
-            </li>
-          {% endfor %}
-        </ul>
-        <a href="{{ path('school.courses', {school: school.slug}) }}" class="mt-2 inline-flex min-h-10 items-center text-sm font-semibold" style="color: var(--sc)">All courses and prices {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}</a>
-      </div>
-    {% endif %}
-  </div>
-</section>
-{% endif %}
-
-{# ---------- photo banner: full-bleed carousel under the hero ---------- #}
-{% if photos is not empty %}
-  {% include 'public/_gallery.twig' with {variant: 'banner'} %}
-{% endif %}
-
-<div class="flex flex-col gap-12 py-12 sm:gap-16 sm:py-16">
-
-{# ---------- numbers ---------- #}
-{% if (settings.show_stats ?? 1) == 1 %}
-  {% include 'public/_stat_strip.twig' %}
-{% endif %}
-
-{# ---------- courses preview ---------- #}
-{% if courses is not empty %}
-<section class="mx-auto w-full max-w-6xl px-4 sm:px-6">
-  <div class="flex flex-wrap items-end justify-between gap-2">
-    <div>
-      <h2 class="text-2xl font-bold text-asphalt-900 sm:text-3xl">Courses and prices</h2>
-      <p class="mt-1 text-asphalt-600">NTSA licence classes, taught per the Fourth Schedule syllabus.</p>
-    </div>
-    <a href="{{ path('school.courses', {school: school.slug}) }}" class="inline-flex items-center gap-1 text-sm font-semibold" style="color: var(--sc)">All courses {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}</a>
-  </div>
-  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-    {% for c in courses|slice(0, 6) %}
-      {% include 'public/_course_card.twig' %}
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-{# ---------- about teaser ---------- #}
-{% if (settings.show_about ?? 1) == 1 %}
-<section class="mx-auto w-full max-w-6xl px-4 sm:px-6">
-  <div class="grid items-center gap-8 rounded-card border border-asphalt-200 bg-white p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr]">
-    <div class="rounded-card p-8 text-white" style="background: linear-gradient(150deg, var(--sc), #111827 150%)">
-      <p class="text-sm font-semibold uppercase tracking-widest text-white/70">Why us</p>
-      <p class="mt-2 text-2xl font-bold leading-snug">Patient instructors, roadworthy cars, honest prices.</p>
-      <a href="{{ path('school.about', {school: school.slug}) }}" class="mt-6 inline-flex min-h-10 items-center gap-1 rounded-lg bg-white/15 px-4 text-sm font-semibold text-white hover:bg-white/25">About the school {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4'} only %}</a>
-    </div>
-    <div>
-      <h2 class="text-2xl font-bold text-asphalt-900">About {{ school.name }}</h2>
-      <div class="mt-3 whitespace-pre-line text-asphalt-600">{{ aboutText }}</div>
-      <ul class="mt-5 grid gap-2 text-sm text-asphalt-700 sm:grid-cols-2">
-        {% for point in ['NTSA-licensed instructors', 'Dual-control training cars', 'Theory and yard before the road', 'Mock test before the real one'] %}
-          <li class="flex items-center gap-2"><span style="color: var(--sc)">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ point }}</li>
+      <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium {{ bold ? 'text-white/85' : 'text-asphalt-700' }}">
+        {% for point in ['NTSA Fourth Schedule syllabus', 'Dual-control cars', canDeposit ? 'M-Pesa deposit' : 'Pay in instalments'] %}
+          <li class="flex items-center gap-1.5"><span class="{{ bold ? 'text-white' : 'text-[var(--sc)]' }}">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ point }}</li>
         {% endfor %}
       </ul>
+    </div>
+
+    {# Right column: the photos when the school has them, else the cheapest courses. #}
+    {% if photos is not empty %}
+      {% include 'public/_gallery.twig' with {shape: 'hero'} %}
+    {% elseif courses is not empty %}
+      <div class="rounded-card border border-asphalt-200 bg-white p-6 text-asphalt-900 shadow-xl sm:p-7">
+        <p class="ps-eyebrow">Popular courses</p>
+        <ul class="mt-3 divide-y divide-asphalt-100">
+          {% for c in courses|slice(0, 4) %}
+            <li>
+              <a href="{{ path(canApply ? 'school.apply' : 'school.contact', {school: school.slug, course: c.id}) }}" class="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-3 hover:bg-asphalt-50">
+                <span class="min-w-0"><span class="block truncate font-medium">{{ c.name }}</span><span class="block text-sm text-asphalt-500">Class {{ c.class_code }}</span></span>
+                <span class="num shrink-0 font-semibold text-[var(--sc-strong)]">{% include 'components/money.twig' with {amount: c.price} only %}</span>
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+        <a href="{{ path('school.courses', {school: school.slug}) }}" class="ps-link mt-2">All courses and prices {% include 'components/icon.twig' with {name: 'arrow-right', class: 'h-4 w-4'} only %}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- numbers: a card that overlaps the bottom edge of the hero ---------- #}
+{% if stats_on %}
+  <div class="relative z-10 mx-auto -mt-12 max-w-5xl px-4 sm:px-6 lg:-mt-14">
+    {% include 'public/_stat_strip.twig' %}
+  </div>
+{% endif %}
+
+{# ---------- courses ---------- #}
+<section class="ps-band-white">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+    {% include 'public/_section_head.twig' with {eyebrow: 'Courses', title: 'Courses and prices', lede: 'NTSA licence classes, taught to the Fourth Schedule syllabus. Prices are for the full course.', link_label: courses|length > 6 ? 'All ' ~ courses|length ~ ' courses' : null, link_href: courses|length > 6 ? path('school.courses', {school: school.slug}) : null} only %}
+    {% if courses is empty %}
+      <div class="mt-8 rounded-card border border-dashed border-asphalt-300 bg-asphalt-50 p-8 text-center">
+        <span class="ps-icon-dot mx-auto">{% include 'components/icon.twig' with {name: 'courses', class: 'h-5 w-5'} only %}</span>
+        <h3 class="mt-3 font-semibold text-asphalt-900">Courses coming soon</h3>
+        <p class="mt-1 text-sm text-asphalt-600">The school is adding its courses. Ask a question and it will call you with prices.</p>
+        <div class="mt-4">{% include 'public/_button.twig' with {label: 'Ask a question', href: path('school.contact', {school: school.slug})} only %}</div>
+      </div>
+    {% else %}
+      <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {% for c in courses|slice(0, 6) %}
+          {% include 'public/_course_card.twig' %}
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{# ---------- how joining works ---------- #}
+<section class="ps-band-soft border-y border-[var(--sc-line)]/40">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+    {% include 'public/_section_head.twig' with {eyebrow: 'Getting started', title: 'How joining works'} only %}
+    <div class="mt-8">{% include 'public/_steps.twig' %}</div>
+  </div>
+</section>
+
+{# ---------- about ---------- #}
+{% if (settings.show_about ?? 1) == 1 %}
+<section class="ps-band-white">
+  <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-2 lg:gap-14">
+    {% set feature = photos|length > 1 ? photos[1] : (photos|first ?: null) %}
+    {% if feature %}
+      <figure class="relative overflow-hidden rounded-card shadow-xl ring-1 ring-black/10">
+        <img src="{{ feature.url }}" alt="{{ feature.caption|default(school.name) }}" class="aspect-[4/3] w-full object-cover" loading="lazy">
+      </figure>
+    {% else %}
+      <div class="ps-hero-bold ps-on-dark rounded-card p-8 shadow-xl sm:p-10">
+        <p class="text-xs font-bold uppercase tracking-[.12em] text-white/70">Why learn with us</p>
+        <p class="mt-3 text-2xl font-bold leading-snug sm:text-3xl">Patient instructors, roadworthy cars, honest prices.</p>
+      </div>
+    {% endif %}
+    <div>
+      <p class="ps-eyebrow">About us</p>
+      <h2 class="mt-1 text-2xl font-bold tracking-tight text-asphalt-900 sm:text-3xl">About {{ school.name }}</h2>
+      <div class="mt-4 line-clamp-6 whitespace-pre-line leading-7 text-asphalt-600">{{ aboutText }}</div>
+      <ul class="mt-6 grid gap-3 text-sm text-asphalt-700 sm:grid-cols-2">
+        {% for point in ['NTSA-licensed instructors', 'Dual-control training cars', 'Theory and yard before the road', 'Mock test before the real one'] %}
+          <li class="flex items-center gap-2"><span class="text-[var(--sc)]">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ point }}</li>
+        {% endfor %}
+      </ul>
+      <div class="mt-7">{% include 'public/_button.twig' with {label: 'More about the school', href: path('school.about', {school: school.slug}), style: 'secondary', trail: 'arrow-right'} only %}</div>
     </div>
   </div>
 </section>
@@ -127,34 +127,26 @@
 
 {# ---------- branches ---------- #}
 {% if (settings.show_branches ?? 1) == 1 and branches is not empty %}
-<section class="mx-auto w-full max-w-6xl px-4 sm:px-6">
-  <h2 class="text-2xl font-bold text-asphalt-900 sm:text-3xl">Find a branch near you</h2>
-  <p class="mt-1 text-asphalt-600">Walk in, call, or message us on WhatsApp.</p>
-  <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-    {% for b in branches %}
-      {% include 'public/_branch_card.twig' %}
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
-{# ---------- requirements ---------- #}
-{% if (settings.show_requirements ?? 1) == 1 %}
-<section class="mx-auto w-full max-w-6xl px-4 sm:px-6">
-  <div class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
-    <h2 class="text-xl font-bold text-asphalt-900">What to bring when you join</h2>
-    {% set items = requirementsText|split('\n') %}
-    <ul class="mt-4 grid gap-2 sm:grid-cols-2">
-      {% for item in items %}
-        {% if item|trim %}<li class="flex items-center gap-2 text-asphalt-700"><span style="color: var(--sc)">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ item|trim }}</li>{% endif %}
+<section class="ps-band-soft border-y border-[var(--sc-line)]/40">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+    {% include 'public/_section_head.twig' with {eyebrow: 'Branches', title: branches|length == 1 ? 'Visit the branch' : 'Find a branch near you', lede: 'Walk in, call, or message us on WhatsApp.'} only %}
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for b in branches %}
+        {% include 'public/_branch_card.twig' %}
       {% endfor %}
-    </ul>
+    </div>
   </div>
 </section>
 {% endif %}
 
-{# ---------- closing CTA ---------- #}
-{% include 'public/_cta_band.twig' %}
+{# ---------- what to bring ---------- #}
+{% if (settings.show_requirements ?? 1) == 1 %}
+<section class="ps-band-white">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+    {% include 'public/_requirements.twig' %}
+  </div>
+</section>
+{% endif %}
 
-</div>
+{% include 'public/_cta_band.twig' %}
 {% endblock %}

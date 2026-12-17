@@ -3,9 +3,9 @@
 {% set nav = 'check' %}
 {% block title %}Check my application · {{ school.name }}{% endblock %}
 {% block page %}
-{% include 'public/_page_hero.twig' with {heading: 'Check my application', lede: 'Enter the phone you applied with. We send a one-time code to keep your details private.'} %}
+{% include 'public/_page_hero.twig' with {crumb: 'Check status', heading: 'Check my application', lede: 'Enter the phone you applied with. We send a one-time code to keep your details private.'} %}
 
-<main class="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+<div class="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
   <section class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
     {% if checked %}
       <h2 class="text-xl font-bold text-asphalt-900">Your applications</h2>
@@ -30,17 +30,17 @@
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         {% include 'components/phone.twig' with {name: 'phone', label: 'Phone used in the application', value: f.phone ?? '', required: true} %}
         {% include 'components/field.twig' with {name: 'application_number', label: 'Application number', value: f.application_number ?? '', placeholder: 'APP000123', hint: 'From the SMS we sent when you applied.'} %}
-        <div class="sm:col-span-2">{% include 'components/button.twig' with {label: 'Send me a code'} only %}</div>
+        <div class="sm:col-span-2"><button type="submit" class="ps-btn ps-btn-primary w-full sm:w-auto">Send me a code</button></div>
       </form>
       {% if codeSent|default(false) or errors.code is defined %}
         <form method="post" action="{{ path('school.check.verify', {school: school.slug}) }}" hx-boost="false" class="mt-4 grid gap-4 rounded-lg border border-asphalt-200 bg-asphalt-50 p-4 sm:grid-cols-2">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <input type="hidden" name="phone" value="{{ f.phone ?? '' }}">
           {% include 'components/field.twig' with {name: 'code', label: 'Code from the SMS', required: true, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 6} %}
-          <div class="self-end">{% include 'components/button.twig' with {label: 'Show my application'} only %}</div>
+          <div class="self-end"><button type="submit" class="ps-btn ps-btn-primary">Show my application</button></div>
         </form>
       {% endif %}
     {% endif %}
   </section>
-</main>
+</div>
 {% endblock %}

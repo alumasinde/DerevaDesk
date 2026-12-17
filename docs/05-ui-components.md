@@ -13,6 +13,7 @@ Every screen is built from a small set of reusable Twig components. Each compone
 | **Feedback** | Toasts, confirm dialogs, badges and a skeleton loader |
 | **Icon** | `components/icon.twig`: line icons on a 24 px grid (shapes follow Lucide, ISC licence), kept in the repo so there is no icon font or CDN |
 | **Stat tile and card** | `stat.twig` takes an `icon` and a `tone`; `card.twig` takes an `icon`, a `count` beside the title and an `actions` block for links on the right |
+| **Public site parts** | The school's public page has its own small set in `resources/views/public/`, styled by the `.ps-*` classes and the school colour `--sc`: `_button.twig` (primary, secondary, light, outline-light), `_section_head.twig`, `_gallery.twig` (the framed carousel), `_course_card.twig`, `_branch_card.twig`, `_stat_strip.twig`, `_steps.twig`, `_requirements.twig`, `_page_hero.twig` and `_cta_band.twig`. See [Look and layout](16-public-school-page.md#look-and-layout). |
 
 Further components the screens will need (Proposed): stat tile (dashboard numbers), money (formatted KES with the overdue colour rule), status badge (lesson, enrolment and payment states), empty state, page header with actions, tabs, and a modal shell.
 

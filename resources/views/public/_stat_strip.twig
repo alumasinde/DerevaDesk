@@ -1,19 +1,20 @@
-{# The numbers strip: learners trained, pass rate, cars, branches. Pass rate
-   only shows once it is on and has 20+ results (docs/16). #}
+{# The numbers strip: learners trained, pass rate, cars, branches. Pass rate only shows once it
+   is on and has 20+ results; pass rate and fleet are plan features (docs/16). #}
 {% set stats = [] %}
 {% if learnerCount > 0 %}{% set stats = stats|merge([{value: learnerCount ~ '+', label: learnerCount == 1 ? 'learner trained' : 'learners trained'}]) %}{% endif %}
 {% if showRate %}{% set stats = stats|merge([{value: passRate.rate ~ '%', label: 'pass rate, last 12 months'}]) %}{% endif %}
-{% if fleetCount %}{% set stats = stats|merge([{value: fleetCount, label: 'training cars on the road'}]) %}{% endif %}
+{% if fleetCount %}{% set stats = stats|merge([{value: fleetCount, label: fleetCount == 1 ? 'training car' : 'training cars'}]) %}{% endif %}
+{% if courses is not empty %}{% set stats = stats|merge([{value: courses|length, label: courses|length == 1 ? 'licence course' : 'licence courses'}]) %}{% endif %}
 {% if branches is not empty %}{% set stats = stats|merge([{value: branches|length, label: branches|length == 1 ? 'branch' : 'branches'}]) %}{% endif %}
+{% set stats = stats|slice(0, 4) %}
 {% if stats is not empty %}
-<section class="mx-auto max-w-6xl px-4 sm:px-6">
-  <dl class="grid grid-cols-2 gap-3 rounded-card border border-asphalt-200 bg-white p-4 sm:grid-cols-{{ stats|length > 4 ? 4 : stats|length }} sm:gap-6 sm:p-6">
+  {% set cols = {1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3', 4: 'sm:grid-cols-4'}[stats|length] %}
+  <dl class="grid grid-cols-2 divide-asphalt-100 rounded-card border border-asphalt-200 bg-white shadow-lg {{ cols }} {{ stats|length == 1 ? 'grid-cols-1' : '' }}">
     {% for s in stats %}
-      <div class="text-center">
-        <dt class="order-2 mt-1 block text-sm text-asphalt-600">{{ s.label }}</dt>
-        <dd class="num text-3xl font-bold" style="color: var(--sc)">{{ s.value }}</dd>
+      <div class="flex flex-col-reverse items-center justify-center gap-1 px-4 py-5 text-center sm:py-6 {{ not loop.first ? 'sm:border-l sm:border-asphalt-100' : '' }} {{ loop.index > 2 ? 'border-t border-asphalt-100 sm:border-t-0' : '' }}">
+        <dt class="text-sm text-asphalt-600">{{ s.label }}</dt>
+        <dd class="num text-3xl font-bold tracking-tight text-[var(--sc-strong)]">{{ s.value }}</dd>
       </div>
     {% endfor %}
   </dl>
-</section>
 {% endif %}

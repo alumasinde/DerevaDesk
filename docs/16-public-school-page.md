@@ -1,6 +1,6 @@
 # Public school page (later phase)
 
-This doc describes the public site each school gets: how one design carries every school's name and brand, what it shows, and how an online application with an M-Pesa deposit turns into an admission. It adds detail to the [Public school page](02-users-roles-portals.md) portal and the [later features](03-features.md#later-features) list. **Built** (migrations 0021, 0022), except where marked Proposed.
+This doc describes the public site each school gets: how one design carries every school's name and brand, what it shows, and how an online application with an M-Pesa deposit turns into an admission. It adds detail to the [Public school page](02-users-roles-portals.md) portal and the [later features](03-features.md#later-features) list. **Built** (migrations 0021 to 0025), except where marked Proposed.
 
 ## One site design, many schools
 
@@ -9,10 +9,24 @@ This doc describes the public site each school gets: how one design carries ever
 - **Template and sections:** under Settings → Public page (`public_page.manage`) the school picks a template (`classic` light or `bold` full-colour hero), writes its own headline and about text, and switches optional sections on and off (numbers strip, about, branches on home, requirements, pass rate, fleet). Turning off About removes the menu link and the page too.
 - **Address:** `/s/{slug}` (for example `/s/rapid-drivers`), as the rest of the docs assume. A subdomain (`{slug}.{APP_DOMAIN}`) or a school's own domain can be added later without changing the site. Path or subdomain is still open in [Risks and open questions](10-risks-and-open-questions.md).
 - **Brand:** the school sets a logo and one primary colour under Settings → Public page (`public_page.manage`), either typed as a hex code or picked from a fixed palette of eight colours. The page uses that colour for buttons, links and headings. When the save happens, the app checks the colour against white at 4.5:1 (white text on it, or it as text on white); too light a colour is refused and the page keeps `brand-600`. No other colour is set by schools, so red and green keep their meaning.
-- **Photos:** the school uploads up to 8 photos (JPG, PNG or WebP, 8 MB each) under Settings → Public page. They are resized to 1600px, re-encoded as JPEG and stored under `storage/uploads/public/{school}/`, never in the webroot, and served through `/s/{slug}/media/{file}` only while the page is published. On the site they form a carousel: the hero's right column on Home, and a band on About.
+- **Photos:** the school uploads up to 8 photos (JPG, PNG or WebP, 8 MB each) under Settings → Public page. They are resized to 1600px, re-encoded as JPEG and stored under `storage/uploads/public/{school}/`, never in the webroot, and served through `/s/{slug}/media/{file}` only while the page is published. On the site they form a carousel inside a framed, rounded card: the hero's right column on Home, beside the headline, and a wide photo band on About. With no photos, Home shows a popular-courses card there instead.
+- **Look and layout:** see [Look and layout](#look-and-layout) below.
 - **Platform credit:** "Runs on {{ app.name }}" in the footer, linking to the public sign-up page. Every school page advertises DerevaDesk.
 - **Content source:** courses, prices, instalment options and branches come from the same tables the office uses (`courses`, `branches`, payment plan rules). A price change in the office shows on the page at once. Only rows the school marks as shown online appear.
 - **Off switch:** the owner can hide the page. A suspended or closed school's page shows a plain "not taking online applications" message, never its data.
+
+## Look and layout
+
+The site is built from shared Twig partials in `resources/views/public/` and the `.ps-*` classes in `resources/css/app.css`. Everything takes the school colour from one CSS variable (`--sc`); lighter and darker shades are mixed from it, so any colour that passes the white-text check works.
+
+- **Bands:** each page is a stack of full-width bands that alternate white and a soft tint of the school colour (`ps-band-white`, `ps-band-soft`), so sections read apart without lines. The closing call to action is a dark band (`ps-band-dark`).
+- **Home, in order:** hero (headline, short line, main button, "See courses and prices", three reassurance points, carousel on the right), numbers strip as a card overlapping the hero's bottom edge, courses, "How joining works" (three steps), about, branches, what to bring, closing call to action.
+- **Carousel:** always inside a rounded card with a fixed shape (4:3, wider on large screens), never edge to edge, so it can't push the layout around. White round arrows, dots you can press, captions under each photo, swipe on phones, arrow keys, and autoplay every 6 seconds that pauses on hover, on focus, in a hidden tab and when the visitor asks for reduced motion. One photo shows no arrows or dots.
+- **Buttons:** one partial (`_button.twig`) with four styles: primary (filled school colour, the one main action on a screen), secondary (white with a border), and light and outline-light for dark bands. Sizes small, medium and large (medium and large are at least 44px tall, small 40px); all have a visible focus ring.
+- **Calls to action follow the plan:** when the school can take online applications, the main button is **Apply now** and the menu shows **Check status**. When it can't (Starter plan, or the school switched applications off), every apply button becomes **Ask about joining** or **Ask about this course**, leading to the enquiry form, and Check status is hidden, so no button leads to a form that isn't there.
+- **Phones:** a bar fixed to the bottom with **Call** and the main action, on every page except apply, contact and check, which have their own form button.
+- **Empty states:** no courses shown online gives a "Courses coming soon" card with a way to ask; no photos gives the courses card in the hero.
+- **Inner pages** (about, courses, apply, contact, check) open with a full-colour title band with a breadcrumb back to Home.
 
 ## What the page shows
 
@@ -77,9 +91,11 @@ Recommended split, set through the feature flags on `plans`:
 | Feature | Starter | Standard | Multi-branch |
 | --- | --- | --- | --- |
 | Public page with courses, branches, requirements, enquiry form | Yes | Yes | Yes |
-| Apply and pay (M-Pesa deposit) | Add-on | Yes | Yes |
+| Apply and pay (online application and M-Pesa deposit) | Add-on (off by default) | Yes | Yes |
 | Pass rate and fleet sections | No | Yes | Yes |
 | Custom domain | No | Add-on | Add-on |
+
+Starter's flags are off on a fresh install and on upgraded installs whose platform staff never edited the Starter plan (migration 0025 fixes an earlier seed that switched them on). Platform staff can switch either flag on for any plan under Platform → Plans.
 
 Why not a separate plug-in product: a page that lives outside the app would have to copy courses, prices and learners and keep them in sync. Keeping it inside the app, behind plan flags, means one source of truth and no sync bugs. It can still be sold and priced as a module.
 

@@ -1,0 +1,15 @@
+{# What to bring when you join: the school's list, one item per line. #}
+<div class="grid gap-8 rounded-card border border-asphalt-200 bg-white p-6 shadow-sm sm:p-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+  <div>
+    <span class="ps-icon-dot">{% include 'components/icon.twig' with {name: 'id', class: 'h-5 w-5'} only %}</span>
+    <h2 class="mt-4 text-2xl font-bold tracking-tight text-asphalt-900">What to bring when you join</h2>
+    <p class="mt-2 text-asphalt-600">Have these ready for your first visit to the branch.</p>
+  </div>
+  <ul class="grid gap-3 sm:grid-cols-2">
+    {% for item in requirementsText|split('\n') %}
+      {% if item|trim %}
+        <li class="flex items-start gap-3 rounded-lg bg-[var(--sc-soft)] px-4 py-3 text-asphalt-800"><span class="mt-0.5 text-[var(--sc)]">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ item|trim }}</li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+</div>

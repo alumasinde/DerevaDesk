@@ -1,19 +1,32 @@
-{# One course card. `c` comes from onlineCourses; links pre-pick the course on the apply page. #}
-<article class="flex flex-col rounded-card border border-asphalt-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+{# One course card. `c` comes from onlineCourses. Apply pre-picks the course; when the school
+   takes no online applications the main button asks about the course instead. #}
+<article class="group flex flex-col rounded-card border border-asphalt-200 bg-white p-6 shadow-sm transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--sc-line)] hover:shadow-lg">
   <div class="flex items-start justify-between gap-3">
-    <h3 class="font-semibold text-asphalt-900">{{ c.name }}</h3>
-    <span class="shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style="background: var(--sc)">{{ c.class_code }}</span>
+    <div class="min-w-0">
+      <h3 class="text-lg font-semibold leading-snug text-asphalt-900">{{ c.name }}</h3>
+      {% if c.weeks or c.lessons %}
+        <p class="mt-0.5 text-sm text-asphalt-500">
+          {%- if c.weeks %}{{ c.weeks }} {{ c.weeks == 1 ? 'week' : 'weeks' }}{% endif %}{% if c.weeks and c.lessons %} · {% endif %}{% if c.lessons %}{{ c.lessons }} {{ c.lessons == 1 ? 'lesson' : 'lessons' }}{% endif -%}
+        </p>
+      {% endif %}
+    </div>
+    <span class="ps-chip shrink-0">Class {{ c.class_code }}</span>
   </div>
-  <p class="num mt-2 text-3xl font-bold text-asphalt-900">{% include 'components/money.twig' with {amount: c.price} only %}</p>
-  {% if c.description %}<p class="mt-1 line-clamp-2 text-sm text-asphalt-600">{{ c.description }}</p>{% endif %}
-  <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-    {% if c.lessons %}<div class="flex justify-between"><dt class="text-asphalt-600">Lessons</dt><dd class="font-medium num">{{ c.lessons }}</dd></div>{% endif %}
-    {% if c.weeks %}<div class="flex justify-between"><dt class="text-asphalt-600">Duration</dt><dd class="font-medium num">{{ c.weeks }} {{ c.weeks == 1 ? 'week' : 'weeks' }}</dd></div>{% endif %}
-    {% if c.theory_hours %}<div class="flex justify-between"><dt class="text-asphalt-600">Theory</dt><dd class="font-medium num">{{ c.theory_hours }} hrs</dd></div>{% endif %}
-    <div class="flex justify-between"><dt class="text-asphalt-600">Deposit</dt><dd class="font-medium">{% if c.deposit %}{% include 'components/money.twig' with {amount: c.deposit} only %}{% else %}On admission{% endif %}</dd></div>
-  </dl>
-  <div class="mt-4 flex gap-2">
-    <a href="{{ path('school.apply', {school: school.slug, course: c.id}) }}" class="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg text-sm font-semibold text-white" style="background: var(--sc)">Apply for this course</a>
-    <a href="{{ path('school.contact', {school: school.slug, course: c.id}) }}" class="inline-flex min-h-10 items-center rounded-lg border border-asphalt-300 px-3 text-sm font-medium text-asphalt-700 hover:bg-asphalt-50">Ask</a>
+  <p class="num mt-5 text-3xl font-bold tracking-tight text-asphalt-900">{% include 'components/money.twig' with {amount: c.price} only %}</p>
+  <p class="mt-1 text-sm text-asphalt-600">
+    {% if c.deposit and c.deposit > 0 %}Deposit <span class="num font-semibold text-asphalt-800">{% include 'components/money.twig' with {amount: c.deposit} only %}</span>, balance in instalments
+    {% else %}Deposit agreed on admission{% endif %}
+  </p>
+  {% if c.description %}<p class="mt-3 line-clamp-3 text-sm leading-6 text-asphalt-600">{{ c.description }}</p>{% endif %}
+  {% if c.theory_hours %}
+    <p class="mt-3 flex items-center gap-2 text-sm text-asphalt-700"><span class="text-[var(--sc)]">{% include 'components/icon.twig' with {name: 'courses', class: 'h-4 w-4'} only %}</span>{{ c.theory_hours }} hours of classroom theory</p>
+  {% endif %}
+  <div class="mt-auto flex gap-2 pt-6">
+    {% if canApply %}
+      <a href="{{ path('school.apply', {school: school.slug, course: c.id}) }}" class="ps-btn ps-btn-primary ps-btn-sm flex-1">Apply for this course</a>
+      <a href="{{ path('school.contact', {school: school.slug, course: c.id}) }}" class="ps-btn ps-btn-secondary ps-btn-sm" aria-label="Ask about {{ c.name }}">Ask</a>
+    {% else %}
+      <a href="{{ path('school.contact', {school: school.slug, course: c.id}) }}" class="ps-btn ps-btn-primary ps-btn-sm flex-1">Ask about this course</a>
+    {% endif %}
   </div>
 </article>

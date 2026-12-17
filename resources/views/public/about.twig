@@ -1,70 +1,69 @@
-{# About: the school's own words, its numbers, requirements and branches. #}
+{# About: the school's own words, its numbers, photos, requirements and branches. #}
 {% extends 'layouts/public.twig' %}
 {% set nav = 'about' %}
 {% block title %}About · {{ school.name }}{% endblock %}
 {% block page %}
-{% include 'public/_page_hero.twig' with {eyebrow: 'About us', heading: school.name, lede: school.ntsa_licence_no ? 'NTSA licence ' ~ school.ntsa_licence_no : null} %}
+{% include 'public/_page_hero.twig' with {heading: 'About ' ~ school.name, crumb: 'About', lede: school.ntsa_licence_no ? 'NTSA-licensed driving school, licence ' ~ school.ntsa_licence_no ~ '.' : 'NTSA-licensed driving school.'} %}
 
-<main class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 sm:gap-16">
-
-  <section class="grid gap-8 lg:grid-cols-[1.3fr_1fr]">
+<section class="ps-band-white">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
     <div>
-      <h2 class="text-2xl font-bold text-asphalt-900">Who we are</h2>
-      <div class="mt-3 whitespace-pre-line text-lg leading-8 text-asphalt-600">{{ aboutText }}</div>
-      <ul class="mt-6 grid gap-2 text-asphalt-700 sm:grid-cols-2">
+      <p class="ps-eyebrow">Who we are</p>
+      <h2 class="mt-1 text-2xl font-bold tracking-tight text-asphalt-900 sm:text-3xl">Careful, confident drivers</h2>
+      <div class="mt-4 whitespace-pre-line text-lg leading-8 text-asphalt-600">{{ aboutText }}</div>
+      <ul class="mt-6 grid gap-3 text-asphalt-700 sm:grid-cols-2">
         {% for point in ['NTSA-licensed instructors', 'Dual-control training cars', 'Theory and yard before the road', 'Mock test before the real one'] %}
-          <li class="flex items-center gap-2"><span style="color: var(--sc)">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ point }}</li>
+          <li class="flex items-center gap-2"><span class="text-[var(--sc)]">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ point }}</li>
         {% endfor %}
       </ul>
     </div>
-    <div class="rounded-card p-8 text-white" style="background: linear-gradient(150deg, var(--sc), #111827 150%)">
-      <p class="text-sm font-semibold uppercase tracking-widest text-white/70">At a glance</p>
-      <dl class="mt-4 space-y-3">
-        {% if learnerCount > 0 %}<div class="flex items-baseline justify-between gap-4"><dt class="text-white/80">Learners trained</dt><dd class="num text-2xl font-bold">{{ learnerCount }}+</dd></div>{% endif %}
-        {% if showRate %}<div class="flex items-baseline justify-between gap-4"><dt class="text-white/80">Pass rate, 12 months</dt><dd class="num text-2xl font-bold">{{ passRate.rate }}%</dd></div>{% endif %}
-        {% if fleetCount %}<div class="flex items-baseline justify-between gap-4"><dt class="text-white/80">Training cars</dt><dd class="num text-2xl font-bold">{{ fleetCount }}</dd></div>{% endif %}
-        <div class="flex items-baseline justify-between gap-4"><dt class="text-white/80">Branches</dt><dd class="num text-2xl font-bold">{{ branches|length }}</dd></div>
-        <div class="flex items-baseline justify-between gap-4"><dt class="text-white/80">Courses</dt><dd class="num text-2xl font-bold">{{ courses|length }}</dd></div>
+    <aside class="ps-hero-bold ps-on-dark self-start rounded-card p-7 shadow-xl sm:p-8">
+      <p class="text-xs font-bold uppercase tracking-[.12em] text-white/70">At a glance</p>
+      <dl class="mt-4 divide-y divide-white/15">
+        {% if learnerCount > 0 %}<div class="flex items-baseline justify-between gap-4 py-3"><dt class="text-white/80">Learners trained</dt><dd class="num text-2xl font-bold">{{ learnerCount }}+</dd></div>{% endif %}
+        {% if showRate %}<div class="flex items-baseline justify-between gap-4 py-3"><dt class="text-white/80">Pass rate, 12 months</dt><dd class="num text-2xl font-bold">{{ passRate.rate }}%</dd></div>{% endif %}
+        {% if fleetCount %}<div class="flex items-baseline justify-between gap-4 py-3"><dt class="text-white/80">Training cars</dt><dd class="num text-2xl font-bold">{{ fleetCount }}</dd></div>{% endif %}
+        <div class="flex items-baseline justify-between gap-4 py-3"><dt class="text-white/80">Branches</dt><dd class="num text-2xl font-bold">{{ branches|length }}</dd></div>
+        <div class="flex items-baseline justify-between gap-4 py-3"><dt class="text-white/80">Courses</dt><dd class="num text-2xl font-bold">{{ courses|length }}</dd></div>
       </dl>
+      <div class="mt-5">
+        {% if canApply %}
+          {% include 'public/_button.twig' with {label: 'Apply now', href: path('school.apply', {school: school.slug}), style: 'light', block: true} only %}
+        {% else %}
+          {% include 'public/_button.twig' with {label: 'Ask about joining', href: path('school.contact', {school: school.slug}), style: 'light', block: true} only %}
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if photos is not empty %}
+<section class="ps-band-soft border-y border-[var(--sc-line)]/40">
+  <div class="mx-auto max-w-5xl px-4 py-14 sm:px-6 sm:py-16">
+    {% include 'public/_section_head.twig' with {eyebrow: 'Photos', title: 'Around the school'} only %}
+    <div class="mt-8">{% include 'public/_gallery.twig' with {shape: 'wide'} %}</div>
+  </div>
+</section>
+{% endif %}
+
+{% if (settings.show_requirements ?? 1) == 1 %}
+<section class="ps-band-white">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">{% include 'public/_requirements.twig' %}</div>
+</section>
+{% endif %}
+
+{% if branches is not empty %}
+<section class="ps-band-soft border-y border-[var(--sc-line)]/40">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+    {% include 'public/_section_head.twig' with {eyebrow: 'Branches', title: branches|length == 1 ? 'Our branch' : 'Our branches'} only %}
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {% for b in branches %}
+        {% include 'public/_branch_card.twig' %}
+      {% endfor %}
     </div>
-  </section>
+  </div>
+</section>
+{% endif %}
 
-  {% if photos is not empty %}
-    <section>
-      <h2 class="text-2xl font-bold text-asphalt-900">Around the school</h2>
-      <div class="mt-6 overflow-hidden rounded-card shadow-xl ring-1 ring-black/10">
-        {% include 'public/_gallery.twig' with {variant: 'banner'} %}
-      </div>
-    </section>
-  {% endif %}
-
-  {% if (settings.show_stats ?? 1) == 1 %}
-    {% include 'public/_stat_strip.twig' %}
-  {% endif %}
-
-  {% if (settings.show_requirements ?? 1) == 1 %}
-    <section class="rounded-card border border-asphalt-200 bg-white p-6 sm:p-8">
-      <h2 class="text-xl font-bold text-asphalt-900">What to bring when you join</h2>
-      {% set items = requirementsText|split('\n') %}
-      <ul class="mt-4 grid gap-2 sm:grid-cols-2">
-        {% for item in items %}
-          {% if item|trim %}<li class="flex items-center gap-2 text-asphalt-700"><span style="color: var(--sc)">{% include 'components/icon.twig' with {name: 'check', class: 'h-4 w-4'} only %}</span>{{ item|trim }}</li>{% endif %}
-        {% endfor %}
-      </ul>
-    </section>
-  {% endif %}
-
-  {% if branches is not empty %}
-    <section>
-      <h2 class="text-2xl font-bold text-asphalt-900">Our branches</h2>
-      <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {% for b in branches %}
-          {% include 'public/_branch_card.twig' %}
-        {% endfor %}
-      </div>
-    </section>
-  {% endif %}
-
-  {% include 'public/_cta_band.twig' %}
-</main>
+{% include 'public/_cta_band.twig' %}
 {% endblock %}

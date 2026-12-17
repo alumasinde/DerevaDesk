@@ -1,11 +1,21 @@
-{# The closing call-to-action band. #}
-<section class="mx-auto max-w-6xl px-4 sm:px-6">
-  <div class="rounded-card px-6 py-10 text-center text-white sm:px-10 sm:py-14" style="background: linear-gradient(150deg, var(--sc), #111827 140%)">
-    <h2 class="text-2xl font-bold sm:text-3xl">Ready to start driving?</h2>
-    <p class="mx-auto mt-2 max-w-xl text-white/85">Apply online in two minutes{% if canDeposit %} and pay your deposit by M-Pesa{% endif %}. The school confirms your place and calls you to schedule lessons.</p>
-    <div class="mt-6 flex flex-wrap justify-center gap-3">
-      <a href="{{ path('school.apply', {school: school.slug}) }}" class="inline-flex min-h-11 items-center rounded-lg bg-white px-6 font-semibold shadow-sm transition-transform hover:-translate-y-0.5" style="color: var(--sc)">Apply now</a>
-      <a href="{{ path('school.contact', {school: school.slug}) }}" class="inline-flex min-h-11 items-center rounded-lg border border-white/40 px-6 font-semibold text-white hover:bg-white/10">Ask a question</a>
+{# The closing call to action: a full-width dark band, school colour glow. #}
+<section class="ps-band-dark ps-on-dark">
+  <div class="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-14 sm:px-6 sm:py-16 lg:flex-row lg:items-center lg:justify-between">
+    <div class="max-w-2xl">
+      <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Ready to start driving?</h2>
+      <p class="mt-2 text-white/80">
+        {% if canApply %}Apply online in two minutes{% if canDeposit %} and pay your deposit by M-Pesa{% endif %}. The school confirms your place and calls you to book lessons.
+        {% else %}Leave your number and the school calls you back to sign you up and book your lessons.{% endif %}
+      </p>
+    </div>
+    <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+      {% if canApply %}
+        {% include 'public/_button.twig' with {label: 'Apply now', href: path('school.apply', {school: school.slug}), style: 'light', size: 'lg'} only %}
+        {% include 'public/_button.twig' with {label: 'Ask a question', href: path('school.contact', {school: school.slug}), style: 'outline-light', size: 'lg'} only %}
+      {% else %}
+        {% include 'public/_button.twig' with {label: 'Ask about joining', href: path('school.contact', {school: school.slug}), style: 'light', size: 'lg'} only %}
+        {% if school.phone %}{% include 'public/_button.twig' with {label: 'Call ' ~ school.phone|phone, href: 'tel:' ~ school.phone|replace({' ': ''}), style: 'outline-light', size: 'lg', icon: 'phone'} only %}{% endif %}
+      {% endif %}
     </div>
   </div>
 </section>

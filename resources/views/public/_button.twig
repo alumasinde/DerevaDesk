@@ -1,0 +1,18 @@
+{#
+  Public site button (a link). Options:
+    label    text (required)
+    href     where it goes (required)
+    style    primary | secondary | light | outline-light   (default primary)
+             light and outline-light are for dark or school-colour bands
+    size     sm | md | lg                                   (default md)
+    icon     a components/icon.twig name shown before the label
+    trail    a components/icon.twig name shown after the label
+    block    full width (bool)
+    external opens in a new tab (bool)
+  Colours come from the school colour on --sc (.ps-btn-* in resources/css/app.css).
+#}
+<a href="{{ href }}" class="ps-btn ps-btn-{{ style|default('primary') }}{{ size|default('md') != 'md' ? ' ps-btn-' ~ size : '' }}{{ block|default(false) ? ' ps-btn-block' : '' }}"{% if external|default(false) %} target="_blank" rel="noopener"{% endif %}>
+  {%- if icon is defined and icon %}{% include 'components/icon.twig' with {name: icon, class: 'h-[1.125rem] w-[1.125rem]'} only %}{% endif -%}
+  <span>{{ label }}</span>
+  {%- if trail is defined and trail %}{% include 'components/icon.twig' with {name: trail, class: 'h-4 w-4'} only %}{% endif -%}
+</a>
