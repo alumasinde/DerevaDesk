@@ -59,7 +59,7 @@ final class MpesaAndSmsUnitTest extends TestCase
     {
         $e = new Encrypter(self::KEY);
         $stored = $e->encrypt('fake-passkey');
-        self::assertStringStartsWith('v1:', $stored);
+        self::assertStringStartsWith(function_exists('sodium_crypto_secretbox') ? 'v1:' : 'v2:', $stored);
         self::assertStringNotContainsString('fake-passkey', $stored);
         self::assertNotSame($stored, $e->encrypt('fake-passkey'), 'Each encryption uses a fresh nonce.');
         self::assertSame('fake-passkey', $e->decrypt($stored));
