@@ -316,6 +316,83 @@ final class BillingTest extends LessonsTestCase
         self::assertSame([self::day($later, 1)], array_column($periods, 'period_start'));
     }
 
+    /** @return list<array<string, mixed>> */
+    private function invoices(): array
+    {
+        return $this->db->all(
+            'SELECT i.*, st.code AS status_code FROM invoices i JOIN invoice_statuses st ON st.id = i.invoice_status_id WHERE i.school_id = ? ORDER BY i.period_start, i.id',
+            [$this->school['school_id']],
+        );
+    }
+
+    private function accountCredit(): string
+    {
+        return (string) $this->db->value('SELECT COALESCE(SUM(amount), 0) FROM account_credit_entries WHERE school_id = ?', [$this->school['school_id']]);
+    }
+
+    public function testAnOverpaymentIsCarriedForwardToTheNextInvoices(): void
+    {
+        $first = $this->issueFirstInvoice();
+        self::assertSame('2000.00', $first['total']);
+        $this->hook('/hooks/platform/' . self::TOKEN . '/c2b/confirm', self::c2b('TST0BILL31', '5000.00', (string) $first['invoice_no']));
+        self::assertSame('paid', $this->onlyInvoice()['status_code']);
+        self::assertSame('3000.00', $this->accountCredit(), 'the 3,000 over the bill is the school\'s credit');
+        self::assertSame('5000.00', $this->onlyInvoice()['amount_paid'], 'the invoice keeps the money that came in');
+
+        $this->signIn($this->school['owner_id']);
+        $page = $this->get($this->base . '/subscription');
+        $this->assertStatus(200, $page);
+        self::assertStringContainsString('Paid ahead', $page->body);
+
+        // The next month is fully paid from credit as it is issued, and the cover moves on.
+        self::assertSame(1, $this->billing()->issueDue(self::day((string) $first['period_end'], -7)));
+        $second = $this->invoices()[1];
+        self::assertSame('paid', $second['status_code']);
+        self::assertSame('0.00', $second['total']);
+        self::assertSame('1000.00', $this->accountCredit());
+        self::assertSame($second['period_end'], $this->schoolRow()['paid_until']);
+        $line = $this->db->one("SELECT l.amount FROM invoice_lines l JOIN invoice_line_types t ON t.id = l.invoice_line_type_id WHERE l.invoice_id = ? AND t.code = 'account_credit'", [$second['id']]);
+        self::assertSame('-2000.00', $line['amount'] ?? null);
+
+        // The month after takes the last 1,000 and asks for the rest.
+        self::assertSame(1, $this->billing()->issueDue(self::day((string) $second['period_end'], -7)));
+        $third = $this->invoices()[2];
+        self::assertSame('open', $third['status_code']);
+        self::assertSame('1000.00', $third['total']);
+        self::assertSame('0.00', $this->accountCredit());
+
+        // Voiding it gives the credit back for the invoice that replaces it.
+        self::assertSame(1, $this->billing()->voidUncoveredPeriods((int) $this->school['school_id'], (string) $third['period_start'], 'Fake test void', null));
+        self::assertSame('1000.00', $this->accountCredit());
+
+        $staff = $this->container()->get(\App\Services\PlatformService::class)->createStaff([
+            'first_name' => 'Fake', 'last_name' => 'Staff', 'phone' => $this->uniquePhone(),
+            'password' => self::PASSWORD, 'role' => 'platform_admin', 'temporary' => false,
+        ]);
+        $this->signIn($staff);
+        $platform = $this->get('/platform/schools/' . $this->school['school_id']);
+        $this->assertStatus(200, $platform);
+        self::assertStringContainsString('Paid ahead', $platform->body);
+        self::assertStringContainsString('Paid more than invoice ' . $first['invoice_no'], $platform->body);
+    }
+
+    public function testAnOverpaymentSettlesAnotherBillThatIsAlreadyOut(): void
+    {
+        $first = $this->issueFirstInvoice();
+        // A second open bill (staff issued the next month early) and one payment for both.
+        $this->db->run('UPDATE schools SET paid_until = ? WHERE id = ?', [$first['period_end'], $this->school['school_id']]);
+        self::assertSame(1, $this->billing()->issueDue(self::day((string) $first['period_end'], -7)));
+        $this->db->run('UPDATE schools SET paid_until = NULL WHERE id = ?', [$this->school['school_id']]);
+        [$a, $b] = $this->invoices();
+        self::assertSame(['open', 'open'], [$a['status_code'], $b['status_code']]);
+
+        $this->hook('/hooks/platform/' . self::TOKEN . '/c2b/confirm', self::c2b('TST0BILL32', '4500.00', (string) $a['invoice_no']));
+        [$a, $b] = $this->invoices();
+        self::assertSame(['paid', 'paid'], [$a['status_code'], $b['status_code']], 'the extra 2,000 paid the second bill');
+        self::assertSame('500.00', $this->accountCredit());
+        self::assertSame($b['period_end'], $this->schoolRow()['paid_until']);
+    }
+
     public function testTheBillingJobRunsEveryStep(): void
     {
         $summary = $this->container()->get(BillingJob::class)->run();

@@ -19,6 +19,9 @@
   {% endif %}
   {% include 'components/stat.twig' with {label: 'Branches and cars', value: usage.branches ~ ' · ' ~ usage.vehicles, hint: 'You pay ' ~ account.price_per_branch|money ~ ' a month for each branch.'} only %}
   {% include 'components/stat.twig' with {label: 'SMS credit', value: credit|money, hint: 'Taken off the SMS line of your next invoice.'} only %}
+  {% if accountCredit > 0 %}
+    {% include 'components/stat.twig' with {label: 'Paid ahead', value: accountCredit|money, hint: 'You paid more than a bill. It comes off your next invoice.'} only %}
+  {% endif %}
 </div>
 
 <section class="mb-8">

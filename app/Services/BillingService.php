@@ -174,7 +174,9 @@ final class BillingService
             $smsCharge = (int) round($smsCost * (100 + $margin) / 100);
             $credit = max(0, (int) Money::toCents($this->invoices->creditBalanceAcrossSchools($schoolId)));
             $creditUsed = min($credit, $smsCharge);
-            $total = $subscription + $smsCharge - $creditUsed;
+            $accountCredit = max(0, (int) Money::toCents($this->invoices->accountCreditBalanceAcrossSchools($schoolId)));
+            $accountUsed = min($accountCredit, $subscription + $smsCharge - $creditUsed);
+            $total = $subscription + $smsCharge - $creditUsed - $accountUsed;
 
             $today = $this->today();
             $periodEnd = self::periodEnd($periodStart);
@@ -209,6 +211,9 @@ final class BillingService
                     'school_id' => $schoolId, 'amount' => Money::toDecimal(-$creditUsed),
                     'reason' => 'Used on invoice ' . $number, 'invoice_id' => $id, 'created_by_user_id' => $userId,
                 ]);
+            }
+            if ($accountUsed > 0) {
+                $this->useAccountCredit($id, $schoolId, $number, $accountUsed, $userId);
             }
             $this->audit->record('issue', 'invoice', $id, ['invoice_no' => $number, 'total' => Money::toDecimal($total), 'period_start' => $periodStart], $schoolId, $userId);
 
@@ -268,17 +273,34 @@ final class BillingService
                 'paid_at' => $paidAt ?? gmdate('Y-m-d H:i:s'),
                 'recorded_by_user_id' => $userId,
             ]);
-            $paid = (int) Money::toCents($invoice['amount_paid']) + $cents;
+            $schoolId = (int) $invoice['school_id'];
+            $before = (int) Money::toCents($invoice['amount_paid']);
+            $total = (int) Money::toCents($invoice['total']);
+            $paid = $before + $cents;
             $values = ['amount_paid' => Money::toDecimal($paid)];
-            if ($invoice['status_code'] === 'open' && $paid >= (int) Money::toCents($invoice['total'])) {
+            if ($invoice['status_code'] === 'open' && $paid >= $total) {
                 $values += ['invoice_status_id' => $this->lookups->idFor('invoice_statuses', 'paid'), 'paid_at' => gmdate('Y-m-d H:i:s')];
             }
+            // Money beyond what the invoice still owed is the school's, kept as credit
+            // for its next invoices (docs/14#overpayments).
+            $extra = $paid - max($before, $total);
+            $extra = min($cents, max(0, $extra));
             $this->invoices->updateAcrossSchools($invoiceId, $values);
             $this->audit->record('record_payment', 'invoice', $invoiceId, [
                 'amount' => Money::toDecimal($cents), 'method' => $method, 'receipt' => $receipt, 'payment_id' => $paymentId,
-            ], (int) $invoice['school_id'], $userId);
+            ] + ($extra > 0 ? ['to_credit' => Money::toDecimal($extra)] : []), $schoolId, $userId);
+            if ($extra > 0) {
+                $this->invoices->addAccountCredit([
+                    'school_id' => $schoolId, 'amount' => Money::toDecimal($extra),
+                    'reason' => 'Paid more than invoice ' . $invoice['invoice_no'], 'invoice_id' => $invoiceId,
+                    'invoice_payment_id' => $paymentId, 'created_by_user_id' => $userId,
+                ]);
+            }
             if (isset($values['paid_at'])) {
-                $this->markCovered((int) $invoice['school_id'], (string) $invoice['period_end']);
+                $this->markCovered($schoolId, (string) $invoice['period_end']);
+            }
+            if ($extra > 0) {
+                $this->applyAccountCredit($schoolId, $userId);
             }
             return $paymentId;
         });
@@ -365,6 +387,12 @@ final class BillingService
                     'reason' => 'Returned from void invoice ' . $invoice['invoice_no'], 'invoice_id' => $invoiceId, 'created_by_user_id' => $userId,
                 ]);
             }
+            if ($line['type_code'] === 'account_credit') {
+                $this->invoices->addAccountCredit([
+                    'school_id' => (int) $invoice['school_id'], 'amount' => Money::toDecimal(-(int) Money::toCents($line['amount'])),
+                    'reason' => 'Returned from void invoice ' . $invoice['invoice_no'], 'invoice_id' => $invoiceId, 'created_by_user_id' => $userId,
+                ]);
+            }
         }
         $this->audit->record('void', 'invoice', $invoiceId, ['invoice_no' => $invoice['invoice_no'], 'reason' => $reason], (int) $invoice['school_id'], $userId);
     }
@@ -417,6 +445,49 @@ final class BillingService
                 $this->reactivate($schoolId, null, 'paid');
             }
         }
+    }
+
+    // ---- Credit from overpayments ---------------------------------------------------------
+
+    /**
+     * Takes the school's credit off its open invoices, oldest first, so money paid ahead
+     * settles a bill that is already out. What is left waits for the next invoice.
+     */
+    private function applyAccountCredit(int $schoolId, ?int $userId): void
+    {
+        $credit = (int) Money::toCents($this->invoices->accountCreditBalanceAcrossSchools($schoolId));
+        foreach ($this->invoices->openForSchoolAcrossSchools($schoolId) as $open) {
+            if ($credit <= 0) {
+                return;
+            }
+            $owed = $this->balanceCents($open);
+            if ($owed <= 0) {
+                continue;
+            }
+            $use = min($credit, $owed);
+            $credit -= $use;
+            $total = (int) Money::toCents($open['total']) - $use;
+            $values = ['total' => Money::toDecimal($total)];
+            if ((int) Money::toCents($open['amount_paid']) >= $total) {
+                $values += ['invoice_status_id' => $this->lookups->idFor('invoice_statuses', 'paid'), 'paid_at' => gmdate('Y-m-d H:i:s')];
+            }
+            $this->invoices->updateAcrossSchools((int) $open['id'], $values);
+            $this->useAccountCredit((int) $open['id'], $schoolId, (string) $open['invoice_no'], $use, $userId);
+            if (isset($values['paid_at'])) {
+                $this->markCovered($schoolId, (string) $open['period_end']);
+            }
+        }
+    }
+
+    /** A credit line on the invoice and the matching take from the school's credit. */
+    private function useAccountCredit(int $invoiceId, int $schoolId, string $invoiceNo, int $cents, ?int $userId): void
+    {
+        $this->line($invoiceId, 'account_credit', 'Credit from an earlier overpayment', '1', Money::toDecimal(-$cents), -$cents);
+        $this->invoices->addAccountCredit([
+            'school_id' => $schoolId, 'amount' => Money::toDecimal(-$cents),
+            'reason' => 'Used on invoice ' . $invoiceNo, 'invoice_id' => $invoiceId, 'created_by_user_id' => $userId,
+        ]);
+        $this->audit->record('use_credit', 'invoice', $invoiceId, ['invoice_no' => $invoiceNo, 'amount' => Money::toDecimal($cents)], $schoolId, $userId);
     }
 
     // ---- SMS credit ------------------------------------------------------------------------

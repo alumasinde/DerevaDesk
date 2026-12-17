@@ -206,6 +206,30 @@ final class InvoiceRepository extends TenantRepository
         return $this->insert('sms_credit_entries', $values);
     }
 
+    /** Credit from overpayments (account_credit_entries), in shillings. */
+    public function accountCreditBalanceAcrossSchools(int $schoolId): string
+    {
+        return (string) ($this->db->value('SELECT COALESCE(SUM(amount), 0) FROM account_credit_entries WHERE school_id = ?', [$schoolId]) ?? '0');
+    }
+
+    /** @param array<string, mixed> $values */
+    public function addAccountCredit(array $values): int
+    {
+        return $this->insert('account_credit_entries', $values);
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function accountCreditEntriesAcrossSchools(int $schoolId, int $limit = 50): array
+    {
+        return $this->db->all(
+            'SELECT c.*, i.invoice_no
+               FROM account_credit_entries c
+               LEFT JOIN invoices i ON i.id = c.invoice_id
+              WHERE c.school_id = ? ORDER BY c.created_at DESC, c.id DESC LIMIT ' . max(1, $limit),
+            [$schoolId],
+        );
+    }
+
     /** @return list<array<string, mixed>> */
     public function creditEntriesAcrossSchools(int $schoolId, int $limit = 50): array
     {

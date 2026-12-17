@@ -34,6 +34,9 @@
   {% if can('platform.invoices.view') or can('platform.sms_credit.view') %}
     {% include 'components/stat.twig' with {label: 'SMS credit', value: credit|money} only %}
   {% endif %}
+  {% if accountCredit > 0 %}
+    {% include 'components/stat.twig' with {label: 'Paid ahead', value: accountCredit|money, hint: 'From overpayments; comes off the next invoice.'} only %}
+  {% endif %}
 </div>
 
 <section class="mb-8 grid gap-1 text-sm">
@@ -110,6 +113,16 @@
       {% include 'components/field.twig' with {name: 'suspend_reason', label: 'Reason the owner will see', required: true, maxlength: 255, value: old.suspend_reason ?? '', errors: errs} only %}
       <div>{% include 'components/button.twig' with {label: 'Suspend school', style: 'danger'} only %}</div>
     </form>
+  </section>
+  {% endif %}
+
+  {% if accountCreditEntries is not empty %}
+  <section>
+    <h2 class="mb-2 font-semibold">Paid ahead</h2>
+    <p class="mb-2 text-sm text-asphalt-600">Money paid beyond a bill, taken off the next invoices.</p>
+    <ul class="grid gap-1 text-sm">
+      {% for c in accountCreditEntries %}<li><span class="num">{{ c.amount|money }}</span> · {{ c.reason }} · {{ c.created_at|local_date }}</li>{% endfor %}
+    </ul>
   </section>
   {% endif %}
 

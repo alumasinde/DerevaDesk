@@ -21,7 +21,8 @@ This doc sets the rules for plans, free trials, subscription invoices, paying th
 - An invoice charges:
   - the plan price for every live branch (at least one);
   - SMS sent since the last invoice at the provider's cost plus `BILLING_SMS_MARGIN_PERCENT` (20%), leaving out billing messages from the platform itself;
-  - less any **SMS credit** the school has, taken off the SMS line only.
+  - less any **SMS credit** the school has, taken off the SMS line only;
+  - less any **credit from an overpayment**, taken off the whole invoice (see [Overpayments](#overpayments)).
 - The invoice number (`INV000123`, prefix `BILLING_INVOICE_PREFIX`) is also the M-Pesa account number. An invoice that comes to nothing is marked paid at once.
 - The invoice is due on the first day of its period (or the day it is issued, if later). The school gets an SMS when it is issued and once more on the due day, sent to the school phone (the owner's phone when the school has none).
 
@@ -33,8 +34,15 @@ Schools pay to the platform's own M-Pesa shortcode, set in `.env` (`PLATFORM_MPE
 - **Paybill:** pay to the Paybill number with the invoice number as the account. The school's address (its slug) also works as the account and pays its oldest open invoice.
 - **Till:** with `PLATFORM_MPESA_SHORTCODE_TYPE=till`, a Till payment can't carry an account, so platform staff place it from the review list.
 - Callbacks for the platform shortcode go to `/hooks/platform/{PLATFORM_MPESA_CALLBACK_TOKEN}/…`, are saved raw (`billing_callbacks`), and the `billing_matcher` job places them every minute. A receipt counts once. What can't be placed waits on the platform's payments review list, where staff with `platform.payments.match` place it on an invoice or set it aside with a note.
-- Platform staff can record money that came another way (cash, bank, M-Pesa by hand) with `platform.invoices.record_payment`, and void an open invoice nothing was paid on with `platform.invoices.void` (any SMS credit it used goes back).
+- Platform staff can record money that came another way (cash, bank, M-Pesa by hand) with `platform.invoices.record_payment`, and void an open invoice nothing was paid on with `platform.invoices.void` (any SMS credit or overpayment credit it used goes back).
 - A full payment marks the invoice paid, moves the school's `paid_until` to the end of the period and turns a trial school active.
+
+### Overpayments
+
+- Money paid beyond what an invoice still owes is the school's credit (`account_credit_entries`), recorded with the payment that brought it. The invoice keeps the full amount received.
+- The credit first settles the school's other open invoices, oldest first, then comes off each new invoice as it is issued, on a **Credit from an earlier overpayment** line. An invoice the credit covers in full is marked paid at once and moves the cover on.
+- Voiding an invoice gives back the credit it used. The owner sees the balance as **Paid ahead** on Subscription, and platform staff see it and its history on the school's page.
+- An STK prompt asks for the exact balance, so only Paybill, Till and payments staff record can overpay. A payment for an invoice that is already paid goes to the school's oldest open invoice; with none open it waits on the review list.
 
 ## Suspension when unpaid
 

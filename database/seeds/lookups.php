@@ -122,6 +122,7 @@ return [
         ['change_plan', 'Plan changed'],
         ['extend_trial', 'Trial extended'],
         ['adjust_credit', 'SMS credit adjusted'],
+        ['use_credit', 'Credit from overpayment used'],
         ['impersonate_start', 'Support view opened'],
         ['impersonate_end', 'Support view closed'],
         ['add_note', 'Support note added'],
@@ -212,6 +213,7 @@ return [
         ['sms', 'SMS'],
         ['sms_credit', 'SMS credit'],
         ['adjustment', 'Adjustment'],
+        ['account_credit', 'Credit from overpayment'],
     ],
     'status_components' => [
         ['app', 'App', 'Logging in, pages and background jobs.'],

@@ -230,6 +230,8 @@ final class PlatformSchoolController
             'open' => $this->auth->can('platform.invoices.view') ? $this->invoices->openForSchoolAcrossSchools($id) : [],
             'recent' => $this->auth->can('platform.invoices.view') ? $this->invoices->listAcrossSchools(['school' => $id], 1) : null,
             'credit' => $canBilling ? $this->invoices->creditBalanceAcrossSchools($id) : '0',
+            'accountCredit' => $this->auth->can('platform.invoices.view') ? $this->invoices->accountCreditBalanceAcrossSchools($id) : '0',
+            'accountCreditEntries' => $this->auth->can('platform.invoices.view') ? $this->invoices->accountCreditEntriesAcrossSchools($id, 10) : [],
             'creditEntries' => $this->auth->can('platform.sms_credit.view') ? $this->invoices->creditEntriesAcrossSchools($id, 10) : [],
             'notes' => $this->auth->can('platform.support.view') ? $this->platform->notes($id) : [],
             'plans' => array_map(static fn (array $p): array => $p + ['misfit' => PlanService::misfit($p, $usage)], $this->planService->choices()),

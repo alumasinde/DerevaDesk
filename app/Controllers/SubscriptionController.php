@@ -120,6 +120,7 @@ final class SubscriptionController
             'plans' => $plans,
             'usage' => $usage,
             'credit' => $this->invoices->creditBalanceAcrossSchools($this->schoolId()),
+            'accountCredit' => $this->invoices->accountCreditBalanceAcrossSchools($this->schoolId()),
             'payTo' => $this->platformMpesa->payTo(),
             'graceDays' => $this->billing->graceDays(),
             'nav' => 'subscription',
