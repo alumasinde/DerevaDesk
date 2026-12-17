@@ -399,6 +399,19 @@
       if (!d.contains(e.target)) d.removeAttribute('open');
     });
   });
+
+  // Side menu groups: remember which ones are collapsed in the dd_navgroups cookie,
+  // which the server reads to draw the next page the same way (like dd_nav).
+  document.addEventListener('toggle', function (e) {
+    var d = e.target;
+    if (!(d instanceof HTMLDetailsElement) || !d.hasAttribute('data-nav-group')) return;
+    var closed = [];
+    document.querySelectorAll('details[data-nav-group]').forEach(function (g) {
+      if (!g.open) closed.push(g.getAttribute('data-nav-group'));
+    });
+    document.cookie = 'dd_navgroups=' + closed.join(',') + '; path=/; max-age=31536000; samesite=lax' +
+      (location.protocol === 'https:' ? '; secure' : '');
+  }, true);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (drawerOpen()) { setDrawer(false, true); return; }

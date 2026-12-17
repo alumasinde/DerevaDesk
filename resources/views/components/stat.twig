@@ -1,4 +1,5 @@
-{# Dashboard number tile. Options: label, value, hint, tone (default|danger|success|warning), icon (a components/icon.twig name). #}
+{# Dashboard number tile. Options: label, value, hint, tone (default|danger|success|warning), icon (a components/icon.twig name),
+   delta (percent change; + green up, - red down). #}
 {% set tone = tone|default('default') %}
 {% set chips = {
   default: 'bg-brand-50 text-brand-700',
@@ -10,9 +11,16 @@
   {% if icon is defined and icon %}
     <span class="hidden h-10 w-10 shrink-0 sm:flex items-center justify-center rounded-lg {{ chips[tone] ?? chips.default }}">{% include 'components/icon.twig' with {name: icon} only %}</span>
   {% endif %}
-  <div class="min-w-0">
-    <p class="text-xs text-asphalt-600 sm:text-sm">{{ label }}</p>
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center gap-2">
+      <p class="min-w-0 truncate text-xs text-asphalt-600 sm:text-sm">{{ label }}</p>
+      {% if delta is defined and delta is not null %}
+        <span class="num inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold {{ delta >= 0 ? 'bg-success-100 text-success-700' : 'bg-danger-100 text-danger-700' }}" title="vs last month">
+          {% include 'components/icon.twig' with {name: 'trend', class: 'h-3 w-3' ~ (delta < 0 ? ' rotate-180' : '')} only %}{{ delta > 0 ? '+' : '' }}{{ delta }}%
+        </span>
+      {% endif %}
+    </div>
     <p class="num mt-0.5 truncate text-lg font-semibold sm:text-2xl {{ tone == 'danger' ? 'text-danger-700' : (tone == 'success' ? 'text-success-700' : 'text-asphalt-900') }}">{{ value }}</p>
-    {% if hint is defined and hint %}<p class="mt-0.5 text-xs text-asphalt-500">{{ hint }}</p>{% endif %}
+    {% if hint is defined and hint %}<p class="mt-0.5 truncate text-xs text-asphalt-500">{{ hint }}</p>{% endif %}
   </div>
 </div>

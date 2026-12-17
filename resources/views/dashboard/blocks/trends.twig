@@ -3,41 +3,43 @@
     {% if data.trend is not empty %}
       <div class="grid gap-6 lg:grid-cols-2">
         <figure>
-          <figcaption class="mb-2 text-sm font-medium text-asphalt-700">Collected per week</figcaption>
-          <div class="flex h-32 items-end gap-1" role="img" aria-label="Collections per week, oldest first">
+          <figcaption class="mb-2 flex items-baseline justify-between text-sm"><span class="font-medium text-asphalt-700">Collected per week</span><span class="num text-xs text-asphalt-500">This week {{ (data.trend|last).collected|money }}</span></figcaption>
+          <div class="group flex h-36 items-end gap-1 rounded-lg border-b border-asphalt-200 bg-gradient-to-t from-asphalt-50 to-transparent px-1 pb-0 pt-2" role="img" aria-label="Collections per week, oldest first">
             {% for w in data.trend %}
               {% set h = data.max_cents > 0 ? (w.cents > 0 ? (w.cents * 100 / data.max_cents)|round : 0) : 0 %}
               <div class="flex h-full flex-1 flex-col justify-end" title="Week of {{ w.label }}: {{ w.collected|money }}">
-                <div class="rounded-t bg-brand-600" style="height: {{ max(h, w.cents > 0 ? 2 : 0) }}%"></div>
+                <div class="rounded-t transition-all duration-150 {{ loop.last ? 'bg-lane-400 hover:bg-lane-500' : 'bg-brand-500/70 hover:bg-brand-600' }}" style="height: {{ max(h, w.cents > 0 ? 3 : 0) }}%"></div>
               </div>
             {% endfor %}
           </div>
           <div class="mt-1 flex justify-between text-xs text-asphalt-500"><span>{{ (data.trend|first).label }}</span><span>{{ (data.trend|last).label }}</span></div>
-          <p class="mt-1 text-sm text-asphalt-600">This week {{ (data.trend|last).collected|money }}</p>
         </figure>
         <figure>
-          <figcaption class="mb-2 text-sm font-medium text-asphalt-700">New enrolments per week</figcaption>
-          <div class="flex h-32 items-end gap-1" role="img" aria-label="New enrolments per week, oldest first">
+          <figcaption class="mb-2 flex items-baseline justify-between text-sm"><span class="font-medium text-asphalt-700">New enrolments per week</span><span class="num text-xs text-asphalt-500">This week {{ (data.trend|last).enrolments }}</span></figcaption>
+          <div class="flex h-36 items-end gap-1 rounded-lg border-b border-asphalt-200 bg-gradient-to-t from-asphalt-50 to-transparent px-1 pb-0 pt-2" role="img" aria-label="New enrolments per week, oldest first">
             {% for w in data.trend %}
               {% set h = data.max_enrolments > 0 ? (w.enrolments * 100 / data.max_enrolments)|round : 0 %}
               <div class="flex h-full flex-1 flex-col justify-end" title="Week of {{ w.label }}: {{ w.enrolments }}">
-                <div class="rounded-t bg-lane-400" style="height: {{ max(h, w.enrolments > 0 ? 2 : 0) }}%"></div>
+                <div class="rounded-t transition-all duration-150 {{ loop.last ? 'bg-lane-400 hover:bg-lane-500' : 'bg-brand-400/50 hover:bg-brand-500' }}" style="height: {{ max(h, w.enrolments > 0 ? 3 : 0) }}%"></div>
               </div>
             {% endfor %}
           </div>
           <div class="mt-1 flex justify-between text-xs text-asphalt-500"><span>{{ (data.trend|first).label }}</span><span>{{ (data.trend|last).label }}</span></div>
-          <p class="mt-1 text-sm text-asphalt-600">This week {{ (data.trend|last).enrolments }}</p>
         </figure>
       </div>
     {% endif %}
     {% if data.pass_rates is not null %}
-      <h3 class="mt-4 mb-2 text-sm font-medium text-asphalt-700">Pass rate by instructor</h3>
+      <h3 class="mt-5 mb-2 text-sm font-medium text-asphalt-700">Pass rate by instructor</h3>
       {% if data.pass_rates is empty %}
         <p class="text-sm text-asphalt-600">Shows once test results are recorded.</p>
       {% else %}
-        <ul class="divide-y divide-asphalt-200 text-sm">
+        <ul class="grid gap-2.5 text-sm">
           {% for row in data.pass_rates %}
-            <li class="flex justify-between py-1.5"><span>{{ row|person_name }}</span><span class="num">{{ row.rate }}% <span class="text-asphalt-500">({{ row.passed }} of {{ row.total }})</span></span></li>
+            <li class="flex items-center gap-3">
+              <span class="w-32 shrink-0 truncate">{{ row|person_name }}</span>
+              <span class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-asphalt-100"><span class="block h-full rounded-full {{ row.rate >= 70 ? 'bg-success-700' : (row.rate >= 40 ? 'bg-lane-500' : 'bg-danger-700') }}" style="width: {{ row.rate }}%"></span></span>
+              <span class="num w-24 shrink-0 text-right text-xs"><span class="font-semibold text-asphalt-900">{{ row.rate }}%</span> <span class="text-asphalt-500">({{ row.passed }}/{{ row.total }})</span></span>
+            </li>
           {% endfor %}
         </ul>
       {% endif %}

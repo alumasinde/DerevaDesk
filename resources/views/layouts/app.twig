@@ -38,23 +38,35 @@
       {% for group in nav_groups %}
         {% set shown = group.items|filter(i => i.show) %}
         {% if shown is not empty %}
+          {% set items %}
+            <ul class="flex flex-col gap-0.5">
+              {% for item in shown %}
+                {% set active = nav == item.key %}
+                <li>
+                  <a href="{{ item.href }}" title="{{ item.label }}"
+                     class="group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-white lg:nav-collapsed:justify-center lg:nav-collapsed:px-0 {{ active ? 'bg-brand-600 text-white shadow-sm shadow-brand-950/40' : 'text-asphalt-300 hover:bg-white/5 hover:text-white' }}"
+                     {% if active %}aria-current="page"{% endif %}>
+                    {% include 'components/icon.twig' with {name: item.icon, class: 'h-5 w-5 ' ~ (active ? 'text-white' : 'text-asphalt-400 group-hover:text-lane-300')} only %}
+                    <span class="truncate lg:nav-collapsed:sr-only">{{ item.label }}</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endset %}
           {% if group.label %}
-            <p class="px-3 pt-5 pb-1.5 text-[0.6875rem] font-semibold tracking-wider text-asphalt-400 uppercase lg:nav-collapsed:hidden">{{ group.label }}</p>
+            {% set gkey = group.label|lower|replace({' ': '-'}) %}
+            {% set open = nav_collapsed or shown|filter(i => nav == i.key) is not empty or gkey not in nav_groups_closed %}
+            <details class="group/navgroup" data-nav-group="{{ gkey }}"{{ open ? ' open' }}>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 pt-4 pb-1.5 text-[0.6875rem] font-semibold tracking-wider text-asphalt-400 uppercase hover:text-asphalt-200 lg:nav-collapsed:hidden [&::-webkit-details-marker]:hidden">
+                {{ group.label }}
+                {% include 'components/icon.twig' with {name: 'chevron-down', class: 'h-3.5 w-3.5 transition-transform group-open/navgroup:rotate-180'} only %}
+              </summary>
+              {{ items }}
+            </details>
             <div class="mx-3 my-3 hidden border-t border-white/10 lg:nav-collapsed:block" aria-hidden="true"></div>
+          {% else %}
+            {{ items }}
           {% endif %}
-          <ul class="flex flex-col gap-0.5">
-            {% for item in shown %}
-              {% set active = nav == item.key %}
-              <li>
-                <a href="{{ item.href }}" title="{{ item.label }}"
-                   class="group flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:outline-white lg:nav-collapsed:justify-center lg:nav-collapsed:px-0 {{ active ? 'bg-brand-600 text-white shadow-sm shadow-brand-950/40' : 'text-asphalt-300 hover:bg-white/5 hover:text-white' }}"
-                   {% if active %}aria-current="page"{% endif %}>
-                  {% include 'components/icon.twig' with {name: item.icon, class: 'h-5 w-5 ' ~ (active ? 'text-white' : 'text-asphalt-400 group-hover:text-lane-300')} only %}
-                  <span class="truncate lg:nav-collapsed:sr-only">{{ item.label }}</span>
-                </a>
-              </li>
-            {% endfor %}
-          </ul>
         {% endif %}
       {% endfor %}
     </nav>

@@ -58,7 +58,7 @@
       {% include 'components/icon.twig' with {name: 'alert', class: 'mt-0.5 h-5 w-5 text-warning-700'} only %}
       <p>Your {{ app.name }} invoice is due on {{ school.open_invoice_due_on|local_date }}. <a class="font-semibold underline underline-offset-2" href="{{ path('subscription.show', school_params) }}">Pay on Subscription</a></p>
     </div>
-  {% elseif school.status_code|default('') == 'trial' and school.trial_ends_on|default(null) %}
+  {% elseif school.status_code|default('') == 'trial' and school.trial_ends_on|default(null) and trial_banner %}
     <div data-dismiss-after="4000" class="no-print mb-5 flex items-start gap-3 rounded-card border border-lane-300 bg-lane-50 px-4 py-3 text-sm text-asphalt-800">
       {% include 'components/icon.twig' with {name: 'clock', class: 'mt-0.5 h-5 w-5 text-lane-700'} only %}
       <p>Free trial until <span class="font-semibold">{{ school.trial_ends_on|local_date }}</span>. <a class="font-semibold text-brand-700 underline underline-offset-2" href="{{ path('subscription.show', school_params) }}">See plans</a></p>

@@ -71,10 +71,27 @@ final class View
             'auth' => $this->auth,
             'user' => $this->auth->user(),
             'school' => $this->tenant->has() ? $this->tenant->school() : null,
-            // The side menu's desktop state, kept in a cookie so the page is drawn right the first time.
+            // The free-trial banner shows once per login, on the first page drawn in the session.
+            'trial_banner' => $this->consumeTrialBanner($withFlashes),
+            // The side menu's desktop state and collapsed groups, kept in cookies so the page is drawn right the first time.
             'nav_collapsed' => $this->request->cookie('dd_nav') === 'collapsed',
+            'nav_groups_closed' => array_values(array_filter(explode(',', (string) $this->request->cookie('dd_navgroups')))),
             'errors' => [],
             'old' => [],
         ];
+    }
+
+    /** True on the first full page of a session only; fragment renders never consume the flag. */
+    private function consumeTrialBanner(bool $consume): bool
+    {
+        if (!$consume || $this->session->get('trial_banner_seen')) {
+            return false;
+        }
+        $school = $this->tenant->has() ? $this->tenant->school() : null;
+        if ($school === null || ($school['status_code'] ?? '') !== 'trial' || empty($school['trial_ends_on'])) {
+            return false;
+        }
+        $this->session->set('trial_banner_seen', true);
+        return true;
     }
 }

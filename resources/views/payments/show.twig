@@ -12,24 +12,50 @@
   <p class="mb-4 rounded-lg border border-warning-700 bg-warning-100 px-4 py-3 text-sm text-warning-800">Refunded in full.</p>
 {% endif %}
 {% include 'components/form_errors.twig' %}
-<article class="max-w-lg rounded-card border border-asphalt-200 bg-white p-6">
-  <header class="mb-4 border-b border-asphalt-200 pb-4">
+{% set stamp = {
+  recorded: ['PAID', 'text-success-700 border-success-700/70'],
+  refunded: ['REFUNDED', 'text-warning-700 border-warning-700/70'],
+  reversed: ['REVERSED', 'text-danger-700 border-danger-700/70'],
+}[payment.status_code] ?? ['PAID', 'text-success-700 border-success-700/70'] %}
+<article class="relative mx-auto w-full max-w-md overflow-hidden rounded-card bg-white shadow-lg ring-1 ring-asphalt-900/5">
+  <span class="pointer-events-none absolute right-5 top-[10.25rem] z-10 -rotate-12 rounded border-[3px] px-2.5 py-0.5 text-sm font-extrabold tracking-widest {{ stamp[1] }} opacity-80">{{ stamp[0] }}</span>
+  <header class="bg-brand-950 px-6 pb-5 pt-6 text-white">
     <p class="text-lg font-semibold">{{ school.name }}</p>
-    <p class="text-sm text-asphalt-600">{{ payment.branch_name }}{% if school.phone %} · {{ school.phone|phone }}{% endif %}</p>
+    <p class="mt-0.5 text-sm text-brand-200">{{ payment.branch_name }}{% if school.phone %} · {{ school.phone|phone }}{% endif %}</p>
+    <div class="mt-5 flex items-end justify-between gap-4">
+      <div>
+        <p class="text-[11px] font-medium uppercase tracking-widest text-brand-300">Receipt</p>
+        <p class="num mt-0.5 font-semibold">{{ payment.receipt_no }}</p>
+      </div>
+      <p class="text-sm text-brand-200">{{ payment.paid_at|local_datetime }}</p>
+    </div>
   </header>
-  <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-    <dt class="text-asphalt-600">Receipt</dt><dd class="num font-medium">{{ payment.receipt_no }}</dd>
-    <dt class="text-asphalt-600">Paid</dt><dd>{{ payment.paid_at|local_datetime }}</dd>
-    <dt class="text-asphalt-600">Learner</dt><dd>{{ payment|person_name }} ({{ payment.learner_no }})</dd>
-    <dt class="text-asphalt-600">Course</dt><dd>{{ payment.course_name }}</dd>
-    <dt class="text-asphalt-600">Method</dt><dd>{{ payment.method_name }}{% if payment.reference %}, {{ payment.reference }}{% endif %}</dd>
-    {% if payment.fee_type_name %}<dt class="text-asphalt-600">For</dt><dd>{{ payment.fee_type_name }}</dd>{% endif %}
-    <dt class="text-asphalt-600">Amount</dt><dd class="num text-lg font-semibold">{{ payment.amount|money }}</dd>
-    <dt class="text-asphalt-600">Balance now</dt><dd>{% include 'components/money.twig' with {amount: payment.enrolment_balance, paid: true} only %}</dd>
-    {% if payment.recorded_first_name %}<dt class="text-asphalt-600">Received by</dt><dd>{{ payment.recorded_first_name }} {{ payment.recorded_last_name }}</dd>{% endif %}
+  <div class="px-6 py-6 text-center">
+    <p class="text-[11px] font-medium uppercase tracking-widest text-asphalt-500">Amount received</p>
+    <p class="num mt-1 text-4xl font-bold tracking-tight text-asphalt-900">{{ payment.amount|money }}</p>
+    <p class="mt-1.5 text-sm text-asphalt-600">{{ payment.method_name }}{% if payment.reference %} · {{ payment.reference }}{% endif %}{% if payment.fee_type_name %} · {{ payment.fee_type_name }}{% endif %}</p>
+  </div>
+  <dl class="px-6 text-sm">
+    <div class="flex items-baseline justify-between gap-4 border-t border-dashed border-asphalt-300 py-2.5">
+      <dt class="text-asphalt-600">Received from</dt><dd class="text-right font-medium">{{ payment|person_name }}<span class="block text-xs font-normal text-asphalt-500">{{ payment.learner_no }}</span></dd>
+    </div>
+    <div class="flex items-baseline justify-between gap-4 border-t border-dashed border-asphalt-300 py-2.5">
+      <dt class="text-asphalt-600">Course</dt><dd class="text-right">{{ payment.course_name }}</dd>
+    </div>
+    <div class="flex items-baseline justify-between gap-4 border-t border-dashed border-asphalt-300 py-2.5">
+      <dt class="text-asphalt-600">Balance now</dt><dd class="text-right font-medium">{% include 'components/money.twig' with {amount: payment.enrolment_balance, paid: true} only %}</dd>
+    </div>
+    {% if payment.recorded_first_name %}
+      <div class="flex items-baseline justify-between gap-4 border-t border-dashed border-asphalt-300 py-2.5">
+        <dt class="text-asphalt-600">Received by</dt><dd class="text-right">{{ payment.recorded_first_name }} {{ payment.recorded_last_name }}</dd>
+      </div>
+    {% endif %}
   </dl>
-  {% if payment.note %}<p class="mt-4 text-sm text-asphalt-600">{{ payment.note }}</p>{% endif %}
-  {% if settings.receipt_footer %}<p class="mt-4 border-t border-asphalt-200 pt-4 text-xs text-asphalt-600">{{ settings.receipt_footer }}</p>{% endif %}
+  <footer class="border-t border-dashed border-asphalt-300 px-6 py-4 text-center">
+    {% if payment.note %}<p class="mb-2 text-sm text-asphalt-600">{{ payment.note }}</p>{% endif %}
+    {% if settings.receipt_footer %}<p class="text-xs text-asphalt-600">{{ settings.receipt_footer }}</p>{% endif %}
+    <p class="mt-2 text-xs font-medium text-asphalt-400">{{ school.name }} · Powered by DerevaDesk</p>
+  </footer>
 </article>
 {% if refunds is not empty %}
   <section class="mt-6 max-w-lg">
