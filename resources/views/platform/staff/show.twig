@@ -6,7 +6,7 @@
   {% block actions %}
     {% if can('platform.staff.update') %}{% include 'components/button.twig' with {label: 'Edit details', style: 'secondary', href: path('platform.staff.edit', {id: member.id})} only %}{% endif %}
     {% if not self %}
-      {% if can('platform.staff.reset_password') %}{% include 'components/button.twig' with {label: 'Set temporary password', style: 'secondary', href: path('platform.staff.password', {id: member.id})} only %}{% endif %}
+      {% if can('platform.staff.reset_password') and not demo %}{% include 'components/button.twig' with {label: 'Set temporary password', style: 'secondary', href: path('platform.staff.password', {id: member.id})} only %}{% endif %}
       {% if can('platform.staff.deactivate') %}
         <form method="post" action="{{ path('platform.staff.active', {id: member.id}) }}" hx-confirm="{{ member.is_active ? 'Switch off this account? They will not be able to log in.' : 'Switch this account back on?' }}">
           <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="{{ member.is_active ? '0' : '1' }}">

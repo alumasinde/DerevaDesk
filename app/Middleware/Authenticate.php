@@ -50,7 +50,8 @@ final class Authenticate implements Middleware
         $this->auth->login($user, []);
         $this->log->userId = (int) $user['id'];
 
-        if ((int) $user['must_change_password'] === 1 && !in_array($request->attribute('route_name'), self::PASSWORD_ROUTES, true)) {
+        // Demo boxes refuse password changes, so the forced change page would be a dead end.
+        if ((int) $user['must_change_password'] === 1 && !$this->config->bool('APP_DEMO') && !in_array($request->attribute('route_name'), self::PASSWORD_ROUTES, true)) {
             $target = $user['school_slug'] === null
                 ? $this->router->url('platform.password')
                 : $this->router->url('account.password', ['school' => (string) $user['school_slug']]);

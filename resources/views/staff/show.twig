@@ -7,7 +7,7 @@
       {% if can('staff.restore') %}{% include 'components/confirm.twig' with {action: path('staff.restore', {school: school.slug, id: member.id}), label: 'Restore', style: 'secondary', message: 'Restore this account?'} %}{% endif %}
     {% elseif member.id != user.id %}
       {% if can('staff.update') %}{% include 'components/button.twig' with {label: 'Edit details', style: 'secondary', href: path('staff.edit', {school: school.slug, id: member.id})} only %}{% endif %}
-      {% if can('staff.reset_password') %}{% include 'components/button.twig' with {label: 'Set temporary password', style: 'secondary', href: path('staff.password', {school: school.slug, id: member.id})} only %}{% endif %}
+      {% if can('staff.reset_password') and not demo %}{% include 'components/button.twig' with {label: 'Set temporary password', style: 'secondary', href: path('staff.password', {school: school.slug, id: member.id})} only %}{% endif %}
       {% if can('staff.deactivate') %}
         <form method="post" action="{{ path('staff.active', {school: school.slug, id: member.id}) }}" hx-confirm="{{ member.is_active ? 'Switch off this account? They will not be able to log in.' : 'Switch this account back on?' }}">
           <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="{{ member.is_active ? '0' : '1' }}">

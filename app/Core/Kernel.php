@@ -184,7 +184,7 @@ final class Kernel
         if ($routeName === null) {
             return false;
         }
-        return in_array($routeName, ['login', 'login.submit', 'logout', 'health', 'status', 'status.json', 'legal.terms', 'legal.privacy'], true)
+        return in_array($routeName, ['login', 'login.submit', 'login.demo', 'logout', 'health', 'status', 'status.json', 'legal.terms', 'legal.privacy'], true)
             || str_starts_with($routeName, 'platform.')
             || str_starts_with($routeName, 'hooks.');
     }

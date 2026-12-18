@@ -42,6 +42,8 @@ make test-mysql    # the same on MySQL 8
 
 Shortcuts (`make up`, `make migrate`, `make seed`, `make demo`, `make test`, `make shell`) wrap these commands. The demo is Makini Driving School: two branches (Nairobi CBD and Thika Road), six instructors and 26 learners each, nine courses, eleven cars, and lessons, payments, applications and enquiries filled in. Staff sign in as `admin@makinidrivingschool.com` / `0722456701`, `accountant@makinidrivingschool.com` / `0722456702` or `manager@makinidrivingschool.com` / `0722456703`, password `Makini@2024`. Re-running `bin/seed --demo` wipes and rebuilds the demo, and it refuses to run when `APP_ENV=production` unless `ALLOW_DEMO_SEED=1` is set (only for servers that exist to show the demo).
 
+For a hosted demo, also set `APP_DEMO=1` in the server's `.env`: the login page then shows one-tap role buttons (Administrator, Finance, Tutor) that sign in the matching Makini account with no password, and every password change is refused so visitors cannot lock the shared accounts out. `DEMO_SCHOOL` overrides which slug the buttons use (default `makini`). The platform staff entrance stays password-based.
+
 ### Without Docker
 
 DerevaDesk also runs straight on your computer with PHP's built-in web server and your own MariaDB or MySQL, on Windows, Linux or macOS. Every step is a Composer script written in PHP, so nothing needs bash, make or Node.

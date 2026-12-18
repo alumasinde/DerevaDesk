@@ -57,6 +57,8 @@ return static function (Router $r, Config $config): void {
     $r->get('/privacy', [LegalController::class, 'privacy'], 'legal.privacy');
     $r->get('/login', [AuthController::class, 'showLogin'], 'login', ['guest']);
     $r->post('/login', [AuthController::class, 'login'], 'login.submit', ['guest', 'throttle:login,30,60']);
+    // A demo box (APP_DEMO=1) signs in by role, no password: the login page buttons post here.
+    $r->post('/login/demo', [AuthController::class, 'demoLogin'], 'login.demo', ['guest', 'throttle:demo_login,60,60']);
     $r->post('/logout', [AuthController::class, 'logout'], 'logout', ['auth']);
 
     // Platform staff sign in on their own address (ADMIN_URL, default

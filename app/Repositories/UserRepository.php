@@ -21,6 +21,28 @@ final class UserRepository extends TenantRepository
         );
     }
 
+    /**
+     * Demo sign-in (APP_DEMO): the first active user of the demo school holding a
+     * role copied from this template ('owner', 'accounts_clerk', 'instructor').
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findForDemoRole(string $schoolSlug, string $templateCode): ?array
+    {
+        return $this->db->one(
+            'SELECT u.*, s.slug AS school_slug
+               FROM users u
+               JOIN schools s ON s.id = u.school_id AND s.deleted_at IS NULL
+               JOIN user_roles ur ON ur.user_id = u.id AND ur.deleted_at IS NULL
+               JOIN roles r ON r.id = ur.role_id AND r.deleted_at IS NULL
+              WHERE u.deleted_at IS NULL AND u.is_active = 1
+                AND s.slug = ? AND r.template_code = ?
+              ORDER BY u.id
+              LIMIT 1',
+            [$schoolSlug, $templateCode],
+        );
+    }
+
     /** The signed-in user for the session, wherever their school is. @return array<string, mixed>|null */
     public function findForSessionAcrossSchools(int $id): ?array
     {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Config;
+use App\Core\HttpException;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Router;
@@ -23,6 +25,7 @@ final class AuthController
         private readonly AuthService $authService,
         private readonly UserRepository $users,
         private readonly Auth $auth,
+        private readonly Config $config,
     ) {
     }
 
@@ -38,7 +41,7 @@ final class AuthController
 
     public function showLogin(Request $request): Response
     {
-        return $this->view->page('auth/login.twig');
+        return $this->view->page('auth/login.twig', ['demo_roles' => $this->demoRoles()]);
     }
 
     public function login(Request $request): Response
@@ -46,7 +49,7 @@ final class AuthController
         try {
             $user = $this->authService->attempt($request->string('identifier'), (string) $request->input('password', ''), $request->ip());
         } catch (ValidationException $e) {
-            return $this->view->page('auth/login.twig', ['errors' => $e->errors, 'old' => ['identifier' => $request->string('identifier')]], [], 422);
+            return $this->view->page('auth/login.twig', ['errors' => $e->errors, 'old' => ['identifier' => $request->string('identifier')], 'demo_roles' => $this->demoRoles()], [], 422);
         }
         $intended = (string) $this->session->get('intended', '');
         $this->session->forget('intended');
@@ -54,6 +57,36 @@ final class AuthController
         $prefix = $user['school_slug'] === null ? '/platform' : '/s/' . $user['school_slug'] . '/app';
         $target = str_starts_with($intended, $prefix) ? $intended : $this->landing($user);
         return Response::hardRedirect($target, $request);
+    }
+
+    /**
+     * One-tap sign-in on a demo box (APP_DEMO=1): a role button on the login page
+     * stands in for the password and signs in the demo school's matching account.
+     */
+    public function demoLogin(Request $request): Response
+    {
+        if (!$this->config->bool('APP_DEMO')) {
+            throw HttpException::notFound();
+        }
+        try {
+            $user = $this->authService->attemptDemo($request->string('demo_role'));
+        } catch (ValidationException $e) {
+            return $this->view->page('auth/login.twig', ['errors' => $e->errors, 'demo_roles' => $this->demoRoles()], [], 422);
+        }
+        return Response::hardRedirect($this->landing($user), $request);
+    }
+
+    /** The role buttons the login page shows in demo mode. @return list<array{role: string, label: string, blurb: string, icon: string}> */
+    private function demoRoles(): array
+    {
+        if (!$this->config->bool('APP_DEMO')) {
+            return [];
+        }
+        return [
+            ['role' => 'administrator', 'label' => 'Administrator', 'blurb' => 'Runs the whole school: learners, staff, money and settings.', 'icon' => 'staff'],
+            ['role' => 'finance', 'label' => 'Finance', 'blurb' => 'Records payments, receipts and M-Pesa, and chases balances.', 'icon' => 'payments'],
+            ['role' => 'tutor', 'label' => 'Tutor', 'blurb' => 'The instructor view: today\'s lessons and learners.', 'icon' => 'instructors'],
+        ];
     }
 
     public function showPlatformLogin(Request $request): Response

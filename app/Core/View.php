@@ -17,6 +17,7 @@ final class View
         private readonly Csrf $csrf,
         private readonly Auth $auth,
         private readonly TenantContext $tenant,
+        private readonly Config $config,
     ) {
     }
 
@@ -70,6 +71,8 @@ final class View
             'flashes' => $withFlashes ? $this->session->takeFlashes() : [],
             'auth' => $this->auth,
             'user' => $this->auth->user(),
+            // Demo box (APP_DEMO=1): one-tap role sign-in on the login page, password changes off.
+            'demo' => $this->config->bool('APP_DEMO'),
             'school' => $this->tenant->has() ? $this->tenant->school() : null,
             // The free-trial banner shows once per login, on the first page drawn in the session.
             'trial_banner' => $this->consumeTrialBanner($withFlashes),

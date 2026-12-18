@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Auth;
+use App\Core\Config;
 use App\Core\Database;
 use App\Core\HttpException;
 use App\Core\ValidationException;
@@ -24,6 +25,7 @@ final class StaffService
         private readonly BranchRepository $branches,
         private readonly AccessGuard $guard,
         private readonly AuditService $audit,
+        private readonly Config $config,
     ) {
     }
 
@@ -151,6 +153,9 @@ final class StaffService
 
     public function resetPassword(int $id, string $password, string $confirm): void
     {
+        if ($this->config->bool('APP_DEMO')) {
+            throw new ValidationException(['_form' => 'Password changes are off on this demo.']);
+        }
         $this->find($id);
         $this->guard->ensureNotSelf($id, 'Change your own password from your account page.');
         $this->guard->ensureCanManage($id, 'staff.reset_password');

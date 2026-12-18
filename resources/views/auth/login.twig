@@ -2,6 +2,25 @@
 {% block title %}Log in{% endblock %}
 {% block content %}
 <h1 class="text-2xl font-bold text-asphalt-900">Log in to {{ app.name }}</h1>
+{% if demo_roles %}
+<p class="mt-1 text-sm text-asphalt-500">This is a live demo with sample data. Pick a role to look around, no password needed.</p>
+<div class="mb-6 mt-3 h-1 w-16 rounded-full bg-lane-400" aria-hidden="true"></div>
+<form method="post" action="{{ path('login.demo') }}" class="flex flex-col gap-3" hx-target="body">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% include 'components/form_errors.twig' %}
+  {% for option in demo_roles %}
+    <button type="submit" name="demo_role" value="{{ option.role }}" class="flex min-h-12 items-center gap-3 rounded-2xl border border-asphalt-200 px-4 py-3 text-left transition-colors hover:border-brand-300 hover:bg-brand-50">
+      {% include 'components/icon.twig' with {name: option.icon, class: 'h-6 w-6 text-brand-600'} only %}
+      <span class="flex-1">
+        <span class="block font-semibold text-asphalt-900">{{ option.label }}</span>
+        <span class="block text-sm text-asphalt-500">{{ option.blurb }}</span>
+      </span>
+      {% include 'components/icon.twig' with {name: 'arrow-right', class: 'h-5 w-5 text-asphalt-400'} only %}
+    </button>
+  {% endfor %}
+</form>
+<p class="mt-4 text-center text-xs text-asphalt-400">Shared demo accounts, password changes are off.</p>
+{% else %}
 <p class="mt-1 text-sm text-asphalt-500">Welcome back! Access your driving school account.</p>
 <div class="mb-6 mt-3 h-1 w-16 rounded-full bg-lane-400" aria-hidden="true"></div>
 <form method="post" action="{{ path('login.submit') }}" class="flex flex-col gap-4" hx-target="body">
@@ -11,6 +30,8 @@
   {% include 'components/field.twig' with {name: 'password', label: 'Password', label_icon: 'lock', type: 'password', required: true, autocomplete: 'current-password', placeholder: 'Enter your password', password_toggle: true} %}
   {% include 'components/button.twig' with {label: 'Log in', icon: 'arrow-right', full: true} only %}
 </form>
+{% endif %}
+{% if not demo_roles %}
 <div class="mt-5 flex items-center gap-3 text-sm text-asphalt-500" aria-hidden="true">
   <span class="h-px flex-1 bg-asphalt-200"></span>Forgot your password?<span class="h-px flex-1 bg-asphalt-200"></span>
 </div>
@@ -21,5 +42,6 @@
     <span>New school? <span class="font-semibold text-brand-700">Start a free trial</span></span>
     {% include 'components/icon.twig' with {name: 'chevron-right', class: 'h-4 w-4 text-brand-600'} only %}
   </a>
+{% endif %}
 {% endif %}
 {% endblock %}
