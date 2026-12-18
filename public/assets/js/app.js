@@ -71,10 +71,12 @@
     clearTimeout(progressTimer);
     progressTimer = setTimeout(function () { bar.style.width = '70%'; }, 120);
     clearTimeout(loaderTimer);
+    // Only a genuinely slow request earns the full-screen loader: under ~800ms
+    // the top bar alone carries the feedback and the page stays readable.
     loaderTimer = setTimeout(function () {
       var loader = loaderEl();
       if (loader && pagePending > 0) loader.classList.add('dd-active');
-    }, 350);
+    }, 800);
     // Failsafe: if a request never settles (cancelled nav, edge cases), the
     // chrome must come down on its own instead of hanging until a refresh.
     clearTimeout(failsafeTimer);
