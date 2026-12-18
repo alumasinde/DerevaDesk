@@ -115,6 +115,17 @@ final class MpesaAndSmsUnitTest extends TestCase
         self::assertStringContainsString('username=sandbox', (string) $http->requests[0]['body'], 'Whitespace around the username is trimmed.');
     }
 
+    public function testAfricasTalkingSenderExplainsRefusedStatuses(): void
+    {
+        $http = new FakeHttpClient(['africastalking.com' => FakeHttpClient::json(['SMSMessageData' => ['Recipients' => [
+            ['statusCode' => 406, 'number' => '+254711000001', 'status' => 'UserInBlacklist', 'cost' => 'KES 0.0000', 'messageId' => 'None'],
+        ]]])]);
+        $sender = new AfricasTalkingSender($http, new Config(['AT_USERNAME' => 'u', 'AT_API_KEY' => 'k', 'AT_ENVIRONMENT' => 'production']));
+        $result = $sender->send('254711000001', 'Hello', null);
+        self::assertFalse($result->ok);
+        self::assertStringContainsString('opted out', (string) $result->error);
+    }
+
     public function testReminderScheduleAndStages(): void
     {
         $items = ReminderService::schedule([

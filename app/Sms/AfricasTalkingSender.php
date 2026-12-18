@@ -21,6 +21,16 @@ final class AfricasTalkingSender implements SmsSender
     /** AT recipient status codes that mean the message was accepted. */
     private const ACCEPTED = [100, 101, 102];
 
+    /** Plain-English reasons for the recipient statuses AT refuses with. */
+    private const REFUSED = [
+        'UserInBlacklist' => 'That number has opted out of SMS from this account. Remove it from the blacklist in the AT dashboard (SMS, Opt outs) or send to another number',
+        'InvalidSenderId' => 'SMS_SENDER_ID is not registered on this AT account: register it in the dashboard or leave SMS_SENDER_ID empty',
+        'InvalidPhoneNumber' => 'That is not a real mobile number',
+        'InsufficientBalance' => 'The Africa\'s Talking wallet is empty: top it up, then resend',
+        'UserInSuspendedAccount' => 'The Africa\'s Talking account is suspended',
+        'NotOptedOut' => 'That number has not opted in to messages from this sender',
+    ];
+
     public function __construct(private readonly HttpClient $http, private readonly Config $config)
     {
     }
@@ -68,7 +78,10 @@ final class AfricasTalkingSender implements SmsSender
         if (in_array((int) ($recipient['statusCode'] ?? 0), self::ACCEPTED, true)) {
             return new SmsResult(true, (string) ($recipient['messageId'] ?? ''), $cost);
         }
-        return new SmsResult(false, ($recipient['messageId'] ?? 'None') === 'None' ? null : (string) $recipient['messageId'], $cost, mb_substr((string) ($recipient['status'] ?? 'Rejected'), 0, 150));
+        $status = (string) ($recipient['status'] ?? 'Rejected');
+        $why = self::REFUSED[$status] ?? null;
+        $error = mb_substr($status . ($why === null ? '' : ': ' . $why), 0, 250);
+        return new SmsResult(false, ($recipient['messageId'] ?? 'None') === 'None' ? null : (string) $recipient['messageId'], $cost, $error);
     }
 
     /** "KES 0.8000" to "0.8000". */
