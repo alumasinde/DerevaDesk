@@ -3,7 +3,24 @@
   {% block row %}
     <td class="px-4 py-2 whitespace-nowrap">{{ item.at|local_datetime }}</td>
     <td class="px-4 py-2">{{ item.first_name ? item|person_name : 'System' }}</td>
-    <td class="px-4 py-2">{{ item.action_name }} {{ item.subject_type|replace({'_': ' '}) }}{% if item.subject_id %} #{{ item.subject_id }}{% endif %}</td>
-    <td class="max-w-md truncate px-4 py-2 text-xs text-asphalt-600" title="{{ item.details|audit_details }}">{{ item.details|audit_details }}</td>
+    <td class="px-4 py-2">{{ item.action_name }} {{ item.subject_type|replace({'_': ' ', 'mpesa': 'M-Pesa', 'stk': 'STK', 'sms': 'SMS', 'c2b': 'C2B'}) }}{% if item.subject_id %} {{ item.subject_id }}{% endif %}</td>
+    <td class="max-w-md px-4 py-2 text-xs text-asphalt-600">
+      {% set details = item.details|audit_details %}
+      {% if details %}
+        <table class="w-full">
+          {% for d in details %}
+            <tr>
+              <td class="w-28 whitespace-nowrap pr-3 align-top font-medium text-asphalt-500">{{ d.label }}</td>
+              {% if d.was is not null %}
+                <td class="whitespace-nowrap pr-2 align-top text-asphalt-500 line-through decoration-asphalt-300">{{ d.was }}</td>
+                <td class="align-top">{{ d.now }}</td>
+              {% else %}
+                <td colspan="2" class="align-top">{{ d.now }}</td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+    </td>
   {% endblock %}
 {% endembed %}
