@@ -123,7 +123,7 @@ final class MpesaAndSmsUnitTest extends TestCase
         $sender = new AfricasTalkingSender($http, new Config(['AT_USERNAME' => 'u', 'AT_API_KEY' => 'k', 'AT_ENVIRONMENT' => 'production']));
         $result = $sender->send('254711000001', 'Hello', null);
         self::assertFalse($result->ok);
-        self::assertStringContainsString('opted out', (string) $result->error);
+        self::assertStringContainsString('blocked bulk or promo SMS', (string) $result->error);
     }
 
     public function testReminderScheduleAndStages(): void

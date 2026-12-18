@@ -23,7 +23,7 @@ final class AfricasTalkingSender implements SmsSender
 
     /** Plain-English reasons for the recipient statuses AT refuses with. */
     private const REFUSED = [
-        'UserInBlacklist' => 'That number has opted out of SMS from this account. Remove it from the blacklist in the AT dashboard (SMS, Opt outs) or send to another number',
+        'UserInBlacklist' => 'That number has blocked bulk or promo SMS: on the phone, dial *456*9# then 5 then 5 to allow them again, or send to another number',
         'InvalidSenderId' => 'SMS_SENDER_ID is not registered on this AT account: register it in the dashboard or leave SMS_SENDER_ID empty',
         'InvalidPhoneNumber' => 'That is not a real mobile number',
         'InsufficientBalance' => 'The Africa\'s Talking wallet is empty: top it up, then resend',
