@@ -67,6 +67,14 @@ final class MpesaSettingsService
     {
         $existing = $this->credentials->current();
         $v = new Validator($input);
+        if (!$v->boolean('is_active')) {
+            // Switching off needs no credentials: keep the saved ones, just stop STK.
+            if ($existing !== null && (int) $existing['is_active'] === 1) {
+                $this->credentials->update(['is_active' => 0, 'updated_by_user_id' => $this->auth->id()]);
+                $this->audit->record('update', 'mpesa_credentials', $this->tenant->schoolId(), ['is_active' => false]);
+            }
+            return;
+        }
         $environmentId = $v->choice('mpesa_environment_id', 'sandbox or live', array_column($this->lookups->options('mpesa_environments'), 'value'));
         $typeId = $v->choice('mpesa_shortcode_type_id', 'Paybill or Till', array_column($this->lookups->options('mpesa_shortcode_types'), 'value'));
         $shortcode = (string) $v->text('shortcode', 'the shortcode', true, 20);
@@ -98,7 +106,7 @@ final class MpesaSettingsService
             'mpesa_shortcode_type_id' => $typeId,
             'shortcode' => $shortcode,
             'till_number' => $isTill ? $till : null,
-            'is_active' => $v->boolean('is_active') ? 1 : 0,
+            'is_active' => 1,
             'updated_by_user_id' => $this->auth->id(),
         ] + $secrets;
         if ($existing === null) {

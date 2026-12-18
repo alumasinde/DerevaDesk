@@ -137,6 +137,30 @@ final class MpesaTest extends IntegrationTestCase
         self::assertSame('fake-consumer-secret', $this->c->get(MpesaSettingsService::class)->credentials()?->consumerSecret);
     }
 
+    public function testSwitchingOffNeedsNoCredentials(): void
+    {
+        // setUp saved active credentials; unticking "Use these details" with
+        // everything else blank just flips the switch, secrets stay put.
+        $this->c->get(MpesaSettingsService::class)->save(['is_active' => '']);
+        $row = $this->db->one('SELECT * FROM mpesa_credentials WHERE school_id = ?', [$this->school['school_id']]);
+        self::assertSame(0, (int) $row['is_active']);
+        self::assertNotNull($row['consumer_secret_enc']);
+        self::assertNull($this->c->get(MpesaSettingsService::class)->credentials());
+
+        // Switching it back on still validates the fields.
+        try {
+            $this->c->get(MpesaSettingsService::class)->save(['is_active' => '1']);
+            self::fail('Expected validation errors for an empty re-enable form.');
+        } catch (ValidationException $e) {
+            self::assertArrayHasKey('mpesa_environment_id', $e->errors);
+        }
+
+        // A school that never saved credentials can also submit unticked: no row, no error.
+        $other = $this->createSchool('No Mpesa School');
+        $this->actingAs($other['owner_id'])->get(MpesaSettingsService::class)->save(['is_active' => '']);
+        self::assertSame(0, (int) $this->db->value('SELECT COUNT(*) FROM mpesa_credentials WHERE school_id = ?', [$other['school_id']]));
+    }
+
     public function testRegisterUrlsCallsDarajaWithTheSchoolsAddresses(): void
     {
         $this->c->get(MpesaSettingsService::class)->registerUrls();

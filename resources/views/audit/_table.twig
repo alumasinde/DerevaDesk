@@ -4,6 +4,6 @@
     <td class="px-4 py-2 whitespace-nowrap">{{ item.at|local_datetime }}</td>
     <td class="px-4 py-2">{{ item.first_name ? item|person_name : 'System' }}</td>
     <td class="px-4 py-2">{{ item.action_name }} {{ item.subject_type|replace({'_': ' '}) }}{% if item.subject_id %} #{{ item.subject_id }}{% endif %}</td>
-    <td class="max-w-md truncate px-4 py-2 font-mono text-xs text-asphalt-600" title="{{ item.details ?? '' }}">{{ item.details ?? '' }}</td>
+    <td class="max-w-md truncate px-4 py-2 text-xs text-asphalt-600" title="{{ item.details|audit_details }}">{{ item.details|audit_details }}</td>
   {% endblock %}
 {% endembed %}

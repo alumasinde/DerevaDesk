@@ -227,6 +227,27 @@
     }
   });
 
+  // M-Pesa settings: unticking "Use these details" needs no credentials, so the
+  // Daraja fields are disabled and their required flags come off (remembered so
+  // they go back on when the box is ticked again).
+  var MPESA_FIELDS = ['f-mpesa_environment_id', 'f-mpesa_shortcode_type_id', 'f-shortcode', 'f-till_number', 'f-consumer_key', 'f-consumer_secret', 'f-passkey'];
+  function applyMpesaToggle(box) {
+    var off = !box.checked;
+    MPESA_FIELDS.forEach(function (id) {
+      var input = document.getElementById(id);
+      if (!input) return;
+      if (input.required) input.setAttribute('data-mpesa-req', '1');
+      input.required = !off && input.getAttribute('data-mpesa-req') === '1';
+      input.disabled = off;
+    });
+  }
+  document.addEventListener('change', function (e) {
+    if (e.target.closest && e.target.closest('[data-mpesa-toggle]')) applyMpesaToggle(e.target);
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-mpesa-toggle] input[type=checkbox]').forEach(applyMpesaToggle);
+  });
+
   // Public page settings: the swatch previews the brand colour as it is typed.
   document.addEventListener('input', function (e) {
     var swatch = document.getElementById('colour-swatch');

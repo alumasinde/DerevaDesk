@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Support\AuditDetails;
 use App\Support\Money;
 use App\Support\PersonName;
 use App\Support\Phone;
@@ -50,6 +51,7 @@ final class TwigExtension extends AbstractExtension
             new TwigFilter('local_datetime', fn ($value): string => $this->local($value, 'j M Y, H:i')),
             new TwigFilter('local_time', fn ($value): string => $this->local($value, 'H:i')),
             new TwigFilter('local_day', fn ($value): string => $this->local($value, 'D j M')),
+            new TwigFilter('audit_details', fn ($json): string => AuditDetails::format($json === null ? null : (string) $json, $this->timezone)),
         ];
     }
 
