@@ -103,6 +103,18 @@ final class MpesaAndSmsUnitTest extends TestCase
         self::assertSame('0.0000', AfricasTalkingSender::cost('nothing'));
     }
 
+    public function testAfricasTalkingSenderExplainsA401(): void
+    {
+        $http = new FakeHttpClient(['africastalking.com' => new \App\Support\HttpResponse(401, 'The supplied authentication is invalid')]);
+        $sender = new AfricasTalkingSender($http, new Config(['AT_USERNAME' => ' sandbox ', 'AT_API_KEY' => 'key', 'AT_ENVIRONMENT' => 'production']));
+        $result = $sender->send('254711000001', 'Hello', null);
+        self::assertFalse($result->ok);
+        self::assertFalse($result->retry, 'A 401 is a config error, retrying cannot help.');
+        self::assertStringContainsString('HTTP 401', (string) $result->error);
+        self::assertStringContainsString('AT_USERNAME', (string) $result->error);
+        self::assertStringContainsString('username=sandbox', (string) $http->requests[0]['body'], 'Whitespace around the username is trimmed.');
+    }
+
     public function testReminderScheduleAndStages(): void
     {
         $items = ReminderService::schedule([

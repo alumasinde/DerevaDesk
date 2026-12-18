@@ -136,6 +136,25 @@ final class SmsService
         return $status;
     }
 
+    /**
+     * Sends a test SMS through the real queue and provider, straight away, so
+     * the setup can be checked without waiting for the cron. Returns the
+     * failure text, or null when the provider accepted it.
+     */
+    public function testNow(string $phone): ?string
+    {
+        $id = $this->queue('other', $phone, $this->schoolName() . ': DerevaDesk test message. If you can read this, SMS is working.');
+        if ($id === null) {
+            return 'Enter a mobile number like 0712 345 678.';
+        }
+        $status = $this->deliver($id);
+        if ($status === 'sent') {
+            return null;
+        }
+        $error = trim((string) (($this->log->find($id) ?? [])['error'] ?? ''));
+        return $error !== '' ? $error : "The provider didn't take it.";
+    }
+
     public function schoolName(): string
     {
         $name = trim($this->settings->all()['sms_school_name']);

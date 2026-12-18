@@ -32,8 +32,8 @@ final class AfricasTalkingSender implements SmsSender
 
     public function send(string $phone, string $message, ?string $senderId): SmsResult
     {
-        $username = $this->config->string('AT_USERNAME');
-        $apiKey = $this->config->string('AT_API_KEY');
+        $username = trim($this->config->string('AT_USERNAME'));
+        $apiKey = trim($this->config->string('AT_API_KEY'));
         if ($username === '' || $apiKey === '') {
             return new SmsResult(false, null, '0.0000', 'AT_USERNAME and AT_API_KEY are not set.', true);
         }
@@ -53,8 +53,16 @@ final class AfricasTalkingSender implements SmsSender
         }
         $recipient = $response->json()['SMSMessageData']['Recipients'][0] ?? null;
         if (!is_array($recipient)) {
-            $text = trim(strip_tags($response->body));
-            return new SmsResult(false, null, '0.0000', 'HTTP ' . $response->status . ': ' . mb_substr($text, 0, 150), $response->status >= 500 || $response->status === 429);
+            $text = (string) ($response->json()['SMSMessageData']['Message'] ?? '');
+            if ($text === '') {
+                $text = trim(strip_tags($response->body));
+            }
+            $hint = match ($response->status) {
+                401 => ' Check AT_USERNAME and AT_API_KEY, and AT_ENVIRONMENT: a sandbox key only works with AT_ENVIRONMENT=sandbox.',
+                403 => ' The Africa\'s Talking account may need the SMS product enabled for this app.',
+                default => '',
+            };
+            return new SmsResult(false, null, '0.0000', 'HTTP ' . $response->status . ': ' . mb_substr($text, 0, 120) . $hint, $response->status >= 500 || $response->status === 429);
         }
         $cost = self::cost((string) ($recipient['cost'] ?? '0'));
         if (in_array((int) ($recipient['statusCode'] ?? 0), self::ACCEPTED, true)) {

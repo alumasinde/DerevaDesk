@@ -366,6 +366,7 @@ return static function (Router $r, Config $config): void {
         $r->post('/settings/mpesa/register', [MpesaSettingsController::class, 'register'], 'mpesa.settings.register', ['can:mpesa.credentials_manage', 'throttle:daraja,10,60']);
         $r->get('/settings/sms', [SmsController::class, 'editSettings'], 'sms.settings', ['can:settings.reminders_manage']);
         $r->post('/settings/sms', [SmsController::class, 'updateSettings'], 'sms.settings.update', ['can:settings.reminders_manage']);
+        $r->post('/settings/sms/test', [SmsController::class, 'test'], 'sms.settings.test', ['can:settings.reminders_manage', 'throttle:sms_test,5,60']);
 
         $r->get('/audit', [AuditController::class, 'index'], 'audit.index', ['can:audit.view']);
     });
